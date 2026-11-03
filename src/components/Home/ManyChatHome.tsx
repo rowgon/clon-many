@@ -165,11 +165,11 @@ export const ManyChatHome: React.FC<ManyChatHomeProps> = ({
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
-              onClick={() => onNavigateTab('automation')}
-              className="flex items-center gap-2 px-5 py-3 rounded-full bg-[#ff007a] hover:bg-[#ff2e93] text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-[#ff007a]/30 transition-all cursor-pointer"
+              onClick={() => onSelectTemplateAndOpenBuilder('una-sola-operacion-ia')}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#d8b153] to-[#c49735] hover:from-[#e4be62] hover:to-[#d1a33e] text-[#111111] text-xs font-black uppercase tracking-wider shadow-lg shadow-[#cba246]/30 transition-all cursor-pointer"
             >
               <GitBranch className="w-4 h-4" />
-              <span>Get Started · Flow Builder ({nodesCount})</span>
+              <span>Abrir "Una Sola Operación" ({nodesCount})</span>
             </button>
             <button
               onClick={() => onNavigateTab('live_chat')}
@@ -181,6 +181,177 @@ export const ManyChatHome: React.FC<ManyChatHomeProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Interactive "Muchos canales. Una sola operación." Convergent Architecture Diagram */}
+      <section
+        aria-labelledby="una-sola-operacion-heading"
+        className="rounded-3xl bg-[#0e0f13] border border-slate-800/90 p-6 lg:p-10 shadow-2xl space-y-8"
+      >
+        <div className="max-w-3xl mx-auto text-center space-y-3">
+          <h2
+            id="una-sola-operacion-heading"
+            className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#f5f2eb] tracking-tight"
+          >
+            Muchos canales. Una sola operación.
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Ads, WhatsApp, CRM, portales, llamadas y dashboards alimentan una sola operación. Cada comprador conserva su origen y su historia hasta la firma, para que marketing y ventas puedan decidir sobre el mismo dato.
+          </p>
+        </div>
+
+        {/* Desktop & Responsive Convergent Diagram (6 Left Channels -> Gold AI Hub -> Citas/Visitas/Apartados/Firmas) */}
+        <div className="relative max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-0">
+            {/* Left Column: 6 Acquisition Channels */}
+            <div className="lg:col-span-3 flex flex-col gap-3 z-10">
+              {[
+                'Meta / Google Ads',
+                'Sitio + SEO / AEO',
+                'Portales inmobiliarios',
+                'Redes sociales',
+                'WhatsApp',
+                'Llamadas',
+              ].map((channelName) => (
+                <button
+                  key={channelName}
+                  onClick={() => onSelectTemplateAndOpenBuilder('una-sola-operacion-ia')}
+                  className="w-full py-3 px-4 rounded-xl bg-[#15161c] hover:bg-[#1c1e26] border border-slate-800 hover:border-[#cba246]/60 text-center text-xs sm:text-sm font-bold text-slate-100 shadow-md transition-all cursor-pointer flex items-center justify-between group"
+                  title={`Ver ${channelName} en el Flow Builder`}
+                >
+                  <span className="mx-auto group-hover:text-[#f3d47c] transition-colors">
+                    {channelName}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Left-to-Center Converging SVG Curves with Golden Dots */}
+            <div className="hidden lg:block lg:col-span-2 h-[340px] relative pointer-events-none">
+              <svg
+                viewBox="0 0 180 340"
+                className="w-full h-full overflow-visible"
+                preserveAspectRatio="none"
+              >
+                {[
+                  { y1: 24, dotX: 86, dotY: 95 },
+                  { y1: 82, dotX: 88, dotY: 125 },
+                  { y1: 140, dotX: 90, dotY: 155 },
+                  { y1: 200, dotX: 90, dotY: 185 },
+                  { y1: 258, dotX: 88, dotY: 215 },
+                  { y1: 316, dotX: 86, dotY: 245 },
+                ].map((curve, idx) => {
+                  const pathD = `M 0 ${curve.y1} C 85 ${curve.y1}, 95 170, 180 170`;
+                  return (
+                    <g key={idx}>
+                      <path
+                        d={pathD}
+                        fill="none"
+                        stroke="#4b4332"
+                        strokeWidth="1.75"
+                      />
+                      <circle cx={curve.dotX} cy={curve.dotY} r="3.5" fill="#d4a843" />
+                      <circle r="3" fill="#f3d47c">
+                        <animateMotion
+                          path={pathD}
+                          dur={`${2.2 + idx * 0.2}s`}
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+
+            {/* Center Gold Hub: Sistema comercial impulsado por IA */}
+            <div className="lg:col-span-3 z-10">
+              <div
+                onClick={() => onSelectTemplateAndOpenBuilder('una-sola-operacion-ia')}
+                className="rounded-2xl bg-gradient-to-br from-[#d5ae52] to-[#be9230] border border-[#f0d27a] p-6 text-center shadow-2xl shadow-[#cba246]/25 cursor-pointer hover:scale-[1.02] transition-transform"
+              >
+                <h3 className="text-base sm:text-lg font-extrabold text-[#111111] leading-snug">
+                  Sistema comercial
+                  <br />
+                  impulsado por IA
+                </h3>
+                <p className="text-xs font-semibold text-[#231c0b] mt-2">
+                  CRM · agentes de IA · dashboard
+                </p>
+              </div>
+            </div>
+
+            {/* Center-to-Right SVG Line with Golden Dot */}
+            <div className="hidden lg:block lg:col-span-1 h-[80px] relative pointer-events-none">
+              <svg
+                viewBox="0 0 90 80"
+                className="w-full h-full overflow-visible"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M 0 40 L 90 40"
+                  fill="none"
+                  stroke="#cba246"
+                  strokeWidth="2"
+                />
+                <circle cx="45" cy="40" r="4" fill="#d4a843" />
+                <circle r="3.5" fill="#fff1a8">
+                  <animateMotion
+                    path="M 0 40 L 90 40"
+                    dur="1.8s"
+                    repeatCount="indefinite"
+                  />
+                </circle>
+              </svg>
+            </div>
+
+            {/* Right Output Box: Citas -> Visitas / Apartados -> Firmas */}
+            <div className="lg:col-span-3 z-10">
+              <div
+                onClick={() => onNavigateTab('contacts')}
+                className="rounded-2xl bg-[#15161c] border border-[#cba246]/70 hover:border-[#f0d27a] p-6 text-center shadow-xl shadow-[#cba246]/10 cursor-pointer transition-all group"
+              >
+                <div className="text-sm sm:text-base font-extrabold text-white tracking-tight group-hover:text-[#f3d47c] transition-colors">
+                  Citas → Visitas
+                </div>
+                <div className="text-sm sm:text-base font-extrabold text-white tracking-tight mt-1 group-hover:text-[#f3d47c] transition-colors">
+                  Apartados → Firmas
+                </div>
+                <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-center gap-3 text-[11px] font-mono text-[#e5b84b]">
+                  <span>642 Citas</span>
+                  <span>·</span>
+                  <span>318 Visitas</span>
+                  <span>·</span>
+                  <span className="text-emerald-400 font-bold">48 Firmas</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Action Bar under the diagram */}
+          <div className="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-slate-300">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#d4a843]" />
+              <span>
+                <strong>Trazabilidad Total:</strong> Cada prospecto conserva su canal de origen y bitácora completa desde el primer anuncio o mensaje hasta la firma.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onSelectTemplateAndOpenBuilder('una-sola-operacion-ia')}
+                className="px-4 py-2 rounded-xl bg-[#cba246] hover:bg-[#d8b153] text-[#111111] font-extrabold cursor-pointer transition-colors"
+              >
+                Editar Flujo en Flow Builder →
+              </button>
+              <button
+                onClick={() => onNavigateTab('contacts')}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold cursor-pointer transition-colors"
+              >
+                Ver Compradores y Firmas en CRM →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* "Everywhere your audience is" — All 6 Official Manychat Channels */}
       <section aria-labelledby="channels-heading" className="space-y-3">

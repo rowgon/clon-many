@@ -1,4 +1,7 @@
 export type NodeType =
+  | 'channel_source'
+  | 'ai_commercial_hub'
+  | 'closing_funnel'
   | 'trigger_whatsapp'
   | 'trigger_google_sheets'
   | 'basic_router'
@@ -14,6 +17,16 @@ export type NodeType =
   | 'workspace_email'
   | 'manychat_action'
   | 'randomizer';
+
+export type OriginSourceType =
+  | 'Meta / Google Ads'
+  | 'Sitio + SEO / AEO'
+  | 'Portales inmobiliarios'
+  | 'Redes sociales'
+  | 'WhatsApp'
+  | 'Llamadas';
+
+export type CommercialFunnelStage = 'Cita' | 'Visita' | 'Apartado' | 'Firma';
 
 export type ChannelType = 'whatsapp' | 'instagram' | 'messenger' | 'tiktok' | 'sms' | 'email';
 
@@ -122,6 +135,15 @@ export interface FlowNode {
     emailSubject?: string;
     emailTo?: string;
     emailBody?: string;
+    // "Muchos canales. Una sola operación." Convergent Hub config
+    sourceChannelName?: OriginSourceType;
+    attributionTag?: string;
+    hubSubmodules?: string[];
+    funnelStages?: string[];
+    citasCount?: number;
+    visitasCount?: number;
+    apartadosCount?: number;
+    firmasCount?: number;
   };
 }
 
@@ -171,6 +193,10 @@ export interface Lead {
   optInStatus?: 'subscribed' | 'unsubscribed';
   botPaused?: boolean;
   assignedAgent?: string;
+  // "Una sola operación" Attribution & Full Funnel History
+  originSource?: OriginSourceType;
+  commercialStage?: CommercialFunnelStage;
+  journeyHistory?: string[];
 }
 
 export interface ChatMessage {

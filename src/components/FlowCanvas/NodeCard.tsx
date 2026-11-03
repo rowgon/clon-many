@@ -46,6 +46,12 @@ export const NodeCard: React.FC<NodeCardProps> = ({
 }) => {
   const getHeaderAccent = () => {
     switch (node.type) {
+      case 'channel_source':
+        return 'bg-[#171921] border-b border-slate-700/80 text-slate-100';
+      case 'ai_commercial_hub':
+        return 'bg-gradient-to-r from-[#d8b153] to-[#c49735] border-b border-[#b08324] text-[#111111]';
+      case 'closing_funnel':
+        return 'bg-[#171921] border-b border-[#cba246]/50 text-[#e8c674]';
       case 'trigger_whatsapp':
       case 'trigger_google_sheets':
         return 'bg-emerald-600/20 border-b border-emerald-500/30 text-emerald-300';
@@ -73,6 +79,12 @@ export const NodeCard: React.FC<NodeCardProps> = ({
 
   const getIcon = () => {
     switch (node.type) {
+      case 'channel_source':
+        return <Zap className="w-3.5 h-3.5 text-[#e5b84b]" />;
+      case 'ai_commercial_hub':
+        return <Bot className="w-3.5 h-3.5 text-[#e5b84b]" />;
+      case 'closing_funnel':
+        return <ShieldCheck className="w-3.5 h-3.5 text-[#e5b84b]" />;
       case 'trigger_whatsapp':
         return <Zap className="w-3.5 h-3.5 text-emerald-400" />;
       case 'trigger_google_sheets':
@@ -112,6 +124,12 @@ export const NodeCard: React.FC<NodeCardProps> = ({
 
   const getSubtext = () => {
     switch (node.type) {
+      case 'channel_source':
+        return `Canal de Captación · ${node.data.attributionTag || 'Origen Conservado'}`;
+      case 'ai_commercial_hub':
+        return 'CRM · agentes de IA · dashboard';
+      case 'closing_funnel':
+        return 'Embudo Comercial · Trazabilidad hasta Firma';
       case 'trigger_whatsapp':
         return `${node.data.triggers?.length || 1} Trigger(s) activos · Starting Step`;
       case 'trigger_google_sheets':
@@ -147,8 +165,13 @@ export const NodeCard: React.FC<NodeCardProps> = ({
     }
   };
 
-  const isTrigger = node.type === 'trigger_whatsapp' || node.type === 'trigger_google_sheets';
+  const isTrigger =
+    node.type === 'trigger_whatsapp' ||
+    node.type === 'trigger_google_sheets' ||
+    node.type === 'channel_source';
   const isTargetCandidate = isConnecting && !isConnectSource && !isTrigger;
+  const isGoldHub = node.type === 'ai_commercial_hub';
+  const isClosingFunnel = node.type === 'closing_funnel';
 
   return (
     <div
@@ -164,11 +187,19 @@ export const NodeCard: React.FC<NodeCardProps> = ({
       style={{
         transform: `translate(${node.position.x}px, ${node.position.y}px)`,
       }}
-      className={`absolute w-72 h-[148px] rounded-xl bg-slate-900/95 border transition-all cursor-grab active:cursor-grabbing select-none flex flex-col justify-between ${
+      className={`absolute w-72 h-[148px] rounded-xl border transition-all cursor-grab active:cursor-grabbing select-none flex flex-col justify-between ${
+        isGoldHub
+          ? 'bg-gradient-to-br from-[#d5ae52] to-[#be9230] text-[#111111] border-[#f0d27a] shadow-2xl shadow-[#cba246]/30'
+          : isClosingFunnel
+          ? 'bg-[#141519] border-[#cba246]/80 shadow-xl shadow-[#cba246]/15'
+          : 'bg-slate-900/95'
+      } ${
         isSelected
           ? 'border-[#0084ff] shadow-xl shadow-[#0084ff]/25 ring-2 ring-[#0084ff]/40 z-20'
           : isTargetCandidate
           ? 'border-emerald-500 shadow-lg shadow-emerald-500/20 ring-2 ring-emerald-500/60 bg-slate-900 cursor-pointer z-20'
+          : isGoldHub || isClosingFunnel
+          ? 'z-10'
           : 'border-slate-800 hover:border-slate-600 shadow-lg z-10'
       }`}
     >
@@ -186,13 +217,19 @@ export const NodeCard: React.FC<NodeCardProps> = ({
           className={`absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition-all z-30 ${
             isTargetCandidate
               ? 'scale-125 bg-emerald-500 ring-4 ring-emerald-500/40 text-white animate-pulse'
+              : isGoldHub || isClosingFunnel
+              ? 'bg-[#141519] border-2 border-[#e5b84b] hover:scale-110 shadow-md'
               : 'bg-slate-900 border-2 border-slate-500 hover:border-[#0084ff] hover:scale-110 shadow-md'
           }`}
           title={isConnecting ? 'Haz clic para conectar aquí' : 'Conector de Entrada'}
         >
           <div
             className={`w-2 h-2 rounded-full pointer-events-none ${
-              isTargetCandidate ? 'bg-white' : 'bg-slate-300'
+              isTargetCandidate
+                ? 'bg-white'
+                : isGoldHub || isClosingFunnel
+                ? 'bg-[#e5b84b]'
+                : 'bg-slate-300'
             }`}
           />
         </div>
@@ -208,14 +245,22 @@ export const NodeCard: React.FC<NodeCardProps> = ({
       {/* ManyChat Colored Card Header */}
       <div className={`px-3 py-2 rounded-t-xl flex items-center justify-between ${getHeaderAccent()}`}>
         <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1 rounded-md bg-slate-950/60 shrink-0">
+          <div className="p-1 rounded-md bg-slate-950/75 shrink-0">
             {getIcon()}
           </div>
           <div className="min-w-0">
-            <h4 className="text-xs font-bold text-white truncate leading-tight">
+            <h4
+              className={`text-xs font-extrabold truncate leading-tight ${
+                isGoldHub ? 'text-[#111111]' : 'text-white'
+              }`}
+            >
               {node.title}
             </h4>
-            <span className="text-[9px] text-slate-300/80 block truncate">
+            <span
+              className={`text-[9px] block truncate font-semibold ${
+                isGoldHub ? 'text-[#1f1a0c]' : 'text-slate-300/80'
+              }`}
+            >
               {getSubtext()}
             </span>
           </div>
@@ -228,7 +273,11 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onSelect(node);
             }}
-            className="p-1 text-slate-300 hover:text-white hover:bg-slate-950/50 rounded transition-colors cursor-pointer"
+            className={`p-1 rounded transition-colors cursor-pointer ${
+              isGoldHub
+                ? 'text-[#1f1a0c] hover:text-black hover:bg-black/10'
+                : 'text-slate-300 hover:text-white hover:bg-slate-950/50'
+            }`}
             title="Configurar bloque"
           >
             <Settings className="w-3.5 h-3.5" />
@@ -239,7 +288,11 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onDelete(node.id);
             }}
-            className="p-1 text-slate-300 hover:text-rose-400 hover:bg-slate-950/50 rounded transition-colors cursor-pointer"
+            className={`p-1 rounded transition-colors cursor-pointer ${
+              isGoldHub
+                ? 'text-[#1f1a0c] hover:text-rose-900 hover:bg-black/10'
+                : 'text-slate-300 hover:text-rose-400 hover:bg-slate-950/50'
+            }`}
             title="Eliminar bloque"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -248,9 +301,44 @@ export const NodeCard: React.FC<NodeCardProps> = ({
       </div>
 
       {/* Card Body */}
-      <div className="px-3 py-2 flex-1 flex flex-col justify-between text-xs text-slate-300 overflow-hidden">
+      <div
+        className={`px-3 py-2 flex-1 flex flex-col justify-between text-xs overflow-hidden ${
+          isGoldHub ? 'text-[#181409]' : 'text-slate-300'
+        }`}
+      >
         {/* Starting step trigger pills or description */}
-        {node.type === 'trigger_whatsapp' && node.data.triggers && node.data.triggers.length > 0 ? (
+        {node.type === 'closing_funnel' ? (
+          <div className="space-y-1 my-auto">
+            <div className="px-2.5 py-1 rounded bg-slate-950/90 border border-[#cba246]/40 text-white font-bold text-[11px] flex items-center justify-between">
+              <span>Citas → Visitas</span>
+              <span className="text-[#e8c674] font-mono text-[10px]">
+                {node.data.citasCount ?? 642} → {node.data.visitasCount ?? 318}
+              </span>
+            </div>
+            <div className="px-2.5 py-1 rounded bg-slate-950/90 border border-[#cba246]/40 text-white font-bold text-[11px] flex items-center justify-between">
+              <span>Apartados → Firmas</span>
+              <span className="text-emerald-400 font-mono text-[10px]">
+                {node.data.apartadosCount ?? 114} → {node.data.firmasCount ?? 48}
+              </span>
+            </div>
+          </div>
+        ) : node.type === 'ai_commercial_hub' ? (
+          <div className="space-y-1.5 my-auto">
+            <div className="flex flex-wrap gap-1">
+              {(node.data.hubSubmodules || ['CRM', 'agentes de IA', 'dashboard']).map((mod) => (
+                <span
+                  key={mod}
+                  className="px-2 py-0.5 rounded bg-black/80 text-[#f3d47c] font-bold text-[10px]"
+                >
+                  {mod}
+                </span>
+              ))}
+            </div>
+            <p className="line-clamp-1 leading-snug text-[#1c1608] font-semibold text-[10px]">
+              {node.description}
+            </p>
+          </div>
+        ) : node.type === 'trigger_whatsapp' && node.data.triggers && node.data.triggers.length > 0 ? (
           <div className="space-y-1 overflow-hidden">
             {node.data.triggers.slice(0, 2).map((t) => (
               <div
@@ -269,8 +357,19 @@ export const NodeCard: React.FC<NodeCardProps> = ({
         )}
 
         {/* Button pills preview for Send Message / HSM or ManyChat Node Stats */}
-        <div className="pt-1.5 border-t border-slate-800/70 flex items-center justify-between text-[10px]">
-          {node.data.buttons && node.data.buttons.length > 0 ? (
+        <div
+          className={`pt-1.5 border-t flex items-center justify-between text-[10px] ${
+            isGoldHub ? 'border-black/20' : 'border-slate-800/70'
+          }`}
+        >
+          {isGoldHub ? (
+            <div className="w-full flex items-center justify-between text-[10px] font-extrabold text-[#141005]">
+              <span>● 6 Canales Unificados</span>
+              <span className="px-1.5 py-0.2 rounded bg-black/15 font-mono text-[9px]">
+                Dato Único
+              </span>
+            </div>
+          ) : node.data.buttons && node.data.buttons.length > 0 ? (
             <div className="w-full flex items-center gap-1 overflow-hidden">
               {node.data.buttons.slice(0, 2).map((b) => (
                 <span

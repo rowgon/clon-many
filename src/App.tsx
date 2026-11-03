@@ -28,8 +28,8 @@ import {
   GoogleIntegrationState,
 } from './types/flow';
 import {
-  DEFAULT_35DAY_NODES,
-  DEFAULT_35DAY_EDGES,
+  UNA_SOLA_OPERACION_NODES,
+  UNA_SOLA_OPERACION_EDGES,
   PRESET_TEMPLATES,
   MASTER_SYSTEM_PROMPT,
 } from './data/defaultFlow';
@@ -50,10 +50,10 @@ export default function App() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Canvas state
+  // Canvas state (defaulting to "Muchos canales. Una sola operación.")
   const [nodes, setNodes] = useState<FlowNode[]>(() => {
     try {
-      const saved = localStorage.getItem('flowstack_nodes');
+      const saved = localStorage.getItem('flowstack_nodes_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -61,12 +61,12 @@ export default function App() {
     } catch {
       // fallback
     }
-    return DEFAULT_35DAY_NODES;
+    return UNA_SOLA_OPERACION_NODES;
   });
 
   const [edges, setEdges] = useState<FlowEdge[]>(() => {
     try {
-      const saved = localStorage.getItem('flowstack_edges');
+      const saved = localStorage.getItem('flowstack_edges_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -74,13 +74,13 @@ export default function App() {
     } catch {
       // fallback
     }
-    return DEFAULT_35DAY_EDGES;
+    return UNA_SOLA_OPERACION_EDGES;
   });
 
   // Save flow changes to localStorage
   useEffect(() => {
-    localStorage.setItem('flowstack_nodes', JSON.stringify(nodes));
-    localStorage.setItem('flowstack_edges', JSON.stringify(edges));
+    localStorage.setItem('flowstack_nodes_v2', JSON.stringify(nodes));
+    localStorage.setItem('flowstack_edges_v2', JSON.stringify(edges));
   }, [nodes, edges]);
 
   // Multi-tenant configuration state
@@ -448,15 +448,15 @@ export default function App() {
             {/* ManyChat Automation Top Header Bar */}
             <header className="h-[61px] px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <span className="px-2.5 py-1 rounded-lg bg-[#0084FF]/15 border border-[#0084FF]/30 text-[#38BDF8] text-xs font-extrabold">
-                  ManyChat Flow Builder
+                <span className="px-2.5 py-1 rounded-lg bg-[#cba246]/20 border border-[#cba246]/50 text-[#f3d47c] text-xs font-extrabold">
+                  Muchos canales. Una sola operación.
                 </span>
                 <div>
                   <div className="text-xs font-bold text-white">
-                    Embudo Activo · {currentTenant.name}
+                    Sistema Comercial Impulsado por IA · {currentTenant.name}
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    Starting Step ➔ Send Message ➔ Action (Tag) ➔ Condition / Randomizer ➔ Gemini 3.8 Flash
+                    6 Canales (Ads, SEO/AEO, Portales, Redes, WhatsApp, Llamadas) ➔ CRM · Agentes IA · Dashboard ➔ Citas → Visitas / Apartados → Firmas
                   </div>
                 </div>
               </div>

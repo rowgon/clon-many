@@ -397,7 +397,172 @@ export const A4R_MEXICO_EDGES: FlowEdge[] = [
   { id: 'edge-a4r-3-8', source: 'node-a4r-3', target: 'node-a4r-8', sourceHandle: 'out', label: 'Log Llamada' },
 ];
 
+export const UNA_SOLA_OPERACION_NODES: FlowNode[] = [
+  {
+    id: 'src-ads',
+    type: 'channel_source',
+    title: 'Meta / Google Ads',
+    description: 'Campañas de captación pagada (Click-to-WhatsApp, Lead Ads y Search) con atribución UTM intacta.',
+    position: { x: 50, y: 20 },
+    stats: { sent: 1480, deliveredRate: '100%', clickedRate: '64.2%' },
+    data: {
+      sourceChannelName: 'Meta / Google Ads',
+      attributionTag: 'Origen_Ads_Performance',
+    },
+  },
+  {
+    id: 'src-seo',
+    type: 'channel_source',
+    title: 'Sitio + SEO / AEO',
+    description: 'Tráfico orgánico web y motores de respuesta IA (Answer Engine Optimization) con captura en vivo.',
+    position: { x: 50, y: 185 },
+    stats: { sent: 920, deliveredRate: '100%', clickedRate: '58.9%' },
+    data: {
+      sourceChannelName: 'Sitio + SEO / AEO',
+      attributionTag: 'Origen_Sitio_SEO_AEO',
+    },
+  },
+  {
+    id: 'src-portales',
+    type: 'channel_source',
+    title: 'Portales inmobiliarios',
+    description: 'Inmuebles24, Lamudi, Propiedades.com y portales verticales conectados por Webhook/Sheets.',
+    position: { x: 50, y: 350 },
+    stats: { sent: 1150, deliveredRate: '100%', clickedRate: '71.4%' },
+    data: {
+      sourceChannelName: 'Portales inmobiliarios',
+      attributionTag: 'Origen_Portales_Inmobiliarios',
+    },
+  },
+  {
+    id: 'src-social',
+    type: 'channel_source',
+    title: 'Redes sociales',
+    description: 'Instagram Reels Comment-to-DM, TikTok, Facebook Messenger y respuestas a historias.',
+    position: { x: 50, y: 515 },
+    stats: { sent: 2340, deliveredRate: '99.8%', clickedRate: '76.1%' },
+    data: {
+      sourceChannelName: 'Redes sociales',
+      attributionTag: 'Origen_Redes_Sociales',
+    },
+  },
+  {
+    id: 'src-whatsapp',
+    type: 'channel_source',
+    title: 'WhatsApp',
+    description: 'Líneas oficiales WhatsApp Business Cloud API con ventana 24h y plantillas HSM verificadas.',
+    position: { x: 50, y: 680 },
+    stats: { sent: 3120, deliveredRate: '99.6%', clickedRate: '83.5%' },
+    data: {
+      sourceChannelName: 'WhatsApp',
+      attributionTag: 'Origen_WhatsApp_Directo',
+    },
+  },
+  {
+    id: 'src-llamadas',
+    type: 'channel_source',
+    title: 'Llamadas',
+    description: 'Telefonía voz IA (Synthflow AI) y llamadas entrantes/salientes transcritas al expediente del comprador.',
+    position: { x: 50, y: 845 },
+    stats: { sent: 760, deliveredRate: '95.2%', clickedRate: '52.8%' },
+    data: {
+      sourceChannelName: 'Llamadas',
+      attributionTag: 'Origen_Llamadas_Voz_IA',
+    },
+  },
+  {
+    id: 'hub-sistema-ia',
+    type: 'ai_commercial_hub',
+    title: 'Sistema comercial impulsado por IA',
+    description: 'CRM · agentes de IA · dashboard — Cada comprador conserva su origen y su historia hasta la firma.',
+    position: { x: 540, y: 432 },
+    stats: { sent: 9770, deliveredRate: '100% Trazable', clickedRate: 'Dato Único' },
+    data: {
+      model: 'gemini-3.8-flash',
+      hubSubmodules: ['CRM', 'agentes de IA', 'dashboard'],
+      systemPrompt: MASTER_SYSTEM_PROMPT,
+      aiGoal: 'Unificar los 6 canales conservando el origen y la historia completa del comprador hasta la firma.',
+    },
+  },
+  {
+    id: 'funnel-cierre-firmas',
+    type: 'closing_funnel',
+    title: 'Citas → Visitas / Apartados → Firmas',
+    description: 'Embudo comercial de punta a punta donde marketing y ventas deciden sobre el mismo dato.',
+    position: { x: 1030, y: 432 },
+    stats: { sent: 642, deliveredRate: '318 Visitas', clickedRate: '48 Firmas' },
+    data: {
+      funnelStages: ['Citas → Visitas', 'Apartados → Firmas'],
+      citasCount: 642,
+      visitasCount: 318,
+      apartadosCount: 114,
+      firmasCount: 48,
+    },
+  },
+];
+
+export const UNA_SOLA_OPERACION_EDGES: FlowEdge[] = [
+  {
+    id: 'edge-op-ads-hub',
+    source: 'src-ads',
+    target: 'hub-sistema-ia',
+    sourceHandle: 'out',
+    label: 'Meta / Google Ads',
+  },
+  {
+    id: 'edge-op-seo-hub',
+    source: 'src-seo',
+    target: 'hub-sistema-ia',
+    sourceHandle: 'out',
+    label: 'Sitio + SEO / AEO',
+  },
+  {
+    id: 'edge-op-portales-hub',
+    source: 'src-portales',
+    target: 'hub-sistema-ia',
+    sourceHandle: 'out',
+    label: 'Portales',
+  },
+  {
+    id: 'edge-op-social-hub',
+    source: 'src-social',
+    target: 'hub-sistema-ia',
+    sourceHandle: 'out',
+    label: 'Redes Sociales',
+  },
+  {
+    id: 'edge-op-wa-hub',
+    source: 'src-whatsapp',
+    target: 'hub-sistema-ia',
+    sourceHandle: 'out',
+    label: 'WhatsApp',
+  },
+  {
+    id: 'edge-op-llamadas-hub',
+    source: 'src-llamadas',
+    target: 'hub-sistema-ia',
+    sourceHandle: 'out',
+    label: 'Llamadas IA',
+  },
+  {
+    id: 'edge-op-hub-firmas',
+    source: 'hub-sistema-ia',
+    target: 'funnel-cierre-firmas',
+    sourceHandle: 'out',
+    label: 'Origen + Historia → Firma',
+  },
+];
+
 export const PRESET_TEMPLATES: FlowTemplate[] = [
+  {
+    id: 'una-sola-operacion-ia',
+    name: 'Muchos canales. Una sola operación. (6 Canales → IA → Firmas)',
+    description:
+      'Ads, WhatsApp, CRM, portales, llamadas y dashboards alimentan una sola operación. Cada comprador conserva su origen y su historia hasta la firma.',
+    badge: 'Arquitectura Principal',
+    nodes: UNA_SOLA_OPERACION_NODES,
+    edges: UNA_SOLA_OPERACION_EDGES,
+  },
   {
     id: 'manychat-ig-comment-funnel',
     name: 'Instagram Comment-to-DM + Test A/B (ManyChat Pro)',

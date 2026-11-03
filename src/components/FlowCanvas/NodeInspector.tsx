@@ -143,6 +143,158 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
           />
         </div>
 
+        {/* 0A. Canal de Captación (Muchos canales. Una sola operación.) */}
+        {node.type === 'channel_source' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#e5b84b]">
+              <Zap className="w-4 h-4" /> Canal de Captación · Origen Conservado
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Fuente de Adquisición (6 Canales Oficiales)
+              </label>
+              <select
+                value={data.sourceChannelName || 'Meta / Google Ads'}
+                onChange={(e) => {
+                  const val = e.target.value as any;
+                  setTitle(val);
+                  setData({ ...data, sourceChannelName: val });
+                }}
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+              >
+                <option value="Meta / Google Ads">Meta / Google Ads</option>
+                <option value="Sitio + SEO / AEO">Sitio + SEO / AEO</option>
+                <option value="Portales inmobiliarios">Portales inmobiliarios</option>
+                <option value="Redes sociales">Redes sociales</option>
+                <option value="WhatsApp">WhatsApp</option>
+                <option value="Llamadas">Llamadas</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Etiqueta de Trazabilidad hasta la Firma (Tag)
+              </label>
+              <input
+                type="text"
+                value={data.attributionTag || 'Origen_Conservado_CRM'}
+                onChange={(e) =>
+                  setData({ ...data, attributionTag: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-[#e5b84b]"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* 0B. Sistema comercial impulsado por IA (Hub Central Dorado) */}
+        {node.type === 'ai_commercial_hub' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#e5b84b]">
+              <Bot className="w-4 h-4" /> Sistema Comercial Impulsado por IA
+            </div>
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              Unifica CRM, agentes de IA y dashboard en una sola operación. Cada comprador conserva su origen y su historia hasta la firma.
+            </p>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Módulos Activos del Hub (separados por coma)
+              </label>
+              <input
+                type="text"
+                value={(
+                  data.hubSubmodules || ['CRM', 'agentes de IA', 'dashboard']
+                ).join(', ')}
+                onChange={(e) =>
+                  setData({
+                    ...data,
+                    hubSubmodules: e.target.value
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                  })
+                }
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-[#e5b84b] font-semibold"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Directriz Maestra de IA (Marketing + Ventas)
+              </label>
+              <textarea
+                rows={3}
+                value={data.systemPrompt || ''}
+                onChange={(e) =>
+                  setData({ ...data, systemPrompt: e.target.value })
+                }
+                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-200"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* 0C. Embudo de Cierre Comercial (Citas → Visitas / Apartados → Firmas) */}
+        {node.type === 'closing_funnel' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#e5b84b]">
+              <Database className="w-4 h-4" /> Citas → Visitas / Apartados → Firmas
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] text-slate-300 mb-1">
+                  Citas Agendadas
+                </label>
+                <input
+                  type="number"
+                  value={data.citasCount ?? 642}
+                  onChange={(e) =>
+                    setData({ ...data, citasCount: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-300 mb-1">
+                  Visitas Realizadas
+                </label>
+                <input
+                  type="number"
+                  value={data.visitasCount ?? 318}
+                  onChange={(e) =>
+                    setData({ ...data, visitasCount: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-300 mb-1">
+                  Apartados
+                </label>
+                <input
+                  type="number"
+                  value={data.apartadosCount ?? 114}
+                  onChange={(e) =>
+                    setData({ ...data, apartadosCount: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-300 mb-1">
+                  Firmas Cerradas
+                </label>
+                <input
+                  type="number"
+                  value={data.firmasCount ?? 48}
+                  onChange={(e) =>
+                    setData({ ...data, firmasCount: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-emerald-400 font-mono font-bold"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 0. ManyChat Starting Step (Triggers) */}
         {node.type === 'trigger_whatsapp' && (
           <div className="space-y-3.5 pt-3 border-t border-slate-800">

@@ -18,7 +18,14 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { Lead, ChannelType, TenantInfo, Appointment } from '../../types/flow';
+import {
+  Lead,
+  ChannelType,
+  TenantInfo,
+  Appointment,
+  OriginSourceType,
+  CommercialFunnelStage,
+} from '../../types/flow';
 import { AppointmentsDashboard } from '../CRM/AppointmentsDashboard';
 
 interface ManyChatContactsProps {
@@ -41,13 +48,20 @@ const INITIAL_ENRICHED_LEADS: Lead[] = [
     channel: 'instagram',
     instagramHandle: '@sofia.mkt',
     stage: 'Qualified',
+    originSource: 'Redes sociales',
+    commercialStage: 'Visita',
+    journeyHistory: [
+      '1. Origen: Comentó "INFO" en Reel de Instagram (@sofia.mkt)',
+      '2. Agente IA Gemini calificó presupuesto ($320,000 USD) y agendó Cita',
+      '3. Cita → Visita presencial realizada en Showroom Torre Lujo',
+    ],
     lastInteraction: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
     within24hWindow: true,
     tags: ['IG_Comment_INFO', 'VIP_High_Ticket', 'Interesado_IA'],
     customFields: {
-      presupuesto_mensual: '$2,500 USD',
-      industria: 'E-commerce Moda',
-      origen_campana: 'Reel: Automatiza tu IG',
+      presupuesto_mensual: '$320,000 USD',
+      industria: 'Desarrollo Residencial',
+      origen_campana: 'Redes sociales · Reel IG',
       score_ia: 94,
     },
     subscribedAt: 'Hace 3 días',
@@ -63,15 +77,23 @@ const INITIAL_ENRICHED_LEADS: Lead[] = [
     email: 'cmendoza@grupoindustrial.com',
     channel: 'whatsapp',
     stage: 'Appointment_Booked',
+    originSource: 'Meta / Google Ads',
+    commercialStage: 'Firma',
+    journeyHistory: [
+      '1. Origen: Clic en campaña Meta Click-to-WhatsApp Ad (#TorreSur)',
+      '2. Agente IA respondió ficha técnica y agendó Cita en Google Calendar',
+      '3. Visita completada → Apartado pagado ($5,000 USD)',
+      '4. Firma de contrato completada con origen atribuido a Meta Ads',
+    ],
     lastInteraction: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
     within24hWindow: true,
     appointmentDate: 'Mañana · 11:00 AM',
-    tags: ['Cita_Confirmada', 'WhatsApp_Inbound', 'A4R_Blueprint'],
+    tags: ['Firma_Cerrada', 'Meta_Ads_Lead', 'A4R_Blueprint'],
     customFields: {
-      presupuesto_mensual: '$4,800 USD',
+      presupuesto_mensual: '$480,000 USD',
       industria: 'Bienes Raíces',
-      origen_campana: 'Meta Click-to-WhatsApp Ad',
-      score_ia: 98,
+      origen_campana: 'Meta / Google Ads',
+      score_ia: 99,
     },
     subscribedAt: 'Hace 5 días',
     optInStatus: 'subscribed',
@@ -83,18 +105,25 @@ const INITIAL_ENRICHED_LEADS: Lead[] = [
     tenantId: 'tenant-a',
     name: 'Valeria Gómez',
     phone: '+57 310 455 8892',
-    email: 'valeria@clinicaestetica.co',
+    email: 'valeria@inversiones.co',
     channel: 'whatsapp',
     instagramHandle: '@dra.valeriagomez',
     stage: 'FollowUp_Day15',
+    originSource: 'Portales inmobiliarios',
+    commercialStage: 'Apartado',
+    journeyHistory: [
+      '1. Origen: Lead captado desde Portal Inmobiliario (Inmuebles24)',
+      '2. Sincronizado al Sistema Comercial IA (Google Sheets Watch Rows)',
+      '3. Cita virtual → Visita física → Apartado de unidad PH-402',
+    ],
     lastInteraction: new Date(Date.now() - 54 * 3600 * 1000).toISOString(),
     within24hWindow: false,
-    tags: ['Requiere_HSM_24h', 'Seguimiento_Dia_15', 'Salud'],
+    tags: ['Portal_Inmobiliario', 'Apartado_Activo', 'Requiere_HSM_24h'],
     customFields: {
-      presupuesto_mensual: '$1,500 USD',
-      industria: 'Clínica Estética',
-      origen_campana: 'Formulario Google Sheets',
-      score_ia: 79,
+      presupuesto_mensual: '$265,000 USD',
+      industria: 'Preventa Inmobiliaria',
+      origen_campana: 'Portales inmobiliarios',
+      score_ia: 92,
     },
     subscribedAt: 'Hace 16 días',
     optInStatus: 'subscribed',
@@ -106,16 +135,22 @@ const INITIAL_ENRICHED_LEADS: Lead[] = [
     tenantId: 'tenant-a',
     name: 'Alejandro Torres',
     phone: '+34 612 889 104',
-    email: 'atorres@agenciadigital.es',
+    email: 'atorres@patrimonio.es',
     channel: 'messenger',
     stage: 'New',
+    originSource: 'Sitio + SEO / AEO',
+    commercialStage: 'Cita',
+    journeyHistory: [
+      '1. Origen: Llegó por búsqueda orgánica Sitio + SEO / AEO (ChatGPT Search)',
+      '2. Conversó con Agente IA y agendó primera Cita de descubrimiento',
+    ],
     lastInteraction: new Date(Date.now() - 40 * 60 * 1000).toISOString(),
     within24hWindow: true,
-    tags: ['Messenger_Lead', 'Pidió_Precios'],
+    tags: ['SEO_AEO_Organico', 'Cita_Agendada'],
     customFields: {
-      presupuesto_mensual: '$1,800 USD',
-      industria: 'Agencia Marketing',
-      origen_campana: 'FB Post Comment "PRECIO"',
+      presupuesto_mensual: '$195,000 USD',
+      industria: 'Inversión Patrimonial',
+      origen_campana: 'Sitio + SEO / AEO',
       score_ia: 85,
     },
     subscribedAt: 'Hoy · Hace 40m',
@@ -129,19 +164,56 @@ const INITIAL_ENRICHED_LEADS: Lead[] = [
     name: 'Fernanda Ríos',
     phone: '+52 33 1098 4450',
     email: 'frios@consultoria.mx',
-    channel: 'instagram',
+    channel: 'whatsapp',
     instagramHandle: '@fer.rios.coach',
     stage: 'Qualified',
+    originSource: 'Llamadas',
+    commercialStage: 'Visita',
+    journeyHistory: [
+      '1. Origen: Llamada IA de voz (Synthflow AI) contestada en 18 segundos',
+      '2. Agente de voz calificó interés y envió ubicación por WhatsApp',
+      '3. Cita confirmada → Visita programada para este sábado',
+    ],
     lastInteraction: new Date(Date.now() - 8 * 3600 * 1000).toISOString(),
     within24hWindow: true,
-    tags: ['IG_Comment_INFO', 'Llamada_Synthflow_OK'],
+    tags: ['Llamadas_Synthflow_OK', 'Visita_Programada'],
     customFields: {
-      presupuesto_mensual: '$3,000 USD',
-      industria: 'Infoproductos & Coaching',
-      origen_campana: 'Instagram Story Reply',
+      presupuesto_mensual: '$310,000 USD',
+      industria: 'Residencial Plus',
+      origen_campana: 'Llamadas · Voz IA',
       score_ia: 91,
     },
     subscribedAt: 'Hace 2 días',
+    optInStatus: 'subscribed',
+    botPaused: false,
+    assignedAgent: 'Gemini 3.8 Flash',
+  },
+  {
+    id: 'lead-106',
+    tenantId: 'tenant-a',
+    name: 'Roberto Domínguez',
+    phone: '+52 55 8812 7734',
+    email: 'rdominguez@corporativo.mx',
+    channel: 'whatsapp',
+    stage: 'Appointment_Booked',
+    originSource: 'WhatsApp',
+    commercialStage: 'Firma',
+    journeyHistory: [
+      '1. Origen: Mensaje directo a línea oficial de WhatsApp Business',
+      '2. Atendido 24/7 por Agente IA Gemini → Cita → Visita',
+      '3. Apartado liquidado y Firma escriturada en Dashboard Comercial',
+    ],
+    lastInteraction: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
+    within24hWindow: true,
+    appointmentDate: 'Firmado · Expediente #409',
+    tags: ['WhatsApp_Directo', 'Firma_Cerrada', 'Comprador_VIP'],
+    customFields: {
+      presupuesto_mensual: '$540,000 USD',
+      industria: 'Penthouse Corporativo',
+      origen_campana: 'WhatsApp Directo',
+      score_ia: 99,
+    },
+    subscribedAt: 'Hace 9 días',
     optInStatus: 'subscribed',
     botPaused: false,
     assignedAgent: 'Gemini 3.8 Flash',
@@ -161,9 +233,11 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
   const [leads, setLeads] = useState<Lead[]>(INITIAL_ENRICHED_LEADS);
   const [searchQuery, setSearchQuery] = useState('');
   const [channelFilter, setChannelFilter] = useState<'all' | ChannelType>('all');
+  const [originFilter, setOriginFilter] = useState<'all' | OriginSourceType>('all');
+  const [stageFilter, setStageFilter] = useState<'all' | CommercialFunnelStage>('all');
   const [selectedTagFilter, setSelectedTagFilter] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [activeLead, setActiveLead] = useState<Lead | null>(null);
+  const [activeLead, setActiveLead] = useState<Lead | null>(INITIAL_ENRICHED_LEADS[1]);
 
   // Drawer inputs
   const [newTagInput, setNewTagInput] = useState('');
@@ -176,6 +250,8 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
     phone: '',
     email: '',
     channel: 'whatsapp' as ChannelType,
+    originSource: 'WhatsApp' as OriginSourceType,
+    commercialStage: 'Cita' as CommercialFunnelStage,
     instagramHandle: '',
     tag: 'Nuevo_Suscriptor',
   });
@@ -197,6 +273,17 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
               l.channel ||
               INITIAL_ENRICHED_LEADS[idx % INITIAL_ENRICHED_LEADS.length]?.channel ||
               'whatsapp',
+            originSource:
+              l.originSource ||
+              INITIAL_ENRICHED_LEADS[idx % INITIAL_ENRICHED_LEADS.length]?.originSource ||
+              'WhatsApp',
+            commercialStage:
+              l.commercialStage ||
+              INITIAL_ENRICHED_LEADS[idx % INITIAL_ENRICHED_LEADS.length]?.commercialStage ||
+              'Cita',
+            journeyHistory:
+              l.journeyHistory ||
+              INITIAL_ENRICHED_LEADS[idx % INITIAL_ENRICHED_LEADS.length]?.journeyHistory,
             tags:
               l.tags ||
               INITIAL_ENRICHED_LEADS[idx % INITIAL_ENRICHED_LEADS.length]?.tags || [
@@ -232,9 +319,19 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
       (l.email || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (l.instagramHandle || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesChannel = channelFilter === 'all' || (l.channel || 'whatsapp') === channelFilter;
+    const matchesOrigin =
+      originFilter === 'all' || (l.originSource || 'WhatsApp') === originFilter;
+    const matchesStage =
+      stageFilter === 'all' || (l.commercialStage || 'Cita') === stageFilter;
     const matchesTag =
       selectedTagFilter === 'all' || (l.tags || []).includes(selectedTagFilter);
-    return matchesSearch && matchesChannel && matchesTag;
+    return (
+      matchesSearch &&
+      matchesChannel &&
+      matchesOrigin &&
+      matchesStage &&
+      matchesTag
+    );
   });
 
   const toggleSelectLead = (id: string) => {
@@ -316,6 +413,12 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
       phone: newContactForm.phone.trim(),
       email: newContactForm.email.trim() || undefined,
       channel: newContactForm.channel,
+      originSource: newContactForm.originSource,
+      commercialStage: newContactForm.commercialStage,
+      journeyHistory: [
+        `1. Origen: Captado vía ${newContactForm.originSource}`,
+        `2. Registrado en Sistema Comercial IA en etapa: ${newContactForm.commercialStage}`,
+      ],
       instagramHandle: newContactForm.instagramHandle.trim() || undefined,
       stage: 'New',
       lastInteraction: new Date().toISOString(),
@@ -323,8 +426,8 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
       tags: [newContactForm.tag.trim() || 'Nuevo_Suscriptor'],
       customFields: {
         presupuesto_mensual: 'Por definir',
-        origen_campana: 'Registro Manual CRM',
-        score_ia: 80,
+        origen_campana: newContactForm.originSource,
+        score_ia: 88,
       },
       subscribedAt: 'Justo ahora',
       optInStatus: 'subscribed',
@@ -339,9 +442,61 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
       phone: '',
       email: '',
       channel: 'whatsapp',
+      originSource: 'WhatsApp',
+      commercialStage: 'Cita',
       instagramHandle: '',
       tag: 'Nuevo_Suscriptor',
     });
+  };
+
+  const handleUpdateCommercialStage = (leadId: string, nextStage: CommercialFunnelStage) => {
+    setLeads((prev) =>
+      prev.map((l) => {
+        if (l.id !== leadId) return l;
+        const history = l.journeyHistory || [];
+        const updated: Lead = {
+          ...l,
+          commercialStage: nextStage,
+          journeyHistory: [
+            ...history,
+            `${history.length + 1}. Avanzó a etapa comercial: ${nextStage} (Origen: ${
+              l.originSource || 'WhatsApp'
+            })`,
+          ],
+        };
+        if (activeLead?.id === leadId) setActiveLead(updated);
+        return updated;
+      })
+    );
+  };
+
+  const getStageBadge = (stage?: CommercialFunnelStage) => {
+    switch (stage) {
+      case 'Firma':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#cba246]/25 text-[#f3d47c] border border-[#cba246]/60">
+            ✍️ Firma
+          </span>
+        );
+      case 'Apartado':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            🔒 Apartado
+          </span>
+        );
+      case 'Visita':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">
+            🏠 Visita
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+            📅 Cita
+          </span>
+        );
+    }
   };
 
   const getChannelBadge = (channel?: ChannelType) => {
@@ -375,15 +530,15 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
       {/* Sub-navigation Header */}
       <div className="px-6 py-4 bg-slate-900/70 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#0084FF]/15 border border-[#0084FF]/30 flex items-center justify-center text-[#38BDF8]">
+          <div className="w-9 h-9 rounded-xl bg-[#cba246]/20 border border-[#cba246]/50 flex items-center justify-center text-[#f3d47c]">
             <Users className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-base font-extrabold text-white tracking-tight">
-              ManyChat Contacts & Audience CRM
+              Sistema Comercial IA · Compradores, Origen &amp; Firmas
             </h1>
             <p className="text-xs text-slate-400">
-              Segmenta por Etiquetas (Tags), Campos Personalizados (Custom Fields), Ventana 24h y Citas Cloud SQL.
+              Cada comprador conserva su origen (Ads, SEO, Portales, Redes, WhatsApp, Llamadas) y su historia hasta la firma.
             </p>
           </div>
         </div>
@@ -399,7 +554,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Audiencia & Tags ({leads.length})
+              Compradores &amp; Trazabilidad ({leads.length})
             </button>
             <button
               onClick={() => setSubView('appointments')}
@@ -410,7 +565,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>Citas & Cloud SQL RLS</span>
+              <span>Citas &amp; Cloud SQL RLS</span>
             </button>
           </div>
 
@@ -420,7 +575,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Nuevo Contacto</span>
+              <span>Nuevo Comprador</span>
             </button>
           )}
         </div>
@@ -441,6 +596,61 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
         <div className="flex-1 flex overflow-hidden relative">
           {/* Main Audience Table Area */}
           <div className="flex-1 flex flex-col overflow-y-auto p-6 space-y-5">
+            {/* Interactive Commercial Funnel Bar: Citas -> Visitas / Apartados -> Firmas */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <button
+                onClick={() => setStageFilter('all')}
+                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                  stageFilter === 'all'
+                    ? 'bg-gradient-to-br from-[#d5ae52] to-[#be9230] text-[#111111] border-[#f0d27a] shadow-lg'
+                    : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:border-slate-700'
+                }`}
+              >
+                <div className="text-[10px] font-extrabold uppercase tracking-wider opacity-80">
+                  Operación Total
+                </div>
+                <div className="text-lg font-black mt-0.5">{leads.length} Compradores</div>
+                <div className="text-[10px] font-semibold opacity-80">6 Canales Unificados</div>
+              </button>
+
+              {(
+                [
+                  { stage: 'Cita', label: '1. Citas', sub: 'Citas → Visitas' },
+                  { stage: 'Visita', label: '2. Visitas', sub: 'Showroom / Zoom' },
+                  { stage: 'Apartado', label: '3. Apartados', sub: 'Apartados → Firmas' },
+                  { stage: 'Firma', label: '4. Firmas', sub: 'Cierre Escriturado' },
+                ] as const
+              ).map((item) => {
+                const count = leads.filter(
+                  (l) => (l.commercialStage || 'Cita') === item.stage
+                ).length;
+                const active = stageFilter === item.stage;
+                return (
+                  <button
+                    key={item.stage}
+                    onClick={() =>
+                      setStageFilter(active ? 'all' : item.stage)
+                    }
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#171921] border-[#cba246] ring-2 ring-[#cba246]/40 text-white'
+                        : 'bg-slate-900/80 border-slate-800 text-slate-200 hover:border-[#cba246]/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-[#f3d47c]">
+                        {item.label}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-white bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">
+                        {count}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-1">{item.sub}</div>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Filters & Segment Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 p-3.5 rounded-2xl">
               <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
@@ -450,11 +660,29 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar por nombre, teléfono, @ig o email..."
+                    placeholder="Buscar comprador, teléfono, @ig o email..."
                     aria-label="Buscar contactos"
                     className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-[#0084FF]"
                   />
                 </div>
+
+                {/* Origin Source Filter (The 6 Official Channels from Diagram) */}
+                <select
+                  value={originFilter}
+                  onChange={(e) =>
+                    setOriginFilter(e.target.value as 'all' | OriginSourceType)
+                  }
+                  aria-label="Filtrar por canal de origen"
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-[#cba246]/50 text-xs text-[#f3d47c] font-semibold focus:outline-none focus:border-[#cba246] cursor-pointer"
+                >
+                  <option value="all">Origen Conservado: Todos (6 Canales)</option>
+                  <option value="Meta / Google Ads">Meta / Google Ads</option>
+                  <option value="Sitio + SEO / AEO">Sitio + SEO / AEO</option>
+                  <option value="Portales inmobiliarios">Portales inmobiliarios</option>
+                  <option value="Redes sociales">Redes sociales</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="Llamadas">Llamadas</option>
+                </select>
 
                 {/* Channel Filter */}
                 <select
@@ -463,7 +691,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                   aria-label="Filtrar por canal"
                   className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-[#0084FF] cursor-pointer"
                 >
-                  <option value="all">Todos los Canales (IG / WA / FB)</option>
+                  <option value="all">Mensajería (IG / WA / FB)</option>
                   <option value="instagram">Instagram DM</option>
                   <option value="whatsapp">WhatsApp Cloud API</option>
                   <option value="messenger">Facebook Messenger</option>
@@ -523,7 +751,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                   id="contacts-table-caption"
                   className="px-4 py-3 text-left text-xs font-bold text-slate-300 bg-slate-900/90 border-b border-slate-800"
                 >
-                  Lista de Contactos Suscritos en ManyChat — Haz clic en cualquier contacto para inspeccionar Tags y Custom Fields ({filteredLeads.length} registros)
+                  Operación Comercial Unificada — Cada comprador conserva su origen y su historia hasta la firma ({filteredLeads.length} registros)
                 </caption>
                 <thead>
                   <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 uppercase text-[10px] tracking-wider">
@@ -544,19 +772,19 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                       />
                     </th>
                     <th scope="col" className="py-3 px-4">
-                      Contacto / Suscriptor
+                      Comprador / Suscriptor
                     </th>
                     <th scope="col" className="py-3 px-4">
-                      Canal Meta
+                      Origen Conservado (6 Canales)
+                    </th>
+                    <th scope="col" className="py-3 px-4">
+                      Etapa (Citas → Firmas)
                     </th>
                     <th scope="col" className="py-3 px-4">
                       Etiquetas ManyChat (Tags)
                     </th>
                     <th scope="col" className="py-3 px-4">
-                      Ventana 24h Meta
-                    </th>
-                    <th scope="col" className="py-3 px-4">
-                      Presupuesto (Custom Field)
+                      Valor / Presupuesto
                     </th>
                     <th scope="col" className="py-3 px-4 text-right">
                       Score IA
@@ -614,7 +842,16 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                           </div>
                         </th>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          {getChannelBadge(lead.channel)}
+                          <div className="flex flex-col gap-1">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-[#171921] text-[#f3d47c] border border-[#cba246]/40 w-fit">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#d4a843]" />
+                              {lead.originSource || 'WhatsApp'}
+                            </span>
+                            <div>{getChannelBadge(lead.channel)}</div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          {getStageBadge(lead.commercialStage)}
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex flex-wrap gap-1 max-w-xs">
@@ -628,19 +865,6 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                               </span>
                             ))}
                           </div>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {lead.within24hWindow ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Activa (Mensaje Libre)
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                              <AlertTriangle className="w-3 h-3" />
-                              Expirada (Solo HSM)
-                            </span>
-                          )}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap text-slate-200 font-semibold tabular-nums">
                           {String(lead.customFields?.presupuesto_mensual || 'N/A')}
@@ -674,9 +898,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                     <p className="text-xs text-slate-400 tabular-nums">{activeLead.phone}</p>
                     <div className="mt-1 flex items-center gap-1.5">
                       {getChannelBadge(activeLead.channel)}
-                      <span className="text-[10px] text-emerald-400 font-semibold">
-                        ● Subscribed
-                      </span>
+                      {getStageBadge(activeLead.commercialStage)}
                     </div>
                   </div>
                 </div>
@@ -724,6 +946,63 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                     </>
                   )}
                 </button>
+              </div>
+
+              {/* "Una sola operación" Attribution & Journey History up to Signature */}
+              <div className="p-4 rounded-xl bg-[#141519] border border-[#cba246]/50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#f3d47c]">
+                    Origen e Historia hasta la Firma
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#cba246]/20 text-[#f3d47c] text-[10px] font-bold">
+                    {activeLead.originSource || 'WhatsApp'}
+                  </span>
+                </div>
+
+                {/* Stage Progression Buttons: Cita -> Visita -> Apartado -> Firma */}
+                <div>
+                  <div className="text-[10px] text-slate-400 mb-1.5">
+                    Etapa Comercial (Citas → Visitas / Apartados → Firmas):
+                  </div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {(['Cita', 'Visita', 'Apartado', 'Firma'] as CommercialFunnelStage[]).map(
+                      (st) => {
+                        const isCurr = (activeLead.commercialStage || 'Cita') === st;
+                        return (
+                          <button
+                            key={st}
+                            onClick={() => handleUpdateCommercialStage(activeLead.id, st)}
+                            className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
+                              isCurr
+                                ? 'bg-[#cba246] text-[#111111] shadow'
+                                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+
+                {/* Full Buyer Journey Log */}
+                <div className="space-y-1.5 pt-1">
+                  {(
+                    activeLead.journeyHistory || [
+                      `1. Origen conservado: ${activeLead.originSource || 'WhatsApp'}`,
+                      `2. Etapa actual: ${activeLead.commercialStage || 'Cita'}`,
+                    ]
+                  ).map((step, i) => (
+                    <div
+                      key={i}
+                      className="text-[11px] text-slate-300 bg-slate-950/90 border border-slate-800/80 px-2.5 py-1.5 rounded-lg flex items-start gap-2"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4a843] mt-1.5 shrink-0" />
+                      <span>{step}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               {/* ManyChat Tags Section */}

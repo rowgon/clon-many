@@ -45,8 +45,8 @@ export const Canvas: React.FC<CanvasProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Pan & Zoom state
-  const [zoom, setZoom] = useState(0.85);
-  const [pan, setPan] = useState({ x: 50, y: 50 });
+  const [zoom, setZoom] = useState(0.72);
+  const [pan, setPan] = useState({ x: 60, y: 20 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
 
@@ -174,7 +174,8 @@ export const Canvas: React.FC<CanvasProps> = ({
       if (
         !targetNode ||
         targetNode.type === 'trigger_whatsapp' ||
-        targetNode.type === 'trigger_google_sheets'
+        targetNode.type === 'trigger_google_sheets' ||
+        targetNode.type === 'channel_source'
       )
         return;
 
@@ -295,7 +296,8 @@ export const Canvas: React.FC<CanvasProps> = ({
             if (
               node.id === connectingFrom.nodeId ||
               node.type === 'trigger_whatsapp' ||
-              node.type === 'trigger_google_sheets'
+              node.type === 'trigger_google_sheets' ||
+              node.type === 'channel_source'
             )
               continue;
             // Within node bounding box + 45px buffer
@@ -409,6 +411,18 @@ export const Canvas: React.FC<CanvasProps> = ({
     let description = 'Configura este nodo en el inspector';
 
     switch (type) {
+      case 'channel_source':
+        title = 'WhatsApp';
+        description = 'Canal de adquisición con origen e historia conservados hasta la firma';
+        break;
+      case 'ai_commercial_hub':
+        title = 'Sistema comercial impulsado por IA';
+        description = 'CRM · agentes de IA · dashboard';
+        break;
+      case 'closing_funnel':
+        title = 'Citas → Visitas / Apartados → Firmas';
+        description = 'Embudo comercial unificado sobre el mismo dato';
+        break;
       case 'trigger_google_sheets':
         title = 'Google Sheets: Vigilar Filas';
         description = 'Nueva fila en hoja "A4R México"';
@@ -652,6 +666,17 @@ export const Canvas: React.FC<CanvasProps> = ({
             >
               <path d="M 0 1 L 9 5 L 0 9 z" fill="#A855F7" />
             </marker>
+            <marker
+              id="arrow-gold"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#D4AD50" />
+            </marker>
 
             {/* Cable Ambient Glow Filter */}
             <filter id="cable-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -669,6 +694,11 @@ export const Canvas: React.FC<CanvasProps> = ({
             const end = getNodeSocketCoords(edge.target, 'in', true);
             const pathD = getCubicBezierPath(start, end);
 
+            const isGoldEdge =
+              sourceNode.type === 'channel_source' ||
+              sourceNode.type === 'ai_commercial_hub' ||
+              targetNode.type === 'ai_commercial_hub' ||
+              targetNode.type === 'closing_funnel';
             const isYes = edge.sourceHandle === 'yes';
             const isNo = edge.sourceHandle === 'no';
             const isRouteA = edge.sourceHandle === 'route-a';
@@ -681,6 +711,8 @@ export const Canvas: React.FC<CanvasProps> = ({
 
             const strokeColor = isSelected
               ? '#38BDF8'
+              : isGoldEdge
+              ? '#CBA246'
               : isRouteA
               ? '#D946EF'
               : isRouteB
@@ -695,6 +727,8 @@ export const Canvas: React.FC<CanvasProps> = ({
 
             const markerUrl = isSelected
               ? 'url(#arrow-selected)'
+              : isGoldEdge
+              ? 'url(#arrow-gold)'
               : isRouteA
               ? 'url(#arrow-draft)'
               : isRouteB
@@ -709,6 +743,8 @@ export const Canvas: React.FC<CanvasProps> = ({
 
             const labelTextColor = isSelected
               ? '#38BDF8'
+              : isGoldEdge
+              ? '#F3D47C'
               : isRouteA
               ? '#F0ABFC'
               : isRouteB
@@ -766,11 +802,15 @@ export const Canvas: React.FC<CanvasProps> = ({
                   markerEnd={markerUrl}
                 />
 
-                {/* Smooth Animated Flow Particle (Hardware-accelerated native SVG) */}
-                <circle r={isSelected ? 4 : 3} fill="#FFFFFF" opacity={0.9}>
+                {/* Smooth Animated Flow Particle (Golden Dot for Una Sola Operación) */}
+                <circle
+                  r={isSelected ? 4.5 : isGoldEdge ? 4.5 : 3}
+                  fill={isGoldEdge ? '#E5B84B' : '#FFFFFF'}
+                  opacity={0.95}
+                >
                   <animateMotion
                     path={pathD}
-                    dur={isCall || isWa || isEmail ? '2.2s' : isYes || isNo ? '2.4s' : '3s'}
+                    dur={isGoldEdge ? '2.4s' : isCall || isWa || isEmail ? '2.2s' : '3s'}
                     repeatCount="indefinite"
                   />
                 </circle>
@@ -921,7 +961,32 @@ export const Canvas: React.FC<CanvasProps> = ({
 
             {showAddMenu && (
               <div className="absolute top-full left-0 mt-1.5 w-76 bg-slate-900 border border-slate-800 rounded-xl shadow-xl p-2 space-y-1 z-50 max-h-[480px] overflow-y-auto">
-                <div className="px-2 py-1 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+                <div className="px-2 py-1 text-[10px] font-bold text-[#e5b84b] uppercase tracking-wider">
+                  Muchos canales · Una sola operación
+                </div>
+                <button
+                  onClick={() => handleAddNode('channel_source')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#e5b84b]" />
+                  <span>Canal de Captación (Ads / SEO / Portales / WA)</span>
+                </button>
+                <button
+                  onClick={() => handleAddNode('ai_commercial_hub')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[#f3d47c] hover:bg-slate-800 flex items-center gap-2 font-semibold"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#d4ad50]" />
+                  <span>Sistema comercial impulsado por IA (Hub)</span>
+                </button>
+                <button
+                  onClick={() => handleAddNode('closing_funnel')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span>Embudo Cierre (Citas → Visitas / Apartados → Firmas)</span>
+                </button>
+
+                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
                   Starting Step · Triggers ManyChat
                 </div>
                 <button
@@ -1044,6 +1109,19 @@ export const Canvas: React.FC<CanvasProps> = ({
               </div>
             )}
           </div>
+
+          {/* Quick "Una Sola Operación" Convergent Flow Load Button */}
+          <button
+            onClick={() => handleLoadTemplate('una-sola-operacion-ia')}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold text-[#141005] bg-gradient-to-r from-[#d8b153] to-[#c49735] hover:from-[#e4be62] hover:to-[#d1a33e] border border-[#f3d47c] rounded-lg shadow-lg shadow-[#cba246]/25 transition-all cursor-pointer"
+            title="Cargar flujo: Muchos canales. Una sola operación. (6 Canales → Sistema comercial IA → Citas/Visitas/Apartados/Firmas)"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#141005]" />
+            <span>Una Sola Operación</span>
+            <span className="px-1.5 py-0.2 text-[9px] rounded bg-black/20 text-[#111111] font-mono font-bold">
+              6 Canales → IA → Firmas
+            </span>
+          </button>
 
           {/* Quick ManyChat IG Comment Funnel Button */}
           <button
