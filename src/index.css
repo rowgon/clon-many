@@ -1,10 +1,26 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --a4r-primary: #303133;
+  --a4r-secondary: #202123;
+  --a4r-deep: #161719;
+  --a4r-accent: #FCDD27;
+  --a4r-steel: #B8CDDE;
+  --a4r-ice: #ECFBFE;
+  --a4r-border: #DEDEDE;
+}
+
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    @apply bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200;
+    font-family: 'Open Sans', system-ui, -apple-system, sans-serif;
+    background-color: #202123;
+    color: #F0F0F0;
+    @apply antialiased selection:bg-[#FCDD27]/30 selection:text-[#FCDD27];
+  }
+
+  h1, h2, h3, h4, h5, h6, button, .font-heading {
+    font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
   }
   
   code, pre, .font-mono {

@@ -533,6 +533,51 @@ export const Canvas: React.FC<CanvasProps> = ({
     setShowAddMenu(false);
   };
 
+  // Toggle node enabled/disabled (1-click client customization)
+  const handleToggleNodeEnabled = (nodeId: string) => {
+    const updated = nodes.map((n) => {
+      if (n.id === nodeId) {
+        const nextEnabled = n.data.enabled === false ? true : false;
+        const updatedNode = {
+          ...n,
+          data: {
+            ...n.data,
+            enabled: nextEnabled,
+          },
+        };
+        if (selectedNode?.id === nodeId) {
+          setSelectedNode(updatedNode);
+        }
+        return updatedNode;
+      }
+      return n;
+    });
+    onUpdateNodes(updated);
+  };
+
+  // Quick update wait cadence (days) for client
+  const handleQuickCadenceChange = (days: number) => {
+    const updated = nodes.map((n) => {
+      if (n.type === 'cloud_tasks_wait') {
+        const updatedNode = {
+          ...n,
+          title: `Espera Seguimiento · ${days} ${days === 1 ? 'Día' : 'Días'}`,
+          data: {
+            ...n.data,
+            delayValue: days,
+            delayUnit: 'days' as const,
+          },
+        };
+        if (selectedNode?.id === n.id) {
+          setSelectedNode(updatedNode);
+        }
+        return updatedNode;
+      }
+      return n;
+    });
+    onUpdateNodes(updated);
+  };
+
   // Load Preset Template
   const handleLoadTemplate = (templateId: string) => {
     const template = PRESET_TEMPLATES.find((t) => t.id === templateId);
@@ -541,8 +586,8 @@ export const Canvas: React.FC<CanvasProps> = ({
       onUpdateEdges(template.edges);
       setSelectedNode(null);
       setSelectedEdgeId(null);
-      setZoom(0.8);
-      setPan({ x: 50, y: 50 });
+      setZoom(0.68);
+      setPan({ x: 40, y: 20 });
     }
     setShowTemplateMenu(false);
   };
@@ -572,8 +617,13 @@ export const Canvas: React.FC<CanvasProps> = ({
     return false;
   };
 
+  const callNode = nodes.find((n) => n.type === 'synthflow_ai_call');
+  const waNode = nodes.find((n) => n.type === 'gemini_agent');
+  const emailNode = nodes.find((n) => n.type === 'workspace_email');
+  const waitNode = nodes.find((n) => n.type === 'cloud_tasks_wait');
+
   return (
-    <div className="relative w-full h-[calc(100vh-61px)] overflow-hidden bg-slate-950 select-none flex">
+    <div className="relative w-full h-[calc(100vh-61px)] overflow-hidden bg-[#202123] select-none flex">
       {/* Canvas Workspace */}
       <div
         ref={containerRef}
@@ -584,7 +634,7 @@ export const Canvas: React.FC<CanvasProps> = ({
         className="flex-1 relative h-full overflow-hidden cursor-default"
         style={{
           backgroundImage:
-            'radial-gradient(circle, rgba(148, 163, 184, 0.12) 1px, transparent 1px)',
+            'radial-gradient(circle, rgba(184, 205, 222, 0.14) 1px, transparent 1px)',
           backgroundSize: `${32 * zoom}px ${32 * zoom}px`,
           backgroundPosition: `${pan.x}px ${pan.y}px`,
         }}
@@ -609,7 +659,7 @@ export const Canvas: React.FC<CanvasProps> = ({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="#6366F1" />
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#B8CDDE" />
             </marker>
             <marker
               id="arrow-emerald"
@@ -642,7 +692,7 @@ export const Canvas: React.FC<CanvasProps> = ({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="#F59E0B" />
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#FCDD27" />
             </marker>
             <marker
               id="arrow-selected"
@@ -653,7 +703,7 @@ export const Canvas: React.FC<CanvasProps> = ({
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="#38BDF8" />
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#ECFBFE" />
             </marker>
             <marker
               id="arrow-draft"
@@ -664,7 +714,7 @@ export const Canvas: React.FC<CanvasProps> = ({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="#A855F7" />
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#FCDD27" />
             </marker>
             <marker
               id="arrow-gold"
@@ -675,7 +725,7 @@ export const Canvas: React.FC<CanvasProps> = ({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="#D4AD50" />
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#FCDD27" />
             </marker>
 
             {/* Cable Ambient Glow Filter */}
@@ -689,6 +739,9 @@ export const Canvas: React.FC<CanvasProps> = ({
             const sourceNode = nodes.find((n) => n.id === edge.source);
             const targetNode = nodes.find((n) => n.id === edge.target);
             if (!sourceNode || !targetNode) return null;
+
+            const isEdgeDisabled =
+              sourceNode.data.enabled === false || targetNode.data.enabled === false;
 
             const start = getNodeSocketCoords(edge.source, edge.sourceHandle, false);
             const end = getNodeSocketCoords(edge.target, 'in', true);
@@ -709,21 +762,23 @@ export const Canvas: React.FC<CanvasProps> = ({
             const isSelected = selectedEdgeId === edge.id;
             const isHovered = hoveredEdgeId === edge.id;
 
-            const strokeColor = isSelected
-              ? '#38BDF8'
+            const strokeColor = isEdgeDisabled
+              ? '#525357'
+              : isSelected
+              ? '#ECFBFE'
               : isGoldEdge
-              ? '#CBA246'
+              ? '#FCDD27'
               : isRouteA
               ? '#D946EF'
               : isRouteB
-              ? '#0EA5E9'
+              ? '#B8CDDE'
               : isCall
-              ? '#F59E0B'
+              ? '#FCDD27'
               : isWa || isYes
               ? '#10B981'
               : isEmail || isNo
               ? '#F43F5E'
-              : '#6366F1';
+              : '#B8CDDE';
 
             const markerUrl = isSelected
               ? 'url(#arrow-selected)'
@@ -741,21 +796,23 @@ export const Canvas: React.FC<CanvasProps> = ({
               ? 'url(#arrow-rose)'
               : 'url(#arrow-indigo)';
 
-            const labelTextColor = isSelected
-              ? '#38BDF8'
+            const labelTextColor = isEdgeDisabled
+              ? '#77797E'
+              : isSelected
+              ? '#ECFBFE'
               : isGoldEdge
-              ? '#F3D47C'
+              ? '#FCDD27'
               : isRouteA
               ? '#F0ABFC'
               : isRouteB
-              ? '#7DD3FC'
+              ? '#B8CDDE'
               : isCall
-              ? '#FBBF24'
+              ? '#FCDD27'
               : isWa || isYes
               ? '#34D399'
               : isEmail || isNo
               ? '#FB7185'
-              : '#818CF8';
+              : '#ECFBFE';
 
             const midX = (start.x + end.x) / 2;
             const midY = (start.y + end.y) / 2;
@@ -765,6 +822,7 @@ export const Canvas: React.FC<CanvasProps> = ({
               <g
                 key={edge.id}
                 className="pointer-events-auto group cursor-pointer"
+                style={{ opacity: isEdgeDisabled ? 0.35 : 1 }}
                 onMouseEnter={() => setHoveredEdgeId(edge.id)}
                 onMouseLeave={() => setHoveredEdgeId(null)}
                 onClick={(e) => {
@@ -792,28 +850,31 @@ export const Canvas: React.FC<CanvasProps> = ({
                   strokeLinecap="round"
                 />
 
-                {/* Solid, Continuous, High-Fidelity Cable (NO broken dashes) */}
+                {/* Solid, Continuous, High-Fidelity Cable */}
                 <path
                   d={pathD}
                   fill="none"
                   stroke={strokeColor}
                   strokeWidth={isSelected ? 3 : 2.5}
+                  strokeDasharray={isEdgeDisabled ? '6,5' : undefined}
                   strokeLinecap="round"
                   markerEnd={markerUrl}
                 />
 
-                {/* Smooth Animated Flow Particle (Golden Dot for Una Sola Operación) */}
-                <circle
-                  r={isSelected ? 4.5 : isGoldEdge ? 4.5 : 3}
-                  fill={isGoldEdge ? '#E5B84B' : '#FFFFFF'}
-                  opacity={0.95}
-                >
-                  <animateMotion
-                    path={pathD}
-                    dur={isGoldEdge ? '2.4s' : isCall || isWa || isEmail ? '2.2s' : '3s'}
-                    repeatCount="indefinite"
-                  />
-                </circle>
+                {/* Smooth Animated Flow Particle */}
+                {!isEdgeDisabled && (
+                  <circle
+                    r={isSelected ? 4.5 : isGoldEdge ? 4.5 : 3.5}
+                    fill={isGoldEdge ? '#FCDD27' : '#ECFBFE'}
+                    opacity={0.95}
+                  >
+                    <animateMotion
+                      path={pathD}
+                      dur={isGoldEdge ? '2.4s' : isCall || isWa || isEmail ? '2.2s' : '3s'}
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                )}
 
                 {/* Cable Label / Badge */}
                 {edge.label && (
@@ -827,7 +888,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                       width={labelWidth}
                       height={22}
                       rx={11}
-                      fill="#090D16"
+                      fill="#202123"
                       stroke={strokeColor}
                       strokeWidth={1}
                       className="shadow-md"
@@ -837,7 +898,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                       y={3}
                       fill={labelTextColor}
                       fontSize="10"
-                      fontFamily="Plus Jakarta Sans, sans-serif"
+                      fontFamily="Montserrat, sans-serif"
                       fontWeight="700"
                       textAnchor="middle"
                       className="select-none"
@@ -894,7 +955,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                     <path
                       d={pathD}
                       fill="none"
-                      stroke="#A855F7"
+                      stroke="#FCDD27"
                       strokeWidth={5}
                       strokeOpacity={0.3}
                       strokeLinecap="round"
@@ -902,13 +963,13 @@ export const Canvas: React.FC<CanvasProps> = ({
                     <path
                       d={pathD}
                       fill="none"
-                      stroke="#C084FC"
+                      stroke="#FCDD27"
                       strokeWidth={2.5}
                       strokeLinecap="round"
                       strokeDasharray="6,4"
                       markerEnd="url(#arrow-draft)"
                     />
-                    <circle cx={mousePos.x} cy={mousePos.y} r={5} fill="#C084FC" />
+                    <circle cx={mousePos.x} cy={mousePos.y} r={5} fill="#FCDD27" />
                   </>
                 );
               })()}
@@ -942,303 +1003,204 @@ export const Canvas: React.FC<CanvasProps> = ({
                 onDelete={handleDeleteNode}
                 onStartConnect={handleStartConnect}
                 onCompleteConnect={handleCompleteConnect}
+                onToggleEnabled={handleToggleNodeEnabled}
               />
             </div>
           ))}
         </div>
 
-        {/* Floating Canvas Action Bar (Top Left) */}
-        <div className="absolute top-4 left-6 flex items-center gap-2 z-30">
-          {/* Add Node Menu */}
+        {/* Clean, Client-Friendly Top Configuration Bar (A4R Design) */}
+        <div className="absolute top-4 left-6 flex flex-wrap items-center gap-2 z-30">
+          {/* Add Step Button */}
           <div className="relative">
             <button
               onClick={() => setShowAddMenu(!showAddMenu)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0084FF] hover:bg-blue-500 border border-blue-400/40 rounded-lg shadow-md transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] rounded-lg shadow-lg transition-all cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Añadir Paso (ManyChat)</span>
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Añadir Paso</span>
             </button>
 
             {showAddMenu && (
-              <div className="absolute top-full left-0 mt-1.5 w-76 bg-slate-900 border border-slate-800 rounded-xl shadow-xl p-2 space-y-1 z-50 max-h-[480px] overflow-y-auto">
-                <div className="px-2 py-1 text-[10px] font-bold text-[#e5b84b] uppercase tracking-wider">
-                  Muchos canales · Una sola operación
+              <div className="absolute top-full left-0 mt-1.5 w-80 bg-[#303133] border border-[#DEDEDE]/20 rounded-xl shadow-2xl p-2 space-y-1 z-50 max-h-[480px] overflow-y-auto">
+                <div className="px-2 py-1 text-[10px] font-extrabold text-[#FCDD27] uppercase tracking-wider">
+                  1. Canales de Entrada (6 Orígenes)
                 </div>
                 <button
                   onClick={() => handleAddNode('channel_source')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-white hover:bg-[#202123] flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#e5b84b]" />
-                  <span>Canal de Captación (Ads / SEO / Portales / WA)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('ai_commercial_hub')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[#f3d47c] hover:bg-slate-800 flex items-center gap-2 font-semibold"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[#d4ad50]" />
-                  <span>Sistema comercial impulsado por IA (Hub)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('closing_funnel')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>Embudo Cierre (Citas → Visitas / Apartados → Firmas)</span>
+                  <span className="w-2 h-2 rounded-full bg-[#FCDD27]" />
+                  <span>Nuevo Canal de Captación (Ads / SEO / Portal / WA)</span>
                 </button>
 
-                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                  Starting Step · Triggers ManyChat
+                <div className="px-2 pt-2 py-1 text-[10px] font-extrabold text-[#B8CDDE] uppercase tracking-wider">
+                  2. Atención y Seguimiento A4R (35 Días)
                 </div>
-                <button
-                  onClick={() => handleAddNode('trigger_whatsapp')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>Starting Step (IG Comment / WA / Keyword)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('trigger_google_sheets')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>Google Sheets: Vigilar Filas (A4R)</span>
-                </button>
-
-                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-sky-400 uppercase tracking-wider">
-                  Bloques Principales ManyChat
-                </div>
-                <button
-                  onClick={() => handleAddNode('whatsapp_send_message')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[#0084FF]" />
-                  <span>Send Message (WA / IG / Messenger + Botones)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('manychat_action')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span>Action (Añadir Tag / Custom Field / Notify)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('router_condition')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-orange-400" />
-                  <span>Condition (If/Else · Tag, Custom Field, 24h)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('randomizer')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-fuchsia-400" />
-                  <span>Randomizer (Split Test A/B 50/50)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('cloud_tasks_wait')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  <span>Smart Delay (Cloud Tasks Timer)</span>
-                </button>
-
-                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
-                  IA & Voz Omnicanal
-                </div>
-                <button
-                  onClick={() => handleAddNode('gemini_agent')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                  <span>AI Step · Gemini 3.8 Flash Agent</span>
-                </button>
                 <button
                   onClick={() => handleAddNode('synthflow_ai_call')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-white hover:bg-[#202123] flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  <span>Synthflow AI (Llamada Telefónica Voz)</span>
+                  <span className="w-2 h-2 rounded-full bg-[#FCDD27]" />
+                  <span>Llamada de Voz IA (Synthflow)</span>
                 </button>
                 <button
-                  onClick={() => handleAddNode('basic_router')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                  onClick={() => handleAddNode('gemini_agent')}
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-white hover:bg-[#202123] flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span>Router Básico Paralelo (3 Canales)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('meta_template_hsm')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-purple-400" />
-                  <span>Meta Template HSM (Fuera 24h)</span>
-                </button>
-
-                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Google Workspace & CRM
-                </div>
-                <button
-                  onClick={() => handleAddNode('google_sheets_update')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-teal-400" />
-                  <span>Google Sheets: Actualizar Fila (A4R)</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('google_calendar')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-sky-400" />
-                  <span>Google Calendar: Agendar Cita</span>
+                  <span className="w-2 h-2 rounded-full bg-[#B8CDDE]" />
+                  <span>WhatsApp + Agente IA Gemini</span>
                 </button>
                 <button
                   onClick={() => handleAddNode('workspace_email')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-white hover:bg-[#202123] flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-rose-400" />
-                  <span>Gmail / Workspace Email</span>
+                  <span className="w-2 h-2 rounded-full bg-[#B8CDDE]" />
+                  <span>Correo de Seguimiento (Gmail)</span>
                 </button>
                 <button
-                  onClick={() => handleAddNode('cloud_sql_crm')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                  onClick={() => handleAddNode('cloud_tasks_wait')}
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-white hover:bg-[#202123] flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                  <span>Cloud SQL CRM: Mover Etapa</span>
+                  <span className="w-2 h-2 rounded-full bg-[#FCDD27]" />
+                  <span>Espera entre intentos (Días / Horas)</span>
+                </button>
+                <button
+                  onClick={() => handleAddNode('meta_template_hsm')}
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-white hover:bg-[#202123] flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span>Plantilla WhatsApp HSM (Fuera de 24h)</span>
+                </button>
+
+                <div className="px-2 pt-2 py-1 text-[10px] font-extrabold text-emerald-400 uppercase tracking-wider">
+                  3. Agenda y Envío al CRM
+                </div>
+                <button
+                  onClick={() => handleAddNode('google_calendar')}
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-white hover:bg-[#202123] flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#B8CDDE]" />
+                  <span>Google Calendar · Agendar Visita</span>
+                </button>
+                <button
+                  onClick={() => handleAddNode('closing_funnel')}
+                  className="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#FCDD27] hover:bg-[#202123] flex items-center gap-2 font-bold"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#FCDD27]" />
+                  <span>Enviar Evento al CRM (A4R / Orbit Webhook)</span>
                 </button>
               </div>
             )}
           </div>
 
-          {/* Quick "Una Sola Operación" Convergent Flow Load Button */}
-          <button
-            onClick={() => handleLoadTemplate('una-sola-operacion-ia')}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold text-[#141005] bg-gradient-to-r from-[#d8b153] to-[#c49735] hover:from-[#e4be62] hover:to-[#d1a33e] border border-[#f3d47c] rounded-lg shadow-lg shadow-[#cba246]/25 transition-all cursor-pointer"
-            title="Cargar flujo: Muchos canales. Una sola operación. (6 Canales → Sistema comercial IA → Citas/Visitas/Apartados/Firmas)"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#141005]" />
-            <span>Una Sola Operación</span>
-            <span className="px-1.5 py-0.2 text-[9px] rounded bg-black/20 text-[#111111] font-mono font-bold">
-              6 Canales → IA → Firmas
+          {/* 1-Click Client Channel Toggles (Super Easy Customization) */}
+          <div className="flex items-center gap-1.5 bg-[#303133]/95 border border-[#DEDEDE]/20 px-3 py-1.5 rounded-lg shadow-lg">
+            <span className="text-[11px] font-bold text-[#B8CDDE] mr-1 hidden md:inline">
+              Canales del Flujo:
             </span>
-          </button>
-
-          {/* Quick ManyChat IG Comment Funnel Button */}
-          <button
-            onClick={() => handleLoadTemplate('manychat-ig-comment-funnel')}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-pink-200 bg-pink-950/70 border border-pink-500/60 hover:bg-pink-900/60 rounded-lg shadow-md transition-all cursor-pointer"
-            title="Cargar plantilla ManyChat: Instagram Comment-to-DM + Randomizer A/B + Gemini"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-pink-400" />
-            <span className="hidden md:inline">IG Comment-to-DM</span>
-            <span className="px-1.5 py-0.2 text-[9px] rounded bg-pink-500/20 text-pink-300 font-mono">
-              ManyChat
-            </span>
-          </button>
-
-          {/* Quick Blueprint A4R Mexico Load Button */}
-          <button
-            onClick={() => handleLoadTemplate('a4r-mexico-blueprint')}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-300 bg-amber-950/70 border border-amber-600/70 hover:bg-amber-900/60 rounded-lg shadow-md transition-all cursor-pointer"
-            title="Carga el flujo multi-canal del Blueprint A4R México (Sheets + Synthflow AI + WhatsApp Gemini + Gmail + Calendar)"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">Blueprint</span>
-            <span>A4R México</span>
-            <span className="px-1.5 py-0.2 text-[9px] rounded bg-amber-500/20 text-amber-300 font-mono">
-              Make
-            </span>
-          </button>
-
-          {/* Templates Menu */}
-          <div className="relative">
-            <button
-              onClick={() => setShowTemplateMenu(!showTemplateMenu)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-200 bg-slate-900 border border-slate-700 hover:border-slate-600 rounded-lg shadow-md transition-colors cursor-pointer"
-            >
-              <FolderOpen className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Plantillas</span>
-            </button>
-
-            {showTemplateMenu && (
-              <div className="absolute top-full left-0 mt-1.5 w-72 bg-slate-900 border border-slate-800 rounded-xl shadow-xl p-2 space-y-1.5 z-50">
-                {PRESET_TEMPLATES.map((tmpl) => (
-                  <button
-                    key={tmpl.id}
-                    onClick={() => handleLoadTemplate(tmpl.id)}
-                    className="w-full text-left p-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition-colors"
-                  >
-                    <div className="font-semibold text-indigo-300 flex items-center justify-between">
-                      <span>{tmpl.name}</span>
-                      {tmpl.id === 'a4r-mexico-blueprint' && (
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono">
-                          Make
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
-                      {tmpl.description}
-                    </div>
-                  </button>
-                ))}
-              </div>
+            {callNode && (
+              <button
+                onClick={() => handleToggleNodeEnabled(callNode.id)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  callNode.data.enabled !== false
+                    ? 'bg-[#FCDD27] text-[#202123] shadow-sm'
+                    : 'bg-[#202123] text-slate-400 border border-slate-700'
+                }`}
+                title="Activar o desactivar las llamadas de voz con IA en este flujo"
+              >
+                <span>{callNode.data.enabled !== false ? '✓' : '○'}</span>
+                <span>Llamadas IA</span>
+              </button>
+            )}
+            {waNode && (
+              <button
+                onClick={() => handleToggleNodeEnabled(waNode.id)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  waNode.data.enabled !== false
+                    ? 'bg-[#FCDD27] text-[#202123] shadow-sm'
+                    : 'bg-[#202123] text-slate-400 border border-slate-700'
+                }`}
+                title="Activar o desactivar el seguimiento por WhatsApp IA"
+              >
+                <span>{waNode.data.enabled !== false ? '✓' : '○'}</span>
+                <span>WhatsApp IA</span>
+              </button>
+            )}
+            {emailNode && (
+              <button
+                onClick={() => handleToggleNodeEnabled(emailNode.id)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  emailNode.data.enabled !== false
+                    ? 'bg-[#FCDD27] text-[#202123] shadow-sm'
+                    : 'bg-[#202123] text-slate-400 border border-slate-700'
+                }`}
+                title="Activar o desactivar el envío de correos de seguimiento"
+              >
+                <span>{emailNode.data.enabled !== false ? '✓' : '○'}</span>
+                <span>Correo</span>
+              </button>
             )}
           </div>
 
-          {/* Gestor de Conexiones Button */}
-          <button
-            onClick={() => setShowConnectionsModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-200 bg-slate-900 border border-indigo-700/60 hover:bg-indigo-950/60 hover:border-indigo-500 rounded-lg shadow-md transition-colors cursor-pointer"
-            title="Abre el Gestor de Conexiones para modificar, editar o crear cables"
-          >
-            <Link2 className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Conexiones ({edges.length})</span>
-          </button>
+          {/* 1-Click Cadence Selector for 35-Day Sequence */}
+          {waitNode && (
+            <div className="hidden xl:flex items-center gap-1 bg-[#303133]/95 border border-[#DEDEDE]/20 px-3 py-1.5 rounded-lg shadow-lg">
+              <span className="text-[11px] font-bold text-[#B8CDDE] mr-1">
+                Repetir cada:
+              </span>
+              {[1, 2, 3, 5].map((d) => (
+                <button
+                  key={d}
+                  onClick={() => handleQuickCadenceChange(d)}
+                  className={`px-2 py-0.5 rounded text-[11px] font-bold transition-colors cursor-pointer ${
+                    (waitNode.data.delayValue || 2) === d
+                      ? 'bg-[#FCDD27] text-[#202123]'
+                      : 'bg-[#202123] text-[#F0F0F0] hover:bg-black/40'
+                  }`}
+                >
+                  {d}d
+                </button>
+              ))}
+            </div>
+          )}
 
-          {/* Clean Auto-align */}
+          {/* Reset Clean A4R Flow */}
           <button
-            onClick={handleAutoLayout}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-lg shadow-md transition-colors cursor-pointer"
-            title="Ordenar nodos en cuadrícula limpia"
+            onClick={() => handleLoadTemplate('una-sola-operacion-ia')}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#F0F0F0] bg-[#303133] border border-[#DEDEDE]/20 hover:border-[#FCDD27] rounded-lg shadow-md transition-colors cursor-pointer"
+            title="Restaurar el flujo limpio original de A4R (6 canales → IA → CRM)"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Auto-alinear</span>
+            <RefreshCw className="w-3.5 h-3.5 text-[#FCDD27]" />
+            <span className="hidden sm:inline">Restaurar Flujo Base</span>
           </button>
         </div>
 
-        {/* Top Right Controls & Inline Status Badge (Zero collision) */}
+        {/* Top Right Controls */}
         <div className="absolute top-4 right-6 flex items-center gap-2.5 z-30">
-          {/* Status Validation Pill rendered inline */}
-          {hasMeta24hWarning() ? (
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-950/90 border border-amber-600/60 text-amber-300 text-xs shadow-md">
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className="text-[11px]">
-                <strong>Meta:</strong> Usa Plantilla HSM fuera de 24h
-              </span>
-            </div>
-          ) : (
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-emerald-600/50 text-emerald-300 text-xs shadow-md">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="text-[11px] font-medium">{edges.length} activas · Meta validado</span>
-            </div>
-          )}
+          <div className="hidden lg:flex items-center gap-2 px-3 py-2 rounded-lg bg-[#303133]/95 border border-[#B8CDDE]/30 text-[#ECFBFE] text-xs shadow-md">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#FCDD27] shrink-0" />
+            <span className="text-[11px] font-bold">
+              Haz clic en cualquier paso para editar su mensaje o tiempo
+            </span>
+          </div>
 
           {/* Test in Simulator Quick CTA */}
           <button
             onClick={onTestFlow}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow-md transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#F0F0F0] bg-[#303133] border border-[#B8CDDE]/40 hover:border-[#FCDD27] rounded-lg shadow-md transition-colors cursor-pointer"
           >
-            <Play className="w-3.5 h-3.5 fill-white" />
-            <span>Probar</span>
+            <Play className="w-3.5 h-3.5 text-[#FCDD27] fill-[#FCDD27]" />
+            <span>Simular IA</span>
           </button>
 
           {/* Publicar Flujo Button */}
           <button
             onClick={() => setShowPublishModal(true)}
-            className="flex items-center gap-2 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 rounded-lg shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-extrabold text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] rounded-lg shadow-lg shadow-[#FCDD27]/20 transition-all cursor-pointer"
           >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Publicar</span>
+            <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+            <span>Guardar Cambios</span>
           </button>
         </div>
 

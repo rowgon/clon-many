@@ -144,6 +144,10 @@ export interface FlowNode {
     visitasCount?: number;
     apartadosCount?: number;
     firmasCount?: number;
+    // Client-customizable step toggle & CRM Outbound Webhook config
+    enabled?: boolean;
+    crmWebhookUrl?: string;
+    crmPayloadFields?: string[];
   };
 }
 

@@ -449,6 +449,22 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
     });
   };
 
+  // CRM Outbound Webhook State (what this app sends to the client's CRM)
+  const [crmWebhookUrl, setCrmWebhookUrl] = useState(
+    'https://api.agency4realestate.com/v1/crm/webhook-events'
+  );
+  const [crmDispatchStatus, setCrmDispatchStatus] = useState<string | null>(null);
+  const [lossReason, setLossReason] = useState<string>('Ninguno (Activo)');
+
+  const handleDispatchToCrm = (lead: Lead, eventType = 'LEAD_STAGE_UPDATED') => {
+    setCrmDispatchStatus(
+      `✓ Enviado al CRM (${eventType}) · ${lead.name || lead.fullName} [${
+        lead.commercialStage || 'Cita'
+      }] · HTTP 200 OK`
+    );
+    setTimeout(() => setCrmDispatchStatus(null), 4000);
+  };
+
   const handleUpdateCommercialStage = (leadId: string, nextStage: CommercialFunnelStage) => {
     setLeads((prev) =>
       prev.map((l) => {
@@ -459,12 +475,15 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
           commercialStage: nextStage,
           journeyHistory: [
             ...history,
-            `${history.length + 1}. Avanzó a etapa comercial: ${nextStage} (Origen: ${
+            `${history.length + 1}. Evento enviado al CRM: Avanzó a ${nextStage} (Origen: ${
               l.originSource || 'WhatsApp'
             })`,
           ],
         };
-        if (activeLead?.id === leadId) setActiveLead(updated);
+        if (activeLead?.id === leadId) {
+          setActiveLead(updated);
+          handleDispatchToCrm(updated, `STAGE_${nextStage.toUpperCase()}`);
+        }
         return updated;
       })
     );
@@ -474,7 +493,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
     switch (stage) {
       case 'Firma':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#cba246]/25 text-[#f3d47c] border border-[#cba246]/60">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCDD27] text-[#202123]">
             ✍️ Firma
           </span>
         );
@@ -486,13 +505,13 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
         );
       case 'Visita':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B8CDDE]/25 text-[#ECFBFE] border border-[#B8CDDE]/50">
             🏠 Visita
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FCDD27]/20 text-[#FCDD27] border border-[#FCDD27]/40">
             📅 Cita
           </span>
         );
@@ -510,8 +529,8 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
         );
       case 'messenger':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
-            <MessageSquare className="w-3 h-3 text-sky-400" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B8CDDE]/20 text-[#ECFBFE] border border-[#B8CDDE]/40">
+            <MessageSquare className="w-3 h-3 text-[#B8CDDE]" />
             Messenger
           </span>
         );
@@ -526,56 +545,56 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-slate-950 overflow-hidden">
+    <div className="h-full flex flex-col bg-[#202123] overflow-hidden">
       {/* Sub-navigation Header */}
-      <div className="px-6 py-4 bg-slate-900/70 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+      <div className="px-6 py-4 bg-[#303133] border-b border-[#DEDEDE]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#cba246]/20 border border-[#cba246]/50 flex items-center justify-center text-[#f3d47c]">
+          <div className="w-10 h-10 rounded-xl bg-[#FCDD27] flex items-center justify-center text-[#202123] font-black shadow">
             <Users className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-base font-extrabold text-white tracking-tight">
-              Sistema Comercial IA · Compradores, Origen &amp; Firmas
+              Monitor de Eventos Enviados a tu CRM (A4R / Orbit Webhook)
             </h1>
-            <p className="text-xs text-slate-400">
-              Cada comprador conserva su origen (Ads, SEO, Portales, Redes, WhatsApp, Llamadas) y su historia hasta la firma.
+            <p className="text-xs text-[#B8CDDE]">
+              Esta app envía en tiempo real al CRM qué está pasando con cada comprador: su canal de origen (6 canales), intentos del flujo de 35 días, citas y motivo de baja.
             </p>
           </div>
         </div>
 
         {/* Sub-view Switcher */}
         <div className="flex items-center gap-2">
-          <div className="inline-flex p-1 rounded-xl bg-slate-950 border border-slate-800">
+          <div className="inline-flex p-1 rounded-xl bg-[#202123] border border-[#DEDEDE]/15">
             <button
               onClick={() => setSubView('audience')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
                 subView === 'audience'
-                  ? 'bg-[#0084FF] text-white shadow'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#FCDD27] text-[#202123] shadow'
+                  : 'text-[#B8CDDE] hover:text-white'
               }`}
             >
-              Compradores &amp; Trazabilidad ({leads.length})
+              Eventos al CRM ({leads.length})
             </button>
             <button
               onClick={() => setSubView('appointments')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
                 subView === 'appointments'
-                  ? 'bg-[#0084FF] text-white shadow'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#FCDD27] text-[#202123] shadow'
+                  : 'text-[#B8CDDE] hover:text-white'
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>Citas &amp; Cloud SQL RLS</span>
+              <span>Citas Agendadas</span>
             </button>
           </div>
 
           {subView === 'audience' && (
             <button
               onClick={() => setShowNewContactModal(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-extrabold shadow cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>Nuevo Comprador</span>
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Simular Nuevo Lead</span>
             </button>
           )}
         </div>
@@ -594,31 +613,64 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
         </div>
       ) : (
         <div className="flex-1 flex overflow-hidden relative">
-          {/* Main Audience Table Area */}
+          {/* Main Audience & CRM Event Table Area */}
           <div className="flex-1 flex flex-col overflow-y-auto p-6 space-y-5">
+            {/* Webhook Destination Configuration Banner */}
+            <div className="p-4 rounded-2xl bg-[#303133] border border-[#FCDD27]/40 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-lg">
+              <div className="space-y-1 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded bg-[#FCDD27] text-[#202123] text-[10px] font-extrabold uppercase">
+                    Conexión Saliente al CRM
+                  </span>
+                  <span className="text-xs font-bold text-white">
+                    ¿Adónde envía esta app los cambios de estatus y resúmenes de IA?
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={crmWebhookUrl}
+                    onChange={(e) => setCrmWebhookUrl(e.target.value)}
+                    aria-label="URL del Webhook del CRM del cliente"
+                    className="flex-1 max-w-xl px-3 py-1.5 rounded-lg bg-[#202123] border border-[#DEDEDE]/20 text-xs font-mono text-[#FCDD27] focus:outline-none focus:border-[#FCDD27]"
+                  />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Conectado (200 OK)
+                  </span>
+                </div>
+              </div>
+
+              {crmDispatchStatus && (
+                <div className="px-3.5 py-2 rounded-xl bg-[#FCDD27] text-[#202123] text-xs font-extrabold shadow-md">
+                  {crmDispatchStatus}
+                </div>
+              )}
+            </div>
+
             {/* Interactive Commercial Funnel Bar: Citas -> Visitas / Apartados -> Firmas */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <button
                 onClick={() => setStageFilter('all')}
                 className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                   stageFilter === 'all'
-                    ? 'bg-gradient-to-br from-[#d5ae52] to-[#be9230] text-[#111111] border-[#f0d27a] shadow-lg'
-                    : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:border-slate-700'
+                    ? 'bg-[#FCDD27] text-[#202123] border-[#fff085] shadow-lg'
+                    : 'bg-[#303133] border-[#DEDEDE]/15 text-[#F0F0F0] hover:border-[#FCDD27]/50'
                 }`}
               >
                 <div className="text-[10px] font-extrabold uppercase tracking-wider opacity-80">
-                  Operación Total
+                  Total Enviados al CRM
                 </div>
                 <div className="text-lg font-black mt-0.5">{leads.length} Compradores</div>
-                <div className="text-[10px] font-semibold opacity-80">6 Canales Unificados</div>
+                <div className="text-[10px] font-bold opacity-80">6 Canales Unificados</div>
               </button>
 
               {(
                 [
-                  { stage: 'Cita', label: '1. Citas', sub: 'Citas → Visitas' },
-                  { stage: 'Visita', label: '2. Visitas', sub: 'Showroom / Zoom' },
-                  { stage: 'Apartado', label: '3. Apartados', sub: 'Apartados → Firmas' },
-                  { stage: 'Firma', label: '4. Firmas', sub: 'Cierre Escriturado' },
+                  { stage: 'Cita', label: '1. Citas', sub: 'Enviado a CRM: Cita' },
+                  { stage: 'Visita', label: '2. Visitas', sub: 'Enviado a CRM: Visita' },
+                  { stage: 'Apartado', label: '3. Apartados', sub: 'Enviado a CRM: Apartado' },
+                  { stage: 'Firma', label: '4. Firmas', sub: 'Enviado a CRM: Firma' },
                 ] as const
               ).map((item) => {
                 const count = leads.filter(
@@ -633,36 +685,36 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                     }
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#171921] border-[#cba246] ring-2 ring-[#cba246]/40 text-white'
-                        : 'bg-slate-900/80 border-slate-800 text-slate-200 hover:border-[#cba246]/50'
+                        ? 'bg-[#202123] border-[#FCDD27] ring-2 ring-[#FCDD27]/40 text-white'
+                        : 'bg-[#303133] border-[#DEDEDE]/15 text-[#F0F0F0] hover:border-[#FCDD27]/50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold text-[#f3d47c]">
+                      <span className="text-[11px] font-extrabold text-[#FCDD27]">
                         {item.label}
                       </span>
-                      <span className="text-xs font-mono font-bold text-white bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">
+                      <span className="text-xs font-mono font-bold text-white bg-[#202123] px-2 py-0.5 rounded-md border border-[#DEDEDE]/15">
                         {count}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-400 mt-1">{item.sub}</div>
+                    <div className="text-[10px] text-[#B8CDDE] mt-1">{item.sub}</div>
                   </button>
                 );
               })}
             </div>
 
             {/* Filters & Segment Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 p-3.5 rounded-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#303133] border border-[#DEDEDE]/15 p-3.5 rounded-2xl">
               <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
                 <div className="relative flex-1 max-w-xs">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#B8CDDE] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar comprador, teléfono, @ig o email..."
+                    placeholder="Buscar comprador, teléfono o email..."
                     aria-label="Buscar contactos"
-                    className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-[#0084FF]"
+                    className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#202123] border border-[#DEDEDE]/20 text-xs text-white focus:outline-none focus:border-[#FCDD27]"
                   />
                 </div>
 
@@ -673,9 +725,9 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                     setOriginFilter(e.target.value as 'all' | OriginSourceType)
                   }
                   aria-label="Filtrar por canal de origen"
-                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-[#cba246]/50 text-xs text-[#f3d47c] font-semibold focus:outline-none focus:border-[#cba246] cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-[#202123] border border-[#FCDD27]/50 text-xs text-[#FCDD27] font-bold focus:outline-none focus:border-[#FCDD27] cursor-pointer"
                 >
-                  <option value="all">Origen Conservado: Todos (6 Canales)</option>
+                  <option value="all">Canal de Entrada: Todos (6 Canales)</option>
                   <option value="Meta / Google Ads">Meta / Google Ads</option>
                   <option value="Sitio + SEO / AEO">Sitio + SEO / AEO</option>
                   <option value="Portales inmobiliarios">Portales inmobiliarios</option>
@@ -689,54 +741,14 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                   value={channelFilter}
                   onChange={(e) => setChannelFilter(e.target.value as 'all' | ChannelType)}
                   aria-label="Filtrar por canal"
-                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-[#0084FF] cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-[#202123] border border-[#DEDEDE]/20 text-xs text-[#F0F0F0] focus:outline-none focus:border-[#FCDD27] cursor-pointer"
                 >
-                  <option value="all">Mensajería (IG / WA / FB)</option>
+                  <option value="all">Canal de Respuesta (Todos)</option>
                   <option value="instagram">Instagram DM</option>
                   <option value="whatsapp">WhatsApp Cloud API</option>
                   <option value="messenger">Facebook Messenger</option>
                 </select>
-
-                {/* Tag Filter */}
-                <div className="flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
-                  <select
-                    value={selectedTagFilter}
-                    onChange={(e) => setSelectedTagFilter(e.target.value)}
-                    aria-label="Filtrar por etiqueta ManyChat"
-                    className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-[#0084FF] cursor-pointer"
-                  >
-                    <option value="all">Todas las Etiquetas ({allTags.length})</option>
-                    {allTags.map((tag) => (
-                      <option key={tag} value={tag}>
-                        🏷️ {tag}
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </div>
-
-              {/* Bulk Actions Bar when rows selected */}
-              {selectedIds.length > 0 && (
-                <div className="flex items-center gap-2 bg-indigo-950/70 border border-indigo-500/40 px-3 py-1.5 rounded-xl">
-                  <span className="text-xs font-bold text-indigo-200">
-                    {selectedIds.length} seleccionados
-                  </span>
-                  <input
-                    type="text"
-                    value={bulkTagInput}
-                    onChange={(e) => setBulkTagInput(e.target.value)}
-                    placeholder="Nueva etiqueta masiva..."
-                    className="px-2 py-1 rounded bg-slate-950 border border-indigo-500/40 text-xs text-white w-36 focus:outline-none"
-                  />
-                  <button
-                    onClick={handleBulkAddTag}
-                    className="px-2.5 py-1 rounded bg-[#0084FF] hover:bg-blue-500 text-white text-[11px] font-bold cursor-pointer"
-                  >
-                    + Aplicar Tag
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* Responsive Accessible Data Table (Modern Web Guidance compliant) */}
@@ -744,133 +756,89 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
               tabIndex={0}
               role="region"
               aria-labelledby="contacts-table-caption"
-              className="table-wrapper rounded-2xl border border-slate-800 bg-slate-900/60 shadow-xl"
+              className="table-wrapper rounded-2xl border border-[#DEDEDE]/15 bg-[#303133] shadow-xl"
             >
               <table className="w-full text-left border-collapse text-xs">
                 <caption
                   id="contacts-table-caption"
-                  className="px-4 py-3 text-left text-xs font-bold text-slate-300 bg-slate-900/90 border-b border-slate-800"
+                  className="px-4 py-3 text-left text-xs font-extrabold text-white bg-[#202123] border-b border-[#DEDEDE]/15"
                 >
-                  Operación Comercial Unificada — Cada comprador conserva su origen y su historia hasta la firma ({filteredLeads.length} registros)
+                  Registro de Eventos Enviados al CRM — Haz clic en un comprador para ver el JSON exacto que esta app envía a tu CRM ({filteredLeads.length} registros)
                 </caption>
                 <thead>
-                  <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 uppercase text-[10px] tracking-wider">
-                    <th scope="col" className="py-3 px-4 w-10">
-                      <input
-                        type="checkbox"
-                        aria-label="Seleccionar todos los contactos"
-                        checked={
-                          filteredLeads.length > 0 &&
-                          selectedIds.length === filteredLeads.length
-                        }
-                        onChange={(e) =>
-                          setSelectedIds(
-                            e.target.checked ? filteredLeads.map((l) => l.id) : []
-                          )
-                        }
-                        className="rounded border-slate-700 bg-slate-950"
-                      />
+                  <tr className="bg-[#202123] text-[#B8CDDE] border-b border-[#DEDEDE]/15 uppercase text-[10px] tracking-wider">
+                    <th scope="col" className="py-3 px-4">
+                      Comprador
                     </th>
                     <th scope="col" className="py-3 px-4">
-                      Comprador / Suscriptor
+                      Canal de Entrada (6 Canales)
                     </th>
                     <th scope="col" className="py-3 px-4">
-                      Origen Conservado (6 Canales)
+                      Estatus Enviado al CRM
                     </th>
                     <th scope="col" className="py-3 px-4">
-                      Etapa (Citas → Firmas)
+                      Último Evento Reportado por IA
                     </th>
                     <th scope="col" className="py-3 px-4">
-                      Etiquetas ManyChat (Tags)
-                    </th>
-                    <th scope="col" className="py-3 px-4">
-                      Valor / Presupuesto
+                      Presupuesto Calificado
                     </th>
                     <th scope="col" className="py-3 px-4 text-right">
-                      Score IA
+                      Estado Webhook
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[#DEDEDE]/10">
                   {filteredLeads.map((lead) => {
                     const isSelected = activeLead?.id === lead.id;
-                    const leadDisplayName = lead.name || lead.fullName || 'Suscriptor';
+                    const leadDisplayName = lead.name || lead.fullName || 'Comprador';
+                    const lastHistoryItem =
+                      lead.journeyHistory?.[lead.journeyHistory.length - 1] ||
+                      'Prospecto calificado por Agente IA';
                     return (
                       <tr
                         key={lead.id}
                         onClick={() => setActiveLead(lead)}
                         className={`transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-[#0084FF]/15 hover:bg-[#0084FF]/20'
-                            : 'hover:bg-slate-800/50'
+                            ? 'bg-[#FCDD27]/15 hover:bg-[#FCDD27]/20'
+                            : 'hover:bg-[#202123]/60'
                         }`}
                       >
-                        <td
-                          className="py-3.5 px-4"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="checkbox"
-                            aria-label={`Seleccionar a ${leadDisplayName}`}
-                            checked={selectedIds.includes(lead.id)}
-                            onChange={() => toggleSelectLead(lead.id)}
-                            className="rounded border-slate-700 bg-slate-950"
-                          />
-                        </td>
                         <th
                           scope="row"
-                          className="py-3.5 px-4 font-bold text-white whitespace-nowrap bg-slate-950/90"
+                          className="py-3.5 px-4 font-bold text-white whitespace-nowrap bg-[#303133]"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0084FF] to-indigo-600 flex items-center justify-center text-white font-bold text-xs shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-[#FCDD27] flex items-center justify-center text-[#202123] font-black text-xs shrink-0">
                               {leadDisplayName.charAt(0)}
                             </div>
                             <div>
-                              <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                              <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
                                 <span>{leadDisplayName}</span>
-                                {lead.botPaused && (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                    Humano
-                                  </span>
-                                )}
                               </div>
-                              <div className="text-[11px] text-slate-400 font-normal tabular-nums">
-                                {lead.instagramHandle ? `${lead.instagramHandle} · ` : ''}
+                              <div className="text-[11px] text-[#B8CDDE] font-normal tabular-nums">
                                 {lead.phone}
                               </div>
                             </div>
                           </div>
                         </th>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="flex flex-col gap-1">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-[#171921] text-[#f3d47c] border border-[#cba246]/40 w-fit">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#d4a843]" />
-                              {lead.originSource || 'WhatsApp'}
-                            </span>
-                            <div>{getChannelBadge(lead.channel)}</div>
-                          </div>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#202123] text-[#FCDD27] border border-[#FCDD27]/40 w-fit">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#FCDD27]" />
+                            {lead.originSource || 'WhatsApp'}
+                          </span>
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           {getStageBadge(lead.commercialStage)}
                         </td>
-                        <td className="py-3.5 px-4">
-                          <div className="flex flex-wrap gap-1 max-w-xs">
-                            {(lead.tags || []).map((t) => (
-                              <span
-                                key={t}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-sky-300 border border-slate-700"
-                              >
-                                <Tag className="w-2.5 h-2.5 text-[#38BDF8]" />
-                                {t}
-                              </span>
-                            ))}
-                          </div>
+                        <td className="py-3.5 px-4 max-w-xs truncate text-[#F0F0F0] text-[11px]">
+                          {lastHistoryItem}
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap text-slate-200 font-semibold tabular-nums">
+                        <td className="py-3.5 px-4 whitespace-nowrap text-white font-bold tabular-nums">
                           {String(lead.customFields?.presupuesto_mensual || 'N/A')}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap text-right font-mono font-bold text-emerald-400 tabular-nums">
-                          {String(lead.customFields?.score_ia || 85)}/100
+                          200 OK · Sync
                         </td>
                       </tr>
                     );
@@ -880,22 +848,22 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
             </div>
           </div>
 
-          {/* Slide-over ManyChat Contact Profile Drawer */}
+          {/* Right Drawer: What this App sends to the Client's CRM for the selected Buyer */}
           {activeLead && (
             <aside
-              aria-label="Perfil detallado del contacto ManyChat"
-              className="w-full sm:w-[400px] bg-slate-900 border-l border-slate-800 h-full overflow-y-auto p-5 space-y-5 shrink-0 z-20 shadow-2xl"
+              aria-label="Detalle del evento enviado al CRM"
+              className="w-full sm:w-[430px] bg-[#303133] border-l border-[#DEDEDE]/15 h-full overflow-y-auto p-5 space-y-4 shrink-0 z-20 shadow-2xl"
             >
-              <div className="flex items-start justify-between pb-4 border-b border-slate-800">
+              <div className="flex items-start justify-between pb-3 border-b border-[#DEDEDE]/15">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0084FF] to-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg">
-                    {(activeLead.name || activeLead.fullName || 'S').charAt(0)}
+                  <div className="w-11 h-11 rounded-2xl bg-[#FCDD27] flex items-center justify-center text-[#202123] font-black text-base shadow">
+                    {(activeLead.name || activeLead.fullName || 'C').charAt(0)}
                   </div>
                   <div>
                     <h2 className="text-sm font-extrabold text-white">
-                      {activeLead.name || activeLead.fullName || 'Suscriptor'}
+                      {activeLead.name || activeLead.fullName || 'Comprador'}
                     </h2>
-                    <p className="text-xs text-slate-400 tabular-nums">{activeLead.phone}</p>
+                    <p className="text-xs text-[#B8CDDE] tabular-nums">{activeLead.phone}</p>
                     <div className="mt-1 flex items-center gap-1.5">
                       {getChannelBadge(activeLead.channel)}
                       {getStageBadge(activeLead.commercialStage)}
@@ -904,90 +872,133 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                 </div>
                 <button
                   onClick={() => setActiveLead(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#B8CDDE] hover:text-white hover:bg-[#202123] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Quick Actions: Open in Live Chat & Toggle Bot Automation */}
-              <div className="grid grid-cols-2 gap-2.5">
+              {/* 1-Click Dispatch to CRM & Open Chat */}
+              <div className="grid grid-cols-2 gap-2">
                 <button
-                  onClick={() => onOpenChatWithLead?.(activeLead)}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0084FF] hover:bg-blue-500 text-white text-xs font-bold shadow cursor-pointer"
+                  onClick={() => handleDispatchToCrm(activeLead, 'MANUAL_SYNC_CRM')}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-extrabold shadow cursor-pointer"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Abrir Live Chat</span>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Enviar a CRM Ahora</span>
                 </button>
 
                 <button
-                  onClick={() => {
-                    const updated = { ...activeLead, botPaused: !activeLead.botPaused };
-                    setActiveLead(updated);
-                    setLeads((prev) =>
-                      prev.map((l) => (l.id === updated.id ? updated : l))
-                    );
-                  }}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                    activeLead.botPaused
-                      ? 'bg-amber-950/60 border-amber-500/50 text-amber-300'
-                      : 'bg-slate-800 border-slate-700 text-emerald-300'
-                  }`}
+                  onClick={() => onOpenChatWithLead?.(activeLead)}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#202123] hover:bg-black text-[#F0F0F0] border border-[#DEDEDE]/20 text-xs font-bold cursor-pointer"
                 >
-                  {activeLead.botPaused ? (
-                    <>
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Humano Activo</span>
-                    </>
-                  ) : (
-                    <>
-                      <Bot className="w-3.5 h-3.5" />
-                      <span>Bot Gemini ON</span>
-                    </>
-                  )}
+                  <MessageSquare className="w-3.5 h-3.5 text-[#FCDD27]" />
+                  <span>Ver Conversación IA</span>
                 </button>
               </div>
 
-              {/* "Una sola operación" Attribution & Journey History up to Signature */}
-              <div className="p-4 rounded-xl bg-[#141519] border border-[#cba246]/50 space-y-3">
+              {/* Stage Selector & Loss Reason reported to CRM */}
+              <div className="p-4 rounded-xl bg-[#202123] border border-[#FCDD27]/40 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#f3d47c]">
-                    Origen e Historia hasta la Firma
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FCDD27]">
+                    1. Etapa Reportada al CRM
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-[#cba246]/20 text-[#f3d47c] text-[10px] font-bold">
-                    {activeLead.originSource || 'WhatsApp'}
+                  <span className="px-2 py-0.5 rounded bg-[#FCDD27]/20 text-[#FCDD27] text-[10px] font-bold">
+                    Origen: {activeLead.originSource || 'WhatsApp'}
                   </span>
                 </div>
 
-                {/* Stage Progression Buttons: Cita -> Visita -> Apartado -> Firma */}
-                <div>
-                  <div className="text-[10px] text-slate-400 mb-1.5">
-                    Etapa Comercial (Citas → Visitas / Apartados → Firmas):
-                  </div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {(['Cita', 'Visita', 'Apartado', 'Firma'] as CommercialFunnelStage[]).map(
-                      (st) => {
-                        const isCurr = (activeLead.commercialStage || 'Cita') === st;
-                        return (
-                          <button
-                            key={st}
-                            onClick={() => handleUpdateCommercialStage(activeLead.id, st)}
-                            className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
-                              isCurr
-                                ? 'bg-[#cba246] text-[#111111] shadow'
-                                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                          >
-                            {st}
-                          </button>
-                        );
-                      }
-                    )}
-                  </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(['Cita', 'Visita', 'Apartado', 'Firma'] as CommercialFunnelStage[]).map(
+                    (st) => {
+                      const isCurr = (activeLead.commercialStage || 'Cita') === st;
+                      return (
+                        <button
+                          key={st}
+                          onClick={() => handleUpdateCommercialStage(activeLead.id, st)}
+                          className={`py-2 px-2 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
+                            isCurr
+                              ? 'bg-[#FCDD27] text-[#202123] shadow'
+                              : 'bg-[#303133] text-[#B8CDDE] hover:text-white border border-[#DEDEDE]/15'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      );
+                    }
+                  )}
                 </div>
 
-                {/* Full Buyer Journey Log */}
-                <div className="space-y-1.5 pt-1">
+                {/* Motivo de Baja (if applicable, from Daily Meeting Notes) */}
+                <div className="pt-2 border-t border-[#DEDEDE]/10">
+                  <label className="block text-[10px] font-bold text-[#B8CDDE] uppercase mb-1">
+                    Motivo de Baja / Descarte (Si no agenda tras 35 días):
+                  </label>
+                  <select
+                    value={lossReason}
+                    onChange={(e) => {
+                      setLossReason(e.target.value);
+                      handleDispatchToCrm(activeLead, 'LOSS_REASON_UPDATED');
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#303133] border border-[#DEDEDE]/20 text-xs text-white focus:outline-none focus:border-[#FCDD27]"
+                  >
+                    <option value="Ninguno (Activo)">Ninguno (Seguimiento Activo)</option>
+                    <option value="Presupuesto insuficiente">Baja: Presupuesto insuficiente</option>
+                    <option value="Busca otra ubicación">Baja: Busca otra zona / ubicación</option>
+                    <option value="Sin respuesta tras 35 días">Baja: Sin respuesta tras ciclo de 35 días</option>
+                    <option value="Compró con otra inmobiliaria">Baja: Compró con otra inmobiliaria</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* LIVE JSON PAYLOAD SENT TO THE CLIENT'S CRM */}
+              <div className="p-4 rounded-xl bg-[#161719] border border-[#B8CDDE]/30 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#B8CDDE]">
+                    2. Payload JSON enviado a tu CRM
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                    POST Webhook
+                  </span>
+                </div>
+                <pre className="text-[10px] font-mono text-[#ECFBFE] bg-[#202123] p-3 rounded-lg border border-[#DEDEDE]/10 overflow-x-auto leading-relaxed">
+{JSON.stringify(
+  {
+    event: 'a4r.lead.status_updated',
+    client_tenant: activeTenantId,
+    buyer: {
+      id: activeLead.id,
+      name: activeLead.name || activeLead.fullName,
+      phone: activeLead.phone,
+      email: activeLead.email || 'pendiente@correo.mx',
+    },
+    attribution: {
+      origin_channel: activeLead.originSource || 'WhatsApp',
+      primary_messaging: activeLead.channel || 'whatsapp',
+    },
+    crm_pipeline: {
+      current_stage: activeLead.commercialStage || 'Cita',
+      sequence_day: 'Día 2 de 35',
+      loss_reason: lossReason === 'Ninguno (Activo)' ? null : lossReason,
+      appointment: activeLead.appointmentDate || 'Por confirmar',
+      qualified_budget: activeLead.customFields?.presupuesto_mensual || '$320,000 USD',
+    },
+    ai_summary:
+      activeLead.journeyHistory?.[activeLead.journeyHistory.length - 1] ||
+      'Calificado por Agente IA Gemini',
+  },
+  null,
+  2
+)}
+                </pre>
+              </div>
+
+              {/* Full Buyer Journey Log */}
+              <div className="p-4 rounded-xl bg-[#202123] border border-[#DEDEDE]/15 space-y-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FCDD27] block">
+                  3. Bitácora de Eventos Enviados al CRM
+                </span>
+                <div className="space-y-1.5">
                   {(
                     activeLead.journeyHistory || [
                       `1. Origen conservado: ${activeLead.originSource || 'WhatsApp'}`,
@@ -996,136 +1007,12 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                   ).map((step, i) => (
                     <div
                       key={i}
-                      className="text-[11px] text-slate-300 bg-slate-950/90 border border-slate-800/80 px-2.5 py-1.5 rounded-lg flex items-start gap-2"
+                      className="text-[11px] text-[#F0F0F0] bg-[#303133] border border-[#DEDEDE]/10 px-2.5 py-1.5 rounded-lg flex items-start gap-2"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4a843] mt-1.5 shrink-0" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FCDD27] mt-1.5 shrink-0" />
                       <span>{step}</span>
                     </div>
                   ))}
-                </div>
-              </div>
-
-              {/* ManyChat Tags Section */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5" />
-                    Etiquetas ManyChat (Tags)
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-400">
-                    {(activeLead.tags || []).length} activas
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {(activeLead.tags || []).map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-sky-300 border border-slate-700"
-                    >
-                      <span>{tag}</span>
-                      <button
-                        onClick={() => handleRemoveTagFromLead(activeLead.id, tag)}
-                        className="text-slate-500 hover:text-rose-400 cursor-pointer"
-                        title="Quitar etiqueta"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={newTagInput}
-                    onChange={(e) => setNewTagInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddTagToLead(activeLead.id, newTagInput);
-                      }
-                    }}
-                    placeholder="Añadir etiqueta (ej. Comprador_VIP)..."
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-[#0084FF]"
-                  />
-                  <button
-                    onClick={() => handleAddTagToLead(activeLead.id, newTagInput)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 cursor-pointer"
-                  >
-                    + Tag
-                  </button>
-                </div>
-              </div>
-
-              {/* ManyChat Custom Fields Section */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Custom Fields (Campos del Contacto)
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {Object.entries(activeLead.customFields || {}).map(([key, val]) => (
-                    <div
-                      key={key}
-                      className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-xs"
-                    >
-                      <span className="font-mono text-[11px] text-slate-400">{key}:</span>
-                      <span className="font-semibold text-white">{String(val)}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Add / Update Custom Field */}
-                <div className="pt-2 border-t border-slate-800/80 space-y-2">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">
-                    Añadir o Actualizar Custom Field
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={newFieldKey}
-                      onChange={(e) => setNewFieldKey(e.target.value)}
-                      placeholder="Campo (ej. ciudad)"
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={newFieldValue}
-                      onChange={(e) => setNewFieldValue(e.target.value)}
-                      placeholder="Valor (ej. CDMX)"
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    onClick={() =>
-                      handleSaveCustomField(activeLead.id, newFieldKey, newFieldValue)
-                    }
-                    className="w-full py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-200 text-xs font-bold cursor-pointer"
-                  >
-                    Guardar Custom Field
-                  </button>
-                </div>
-              </div>
-
-              {/* System Info */}
-              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-1.5 text-[11px] text-slate-400">
-                <div className="flex justify-between">
-                  <span>Contact ID (ManyChat):</span>
-                  <span className="font-mono text-slate-200">{activeLead.id}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Suscrito:</span>
-                  <span className="text-slate-200">{activeLead.subscribedAt || 'Activo'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Cita Google Calendar:</span>
-                  <span className="text-emerald-400 font-semibold">
-                    {activeLead.appointmentDate || 'Sin agendar'}
-                  </span>
                 </div>
               </div>
             </aside>

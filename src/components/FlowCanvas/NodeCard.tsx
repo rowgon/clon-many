@@ -32,6 +32,7 @@ export interface NodeCardProps {
   onDelete: (id: string) => void;
   onStartConnect: (e: React.MouseEvent, nodeId: string, handleId: string) => void;
   onCompleteConnect?: (nodeId: string) => void;
+  onToggleEnabled?: (nodeId: string) => void;
 }
 
 export const NodeCard: React.FC<NodeCardProps> = ({
@@ -43,82 +44,85 @@ export const NodeCard: React.FC<NodeCardProps> = ({
   onDelete,
   onStartConnect,
   onCompleteConnect,
+  onToggleEnabled,
 }) => {
+  const isEnabled = node.data.enabled !== false;
+
   const getHeaderAccent = () => {
     switch (node.type) {
       case 'channel_source':
-        return 'bg-[#171921] border-b border-slate-700/80 text-slate-100';
+        return 'bg-[#202123] border-b border-[#DEDEDE]/15 text-[#F0F0F0]';
       case 'ai_commercial_hub':
-        return 'bg-gradient-to-r from-[#d8b153] to-[#c49735] border-b border-[#b08324] text-[#111111]';
+        return 'bg-[#FCDD27] border-b border-[#dfb900] text-[#202123]';
       case 'closing_funnel':
-        return 'bg-[#171921] border-b border-[#cba246]/50 text-[#e8c674]';
+        return 'bg-[#202123] border-b border-[#FCDD27]/60 text-[#FCDD27]';
       case 'trigger_whatsapp':
       case 'trigger_google_sheets':
-        return 'bg-emerald-600/20 border-b border-emerald-500/30 text-emerald-300';
+        return 'bg-[#202123] border-b border-emerald-500/30 text-emerald-300';
       case 'gemini_agent':
-        return 'bg-indigo-600/25 border-b border-indigo-500/30 text-indigo-200';
+        return 'bg-[#202123] border-b border-[#B8CDDE]/40 text-[#ECFBFE]';
       case 'whatsapp_send_message':
         return node.data.channel === 'instagram'
-          ? 'bg-pink-600/20 border-b border-pink-500/30 text-pink-200'
-          : 'bg-sky-600/20 border-b border-sky-500/30 text-sky-200';
+          ? 'bg-[#202123] border-b border-pink-500/30 text-pink-200'
+          : 'bg-[#202123] border-b border-[#B8CDDE]/40 text-[#ECFBFE]';
       case 'router_condition':
       case 'basic_router':
-        return 'bg-cyan-600/20 border-b border-cyan-500/30 text-cyan-200';
+        return 'bg-[#202123] border-b border-[#B8CDDE]/40 text-[#B8CDDE]';
       case 'randomizer':
-        return 'bg-fuchsia-600/20 border-b border-fuchsia-500/30 text-fuchsia-200';
+        return 'bg-[#202123] border-b border-fuchsia-500/30 text-fuchsia-200';
       case 'manychat_action':
       case 'synthflow_ai_call':
       case 'cloud_tasks_wait':
-        return 'bg-amber-600/20 border-b border-amber-500/30 text-amber-200';
+        return 'bg-[#202123] border-b border-[#FCDD27]/45 text-[#FCDD27]';
       case 'meta_template_hsm':
-        return 'bg-purple-600/20 border-b border-purple-500/30 text-purple-200';
+        return 'bg-[#202123] border-b border-purple-500/30 text-purple-200';
       default:
-        return 'bg-slate-800/90 border-b border-slate-700/80 text-slate-200';
+        return 'bg-[#202123] border-b border-[#DEDEDE]/15 text-[#F0F0F0]';
     }
   };
 
   const getIcon = () => {
     switch (node.type) {
       case 'channel_source':
-        return <Zap className="w-3.5 h-3.5 text-[#e5b84b]" />;
+        return <Zap className="w-3.5 h-3.5 text-[#FCDD27]" />;
       case 'ai_commercial_hub':
-        return <Bot className="w-3.5 h-3.5 text-[#e5b84b]" />;
+        return <Bot className="w-3.5 h-3.5 text-[#FCDD27]" />;
       case 'closing_funnel':
-        return <ShieldCheck className="w-3.5 h-3.5 text-[#e5b84b]" />;
+        return <ShieldCheck className="w-3.5 h-3.5 text-[#FCDD27]" />;
       case 'trigger_whatsapp':
         return <Zap className="w-3.5 h-3.5 text-emerald-400" />;
       case 'trigger_google_sheets':
         return <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />;
       case 'basic_router':
-        return <Shuffle className="w-3.5 h-3.5 text-cyan-400" />;
+        return <Shuffle className="w-3.5 h-3.5 text-[#B8CDDE]" />;
       case 'randomizer':
         return <Split className="w-3.5 h-3.5 text-fuchsia-400" />;
       case 'manychat_action':
-        return <Tag className="w-3.5 h-3.5 text-amber-400" />;
+        return <Tag className="w-3.5 h-3.5 text-[#FCDD27]" />;
       case 'synthflow_ai_call':
-        return <PhoneCall className="w-3.5 h-3.5 text-amber-400" />;
+        return <PhoneCall className="w-3.5 h-3.5 text-[#FCDD27]" />;
       case 'gemini_agent':
-        return <Bot className="w-3.5 h-3.5 text-indigo-400" />;
+        return <Bot className="w-3.5 h-3.5 text-[#B8CDDE]" />;
       case 'whatsapp_send_message':
         return node.data.channel === 'instagram' ? (
           <Instagram className="w-3.5 h-3.5 text-pink-400" />
         ) : (
-          <Send className="w-3.5 h-3.5 text-sky-400" />
+          <Send className="w-3.5 h-3.5 text-[#B8CDDE]" />
         );
       case 'cloud_tasks_wait':
-        return <Clock className="w-3.5 h-3.5 text-amber-400" />;
+        return <Clock className="w-3.5 h-3.5 text-[#FCDD27]" />;
       case 'router_condition':
-        return <GitBranch className="w-3.5 h-3.5 text-cyan-400" />;
+        return <GitBranch className="w-3.5 h-3.5 text-[#B8CDDE]" />;
       case 'meta_template_hsm':
         return <FileText className="w-3.5 h-3.5 text-purple-400" />;
       case 'google_calendar':
-        return <Calendar className="w-3.5 h-3.5 text-sky-400" />;
+        return <Calendar className="w-3.5 h-3.5 text-[#B8CDDE]" />;
       case 'cloud_sql_crm':
         return <Database className="w-3.5 h-3.5 text-teal-400" />;
       case 'google_sheets_update':
         return <FileSpreadsheet className="w-3.5 h-3.5 text-teal-400" />;
       case 'workspace_email':
-        return <Mail className="w-3.5 h-3.5 text-rose-400" />;
+        return <Mail className="w-3.5 h-3.5 text-[#B8CDDE]" />;
     }
   };
 
@@ -129,39 +133,39 @@ export const NodeCard: React.FC<NodeCardProps> = ({
       case 'ai_commercial_hub':
         return 'CRM · agentes de IA · dashboard';
       case 'closing_funnel':
-        return 'Embudo Comercial · Trazabilidad hasta Firma';
+        return 'Despacho en Vivo al CRM (Webhook)';
       case 'trigger_whatsapp':
         return `${node.data.triggers?.length || 1} Trigger(s) activos · Starting Step`;
       case 'trigger_google_sheets':
         return 'watchRows · A4R México';
       case 'basic_router':
-        return 'Make Router · 3 Canales';
+        return 'Router · 3 Canales';
       case 'randomizer':
         return `A/B Split (${node.data.randomizerRatioA ?? 50}% / ${node.data.randomizerRatioB ?? 50}%)`;
       case 'manychat_action':
         return `Action · ${node.data.tagName ? `+Tag: ${node.data.tagName}` : 'Update Contact'}`;
       case 'synthflow_ai_call':
-        return 'Synthflow AI · makeCall';
+        return isEnabled ? 'Llamada IA Activa · Synthflow' : 'Llamada IA Pausada por Cliente';
       case 'gemini_agent':
-        return 'ManyChat AI Step · Gemini 3.8';
+        return isEnabled ? 'Agente IA Gemini · Ventana 24h & HSM' : 'WhatsApp IA Pausado';
       case 'whatsapp_send_message':
         return node.data.channel === 'instagram'
           ? 'Instagram Auto-DM · Send Message'
           : 'WhatsApp Cloud · Send Message';
       case 'cloud_tasks_wait':
-        return `Smart Delay: ${node.data.delayValue || 2} ${node.data.delayUnit === 'hours' ? 'Horas' : 'Días'}`;
+        return `Repetir cada ${node.data.delayValue || 2} ${node.data.delayUnit === 'hours' ? 'Horas' : 'Días'} · Ciclo 35 Días`;
       case 'router_condition':
-        return 'ManyChat Condition · True / False';
+        return 'Condición · True / False';
       case 'meta_template_hsm':
         return 'HSM Aprobado Meta · Fuera 24h';
       case 'google_calendar':
-        return 'Action · Google Calendar Event';
+        return 'Google Calendar · Bloquear Cita';
       case 'cloud_sql_crm':
         return `Action · Etapa: ${node.data.crmStage || 'Cita Agendada'}`;
       case 'google_sheets_update':
         return 'Action · Google Sheets updateRow';
       case 'workspace_email':
-        return 'Action · Send Email Gmail';
+        return isEnabled ? 'Gmail · Brochure & Seguimiento' : 'Correo Pausado por Cliente';
     }
   };
 
@@ -188,19 +192,21 @@ export const NodeCard: React.FC<NodeCardProps> = ({
         transform: `translate(${node.position.x}px, ${node.position.y}px)`,
       }}
       className={`absolute w-72 h-[148px] rounded-xl border transition-all cursor-grab active:cursor-grabbing select-none flex flex-col justify-between ${
+        !isEnabled ? 'opacity-50 grayscale-[45%]' : ''
+      } ${
         isGoldHub
-          ? 'bg-gradient-to-br from-[#d5ae52] to-[#be9230] text-[#111111] border-[#f0d27a] shadow-2xl shadow-[#cba246]/30'
+          ? 'bg-gradient-to-br from-[#FCDD27] to-[#e5c210] text-[#202123] border-[#fff085] shadow-2xl shadow-[#FCDD27]/25'
           : isClosingFunnel
-          ? 'bg-[#141519] border-[#cba246]/80 shadow-xl shadow-[#cba246]/15'
-          : 'bg-slate-900/95'
+          ? 'bg-[#202123] border-[#FCDD27]/80 shadow-xl shadow-[#FCDD27]/15'
+          : 'bg-[#303133]'
       } ${
         isSelected
-          ? 'border-[#0084ff] shadow-xl shadow-[#0084ff]/25 ring-2 ring-[#0084ff]/40 z-20'
+          ? 'border-[#FCDD27] shadow-xl shadow-[#FCDD27]/25 ring-2 ring-[#FCDD27]/50 z-20'
           : isTargetCandidate
-          ? 'border-emerald-500 shadow-lg shadow-emerald-500/20 ring-2 ring-emerald-500/60 bg-slate-900 cursor-pointer z-20'
+          ? 'border-emerald-500 shadow-lg shadow-emerald-500/20 ring-2 ring-emerald-500/60 bg-[#303133] cursor-pointer z-20'
           : isGoldHub || isClosingFunnel
           ? 'z-10'
-          : 'border-slate-800 hover:border-slate-600 shadow-lg z-10'
+          : 'border-[#DEDEDE]/20 hover:border-[#B8CDDE]/60 shadow-lg z-10'
       }`}
     >
       {/* Input Socket (Left - exact Y=74px / 50%) */}
@@ -218,8 +224,8 @@ export const NodeCard: React.FC<NodeCardProps> = ({
             isTargetCandidate
               ? 'scale-125 bg-emerald-500 ring-4 ring-emerald-500/40 text-white animate-pulse'
               : isGoldHub || isClosingFunnel
-              ? 'bg-[#141519] border-2 border-[#e5b84b] hover:scale-110 shadow-md'
-              : 'bg-slate-900 border-2 border-slate-500 hover:border-[#0084ff] hover:scale-110 shadow-md'
+              ? 'bg-[#202123] border-2 border-[#FCDD27] hover:scale-110 shadow-md'
+              : 'bg-[#202123] border-2 border-[#B8CDDE] hover:border-[#FCDD27] hover:scale-110 shadow-md'
           }`}
           title={isConnecting ? 'Haz clic para conectar aquí' : 'Conector de Entrada'}
         >
@@ -228,8 +234,8 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               isTargetCandidate
                 ? 'bg-white'
                 : isGoldHub || isClosingFunnel
-                ? 'bg-[#e5b84b]'
-                : 'bg-slate-300'
+                ? 'bg-[#FCDD27]'
+                : 'bg-[#B8CDDE]'
             }`}
           />
         </div>
@@ -237,28 +243,28 @@ export const NodeCard: React.FC<NodeCardProps> = ({
 
       {/* Target candidate prompt badge */}
       {isTargetCandidate && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full shadow-lg flex items-center gap-1 z-30 pointer-events-none animate-bounce">
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#FCDD27] text-[#202123] font-bold text-[10px] px-2 py-0.5 rounded-full shadow-lg flex items-center gap-1 z-30 pointer-events-none animate-bounce">
           <span>Conectar Paso Aquí</span>
         </div>
       )}
 
-      {/* ManyChat Colored Card Header */}
+      {/* A4R Card Header */}
       <div className={`px-3 py-2 rounded-t-xl flex items-center justify-between ${getHeaderAccent()}`}>
         <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1 rounded-md bg-slate-950/75 shrink-0">
+          <div className="p-1 rounded-md bg-[#202123] shrink-0">
             {getIcon()}
           </div>
           <div className="min-w-0">
             <h4
               className={`text-xs font-extrabold truncate leading-tight ${
-                isGoldHub ? 'text-[#111111]' : 'text-white'
+                isGoldHub ? 'text-[#202123]' : 'text-white'
               }`}
             >
               {node.title}
             </h4>
             <span
               className={`text-[9px] block truncate font-semibold ${
-                isGoldHub ? 'text-[#1f1a0c]' : 'text-slate-300/80'
+                isGoldHub ? 'text-[#303133]' : 'text-[#B8CDDE]'
               }`}
             >
               {getSubtext()}
@@ -266,7 +272,24 @@ export const NodeCard: React.FC<NodeCardProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0 ml-1">
+        <div className="flex items-center gap-1 shrink-0 ml-1">
+          {onToggleEnabled && !isGoldHub && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleEnabled(node.id);
+              }}
+              className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold transition-colors cursor-pointer ${
+                isEnabled
+                  ? 'bg-[#FCDD27]/20 text-[#FCDD27] border border-[#FCDD27]/40 hover:bg-[#FCDD27]/30'
+                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:text-white'
+              }`}
+              title={isEnabled ? 'Haz clic para pausar este paso' : 'Haz clic para activar este paso'}
+            >
+              {isEnabled ? 'ON' : 'OFF'}
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => {
@@ -275,8 +298,8 @@ export const NodeCard: React.FC<NodeCardProps> = ({
             }}
             className={`p-1 rounded transition-colors cursor-pointer ${
               isGoldHub
-                ? 'text-[#1f1a0c] hover:text-black hover:bg-black/10'
-                : 'text-slate-300 hover:text-white hover:bg-slate-950/50'
+                ? 'text-[#202123] hover:text-black hover:bg-black/10'
+                : 'text-[#B8CDDE] hover:text-white hover:bg-black/30'
             }`}
             title="Configurar bloque"
           >
@@ -290,8 +313,8 @@ export const NodeCard: React.FC<NodeCardProps> = ({
             }}
             className={`p-1 rounded transition-colors cursor-pointer ${
               isGoldHub
-                ? 'text-[#1f1a0c] hover:text-rose-900 hover:bg-black/10'
-                : 'text-slate-300 hover:text-rose-400 hover:bg-slate-950/50'
+                ? 'text-[#202123] hover:text-rose-900 hover:bg-black/10'
+                : 'text-slate-400 hover:text-rose-400 hover:bg-black/30'
             }`}
             title="Eliminar bloque"
           >

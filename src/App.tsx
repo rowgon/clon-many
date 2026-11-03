@@ -50,10 +50,10 @@ export default function App() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Canvas state (defaulting to "Muchos canales. Una sola operación.")
+  // Canvas state (defaulting to Unified A4R 6-Channel + 35-Day Flow)
   const [nodes, setNodes] = useState<FlowNode[]>(() => {
     try {
-      const saved = localStorage.getItem('flowstack_nodes_v2');
+      const saved = localStorage.getItem('flowstack_nodes_a4r_v3');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -66,7 +66,7 @@ export default function App() {
 
   const [edges, setEdges] = useState<FlowEdge[]>(() => {
     try {
-      const saved = localStorage.getItem('flowstack_edges_v2');
+      const saved = localStorage.getItem('flowstack_edges_a4r_v3');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -79,12 +79,54 @@ export default function App() {
 
   // Save flow changes to localStorage
   useEffect(() => {
-    localStorage.setItem('flowstack_nodes_v2', JSON.stringify(nodes));
-    localStorage.setItem('flowstack_edges_v2', JSON.stringify(edges));
+    localStorage.setItem('flowstack_nodes_a4r_v3', JSON.stringify(nodes));
+    localStorage.setItem('flowstack_edges_a4r_v3', JSON.stringify(edges));
   }, [nodes, edges]);
+
+  const A4R_DEFAULT_TENANT: TenantInfo = {
+    id: 'a4r-mexico',
+    name: 'A4R · Agency for Real Estate México',
+    industry: 'Desarrollos Inmobiliarios & Comercialización',
+    currency: 'MXN',
+    defaultSlots: ['10:00', '11:30', '13:00', '16:30', '18:00'],
+    systemPrompt: MASTER_SYSTEM_PROMPT,
+    toneOfVoice:
+      'Consultivo, ejecutivo y cercano ("Construyendo juntos"). Respuestas breves por WhatsApp enfocadas en calificar presupuesto y agendar visita al desarrollo o videollamada.',
+    servicesPricing:
+      'Comercialización y desarrollo inmobiliario en México. Preventas residenciales y patrimoniales desde $2,850,000 MXN con planes de financiamiento directo.',
+    faqList: [
+      {
+        id: 'faq-a4r-1',
+        question: '¿Cómo funciona el seguimiento de 35 días de A4R?',
+        answer:
+          'Al entrar por cualquiera de los 6 canales (Ads, Sitio SEO/AEO, Portales, Redes, WhatsApp o Llamadas), la IA contacta en menos de 2 minutos y da seguimiento multicanal configurable hasta agendar visita o firma.',
+      },
+      {
+        id: 'faq-a4r-2',
+        question: '¿Qué información se envía al CRM de A4R?',
+        answer:
+          'Esta plataforma envía en tiempo real el canal de origen, la etapa actual (Prospecto Nuevo, Intento de Contacto, Contacto, Cita → Visita, Apartado → Firma o Motivo de Baja) y el resumen de conversación con IA.',
+      },
+    ],
+    knowledgeBase: [
+      {
+        id: 'ka4r-1',
+        title: 'Desarrollos y Proyectos A4R México',
+        content:
+          'Desarrollos residenciales y de inversión patrimonial en CDMX, Querétaro, Mérida y Riviera Maya. Visitas guiadas de lunes a domingo previa cita.',
+      },
+      {
+        id: 'ka4r-2',
+        title: 'Reglas de Envío al CRM',
+        content:
+          'Cada interacción actualiza automáticamente el webhook del CRM con el canal de adquisición original y el estatus del comprador.',
+      },
+    ],
+  };
 
   // Multi-tenant configuration state
   const [tenants, setTenants] = useState<TenantInfo[]>([
+    A4R_DEFAULT_TENANT,
     {
       id: 'agency-mktn',
       name: 'MKTN Digital Agency',
@@ -103,18 +145,6 @@ export default function App() {
           answer:
             'El prototipo queda validado en menos de 48 horas y la infraestructura completa en Google Cloud toma entre 1 y 2 semanas.',
         },
-        {
-          id: 'faq-2',
-          question: '¿Qué garantía tengo de que agendará citas reales?',
-          answer:
-            'Configuramos filtros estrictos de perfilamiento y sincronización directa con Google Calendar para evitar duplicados.',
-        },
-        {
-          id: 'faq-3',
-          question: '¿Cumple con la política de 24 horas de WhatsApp?',
-          answer:
-            'Sí, contamos con un orquestador que usa IA libre en las primeras 24 horas y luego conmuta a plantillas HSM aprobadas.',
-        },
       ],
       knowledgeBase: [
         {
@@ -122,40 +152,6 @@ export default function App() {
           title: 'Servicios de MKTN Digital',
           content:
             'Ofrecemos diseño de embudos de venta, automatizaciones con ManyChat y WhatsApp Cloud API, pauta publicitaria en Meta Ads & Google Ads, y soluciones de CRM multi-tenant.',
-        },
-        {
-          id: 'k2',
-          title: 'Planes y Precios',
-          content:
-            'Nuestros planes parten desde $950 USD/mes para setup y optimización de flujos de IA con WhatsApp.',
-        },
-      ],
-    },
-    {
-      id: 'dental-sonrisas',
-      name: 'Clínica Dental Sonrisas',
-      industry: 'Salud y Odontología',
-      currency: 'USD',
-      defaultSlots: ['09:00', '11:00', '14:00', '16:00'],
-      systemPrompt: MASTER_SYSTEM_PROMPT,
-      toneOfVoice:
-        'Amigable, cálido y tranquilizador. Usa emojis amables y transmite confianza médica.',
-      servicesPricing:
-        'Consulta de valoración con radiografía panorámica 100% gratuita previa cita.',
-      faqList: [
-        {
-          id: 'fd-1',
-          question: '¿Tiene costo la primera consulta?',
-          answer:
-            'No, la valoración inicial con diagnóstico digital es totalmente gratuita agendando previamente.',
-        },
-      ],
-      knowledgeBase: [
-        {
-          id: 'kd1',
-          title: 'Tratamientos Disponibles',
-          content:
-            'Ortodoncia invisible, diseño de sonrisa, implantes dentales, blanqueamiento led y limpieza profunda.',
         },
       ],
     },
@@ -189,16 +185,16 @@ export default function App() {
     },
   ]);
 
-  const [selectedTenantId, setSelectedTenantId] = useState('agency-mktn');
+  const [selectedTenantId, setSelectedTenantId] = useState('a4r-mexico');
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [toolExecutions, setToolExecutions] = useState<any[]>([]);
 
   // Channels (Paso 1) state
   const [channelsState, setChannelsState] = useState<MetaChannelsState>({
     isConnected: true,
-    facebookPageName: 'MKTN Digital Agency Oficial',
-    instagramAccount: '@mktndigital.agency',
-    whatsappBusinessNumber: '+1 (555) 019-2834',
+    facebookPageName: 'Agency for Real Estate (A4R México)',
+    instagramAccount: '@agency4realestate',
+    whatsappBusinessNumber: '+52 (55) 8920-4410',
     webhookStatus: 'active',
   });
 
@@ -206,8 +202,8 @@ export default function App() {
   const [integrationsState, setIntegrationsState] =
     useState<GoogleIntegrationState>({
       isConnected: true,
-      connectedEmail: 'roman.gonzalez@mktndigital.agency',
-      calendarName: 'Agenda Comercial & Discovery Calls',
+      connectedEmail: 'citas@agency4realestate.com',
+      calendarName: 'Agenda Comercial A4R · Visitas y Cierres',
       calendarId: 'primary',
       calendarSyncEnabled: true,
       gmailSyncEnabled: true,
@@ -227,8 +223,9 @@ export default function App() {
     fetch('/api/tenants')
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && data.tenants) {
-          setTenants(data.tenants);
+        if (data.success && Array.isArray(data.tenants)) {
+          const hasA4R = data.tenants.some((t: TenantInfo) => t.id === 'a4r-mexico');
+          setTenants(hasA4R ? data.tenants : [A4R_DEFAULT_TENANT, ...data.tenants]);
         }
       })
       .catch((err) => console.warn('Could not fetch tenants:', err));
@@ -396,8 +393,8 @@ export default function App() {
     tenants.find((t) => t.id === selectedTenantId) || tenants[0];
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
-      {/* Left Vertical ManyChat Navigation Sidebar */}
+    <div className="flex h-screen w-screen overflow-hidden bg-[#202123] text-[#F0F0F0]">
+      {/* Left Vertical A4R Navigation Sidebar */}
       <ManyChatSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -414,7 +411,7 @@ export default function App() {
 
       {/* Right Main Workspace */}
       <main className="flex-1 flex flex-col h-full overflow-hidden relative">
-        {/* 1. HOME (ManyChat Overview & Quick Templates) */}
+        {/* 1. HOME (A4R Overview & 4-Step Client Setup) */}
         {activeTab === 'home' && (
           <ManyChatHome
             activeTenantId={selectedTenantId}
@@ -429,7 +426,7 @@ export default function App() {
           />
         )}
 
-        {/* 2. CONTACTS / AUDIENCE CRM (+ Appointments & Cloud SQL RLS) */}
+        {/* 2. CRM OUTBOUND DISPATCHER (Lo que esta app envía al CRM del cliente) */}
         {activeTab === 'contacts' && (
           <ManyChatContacts
             activeTenantId={selectedTenantId}
@@ -442,40 +439,40 @@ export default function App() {
           />
         )}
 
-        {/* 3. AUTOMATION (ManyChat Visual Flow Builder) */}
+        {/* 3. AUTOMATION (Visual Flow Builder A4R) */}
         {activeTab === 'automation' && (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
-            {/* ManyChat Automation Top Header Bar */}
-            <header className="h-[61px] px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between shrink-0">
+            {/* Clean A4R Top Header Bar */}
+            <header className="h-[61px] px-6 bg-[#303133] border-b border-[#DEDEDE]/15 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <span className="px-2.5 py-1 rounded-lg bg-[#cba246]/20 border border-[#cba246]/50 text-[#f3d47c] text-xs font-extrabold">
+                <span className="px-2.5 py-1 rounded-lg bg-[#FCDD27] text-[#202123] text-xs font-extrabold tracking-tight">
                   Muchos canales. Una sola operación.
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-white">
-                    Sistema Comercial Impulsado por IA · {currentTenant.name}
+                  <div className="text-xs font-extrabold text-white">
+                    Flujo de Atención 35 Días · {currentTenant.name}
                   </div>
-                  <div className="text-[11px] text-slate-400">
-                    6 Canales (Ads, SEO/AEO, Portales, Redes, WhatsApp, Llamadas) ➔ CRM · Agentes IA · Dashboard ➔ Citas → Visitas / Apartados → Firmas
+                  <div className="text-[11px] text-[#B8CDDE]">
+                    6 Canales de Entrada ➔ IA (Llamadas, WhatsApp y Correo configurables) ➔ Envío de Eventos al CRM
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 text-xs">
                 <button
-                  onClick={() => setActiveTab('growth_tools')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-pink-300 font-semibold cursor-pointer"
+                  onClick={() => setActiveTab('contacts')}
+                  className="px-3 py-1.5 rounded-lg bg-[#202123] hover:bg-black text-[#FCDD27] border border-[#FCDD27]/40 font-bold cursor-pointer transition-colors"
                 >
-                  IG Comment Triggers
+                  Ver envíos al CRM
                 </button>
                 <button
                   onClick={() => {
-                    setActiveSettingsSubTab('hsm');
+                    setActiveSettingsSubTab('training');
                     setActiveTab('settings');
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-purple-300 font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#202123] hover:bg-black text-[#B8CDDE] border border-[#B8CDDE]/30 font-bold cursor-pointer transition-colors"
                 >
-                  Plantillas HSM (24h)
+                  Configurar IA
                 </button>
               </div>
             </header>
@@ -516,18 +513,18 @@ export default function App() {
         {/* 6. BROADCASTING (Mass Campaigns & HSM) */}
         {activeTab === 'broadcasts' && <ManyChatBroadcasts />}
 
-        {/* 7. SETTINGS (Channels, AI Training, HSM Studio, Google Integrations, RLS, Cloud Architecture) */}
+        {/* 7. SETTINGS (Simplified Client Setup in 3 Steps + Advanced) */}
         {activeTab === 'settings' && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-950">
+          <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#202123]">
             {/* Settings Top Sub-Navbar */}
-            <div className="px-6 py-3 bg-slate-900/90 border-b border-slate-800 flex items-center gap-2 overflow-x-auto shrink-0">
+            <div className="px-6 py-3 bg-[#303133] border-b border-[#DEDEDE]/15 flex items-center gap-2 overflow-x-auto shrink-0">
               {[
-                { id: 'channels', label: '1. Canales Meta (IG/WA/FB)', icon: Share2 },
-                { id: 'integrations', label: '2. Google Calendar & Sheets', icon: Sparkles },
-                { id: 'training', label: '3. Entrenamiento IA Gemini', icon: Bot },
-                { id: 'hsm', label: '4. Plantillas HSM (24h)', icon: FileCode2 },
-                { id: 'crm_rls', label: '5. Citas & Cloud SQL RLS', icon: ShieldCheck },
-                { id: 'architecture', label: '6. Arquitectura Cloud Run', icon: Cpu },
+                { id: 'channels', label: 'Paso 1: Conectar Canales', icon: Share2 },
+                { id: 'integrations', label: 'Paso 2: Google Calendar & CRM', icon: Sparkles },
+                { id: 'training', label: 'Paso 3: Entrenar IA Gemini', icon: Bot },
+                { id: 'hsm', label: 'Plantillas WhatsApp (24h)', icon: FileCode2 },
+                { id: 'crm_rls', label: 'Citas Agendadas', icon: ShieldCheck },
+                { id: 'architecture', label: 'Infraestructura Cloud', icon: Cpu },
               ].map((item) => {
                 const Icon = item.icon;
                 const active = activeSettingsSubTab === item.id;
@@ -535,10 +532,10 @@ export default function App() {
                   <button
                     key={item.id}
                     onClick={() => setActiveSettingsSubTab(item.id as SettingsSubTab)}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#0084FF] text-white shadow'
-                        : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                        ? 'bg-[#FCDD27] text-[#202123] shadow'
+                        : 'bg-[#202123] text-[#B8CDDE] hover:text-white border border-[#DEDEDE]/15'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -624,7 +621,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 bg-[#0084FF] text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-semibold z-50 animate-bounce">
+        <div className="fixed bottom-6 right-6 bg-[#FCDD27] text-[#202123] px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-extrabold z-50 animate-bounce">
           <Sparkles className="w-4 h-4" />
           <span>{toastMessage}</span>
         </div>
