@@ -15,7 +15,7 @@ export type NodeType =
   | 'manychat_action'
   | 'randomizer';
 
-export type ChannelType = 'whatsapp' | 'instagram' | 'messenger';
+export type ChannelType = 'whatsapp' | 'instagram' | 'messenger' | 'tiktok' | 'sms' | 'email';
 
 export interface MessageButton {
   id: string;
@@ -27,7 +27,7 @@ export interface MessageButton {
 export interface StartingTriggerItem {
   id: string;
   channel: ChannelType | 'sheets';
-  type: 'keyword' | 'ig_comment' | 'ref_url' | 'ad_click' | 'qr_code' | 'sheets_row';
+  type: 'keyword' | 'ig_comment' | 'tiktok_comment' | 'new_follower' | 'ref_url' | 'ad_click' | 'qr_code' | 'sheets_row';
   label: string;
   keywords?: string[];
 }
