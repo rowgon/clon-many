@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { TopBar, AppTab } from './components/TopBar';
+import {
+  ManyChatSidebar,
+  ManyChatTab,
+  SettingsSubTab,
+} from './components/ManyChatSidebar';
+import { AppTab } from './components/TopBar';
+import { ManyChatHome } from './components/Home/ManyChatHome';
+import { ManyChatContacts } from './components/Contacts/ManyChatContacts';
+import { ManyChatLiveChat } from './components/LiveChat/ManyChatLiveChat';
+import { ManyChatGrowthTools } from './components/GrowthTools/ManyChatGrowthTools';
+import { ManyChatBroadcasts } from './components/Broadcasts/ManyChatBroadcasts';
 import { Canvas } from './components/FlowCanvas/Canvas';
-import { WhatsAppSimulator } from './components/Simulator/WhatsAppSimulator';
-import { AIStudioInspector } from './components/Simulator/AIStudioInspector';
 import { ChannelsManager } from './components/Channels/ChannelsManager';
 import { IntegrationsManager } from './components/Integrations/IntegrationsManager';
 import { AITrainingStudio } from './components/Training/AITrainingStudio';
@@ -22,12 +30,22 @@ import {
 import {
   DEFAULT_35DAY_NODES,
   DEFAULT_35DAY_EDGES,
+  PRESET_TEMPLATES,
   MASTER_SYSTEM_PROMPT,
 } from './data/defaultFlow';
-import { Sparkles } from 'lucide-react';
+import {
+  Sparkles,
+  Share2,
+  Bot,
+  FileCode2,
+  ShieldCheck,
+  Cpu,
+} from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('canvas');
+  const [activeTab, setActiveTab] = useState<ManyChatTab>('automation');
+  const [activeSettingsSubTab, setActiveSettingsSubTab] =
+    useState<SettingsSubTab>('channels');
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -74,35 +92,42 @@ export default function App() {
       currency: 'USD',
       defaultSlots: ['10:00', '11:30', '15:00', '16:30', '18:00'],
       systemPrompt: MASTER_SYSTEM_PROMPT,
-      toneOfVoice: 'Profesional, empático y persuasivo. Respuestas breves de máximo 2 párrafos para lectura rápida en teléfonos móviles.',
-      servicesPricing: 'Setup de flujos de IA con WhatsApp desde $950 USD/mes. Planes empresariales a medida en llamada de 10 min.',
+      toneOfVoice:
+        'Profesional, empático y persuasivo. Respuestas breves de máximo 2 párrafos para lectura rápida en teléfonos móviles.',
+      servicesPricing:
+        'Setup de flujos de IA con WhatsApp desde $950 USD/mes. Planes empresariales a medida en llamada de 10 min.',
       faqList: [
         {
           id: 'faq-1',
           question: '¿Cuánto tiempo tarda en implementarse el asistente?',
-          answer: 'El prototipo queda validado en menos de 48 horas y la infraestructura completa en Google Cloud toma entre 1 y 2 semanas.',
+          answer:
+            'El prototipo queda validado en menos de 48 horas y la infraestructura completa en Google Cloud toma entre 1 y 2 semanas.',
         },
         {
           id: 'faq-2',
           question: '¿Qué garantía tengo de que agendará citas reales?',
-          answer: 'Configuramos filtros estrictos de perfilamiento y sincronización directa con Google Calendar para evitar duplicados.',
+          answer:
+            'Configuramos filtros estrictos de perfilamiento y sincronización directa con Google Calendar para evitar duplicados.',
         },
         {
           id: 'faq-3',
           question: '¿Cumple con la política de 24 horas de WhatsApp?',
-          answer: 'Sí, contamos con un orquestador que usa IA libre en las primeras 24 horas y luego conmuta a plantillas HSM aprobadas.',
+          answer:
+            'Sí, contamos con un orquestador que usa IA libre en las primeras 24 horas y luego conmuta a plantillas HSM aprobadas.',
         },
       ],
       knowledgeBase: [
         {
           id: 'k1',
           title: 'Servicios de MKTN Digital',
-          content: 'Ofrecemos diseño de embudos de venta, automatizaciones con ManyChat y WhatsApp Cloud API, pauta publicitaria en Meta Ads & Google Ads, y soluciones de CRM multi-tenant.',
+          content:
+            'Ofrecemos diseño de embudos de venta, automatizaciones con ManyChat y WhatsApp Cloud API, pauta publicitaria en Meta Ads & Google Ads, y soluciones de CRM multi-tenant.',
         },
         {
           id: 'k2',
           title: 'Planes y Precios',
-          content: 'Nuestros planes parten desde $950 USD/mes para setup y optimización de flujos de IA con WhatsApp.',
+          content:
+            'Nuestros planes parten desde $950 USD/mes para setup y optimización de flujos de IA con WhatsApp.',
         },
       ],
     },
@@ -113,20 +138,24 @@ export default function App() {
       currency: 'USD',
       defaultSlots: ['09:00', '11:00', '14:00', '16:00'],
       systemPrompt: MASTER_SYSTEM_PROMPT,
-      toneOfVoice: 'Amigable, cálido y tranquilizador. Usa emojis amables y transmite confianza médica.',
-      servicesPricing: 'Consulta de valoración con radiografía panorámica 100% gratuita previa cita.',
+      toneOfVoice:
+        'Amigable, cálido y tranquilizador. Usa emojis amables y transmite confianza médica.',
+      servicesPricing:
+        'Consulta de valoración con radiografía panorámica 100% gratuita previa cita.',
       faqList: [
         {
           id: 'fd-1',
           question: '¿Tiene costo la primera consulta?',
-          answer: 'No, la valoración inicial con diagnóstico digital es totalmente gratuita agendando previamente.',
+          answer:
+            'No, la valoración inicial con diagnóstico digital es totalmente gratuita agendando previamente.',
         },
       ],
       knowledgeBase: [
         {
           id: 'kd1',
           title: 'Tratamientos Disponibles',
-          content: 'Ortodoncia invisible, diseño de sonrisa, implantes dentales, blanqueamiento led y limpieza profunda.',
+          content:
+            'Ortodoncia invisible, diseño de sonrisa, implantes dentales, blanqueamiento led y limpieza profunda.',
         },
       ],
     },
@@ -137,20 +166,24 @@ export default function App() {
       currency: 'USD',
       defaultSlots: ['11:00', '13:00', '16:00', '17:30'],
       systemPrompt: MASTER_SYSTEM_PROMPT,
-      toneOfVoice: 'Formal, ejecutivo y consultivo. Enfoque en inversión y plusvalía.',
-      servicesPricing: 'Departamentos en preventa desde $140,000 USD y residencias de lujo.',
+      toneOfVoice:
+        'Formal, ejecutivo y consultivo. Enfoque en inversión y plusvalía.',
+      servicesPricing:
+        'Departamentos en preventa desde $140,000 USD y residencias de lujo.',
       faqList: [
         {
           id: 'fi-1',
           question: '¿Cuál es el enganche mínimo?',
-          answer: 'El enganche mínimo para departamentos en preventa inicia en 15%.',
+          answer:
+            'El enganche mínimo para departamentos en preventa inicia en 15%.',
         },
       ],
       knowledgeBase: [
         {
           id: 'ki1',
           title: 'Proyectos en Venta',
-          content: 'Departamentos de 2 y 3 recámaras en preventa desde $140,000 USD.',
+          content:
+            'Departamentos de 2 y 3 recámaras en preventa desde $140,000 USD.',
         },
       ],
     },
@@ -170,14 +203,15 @@ export default function App() {
   });
 
   // Integrations (Paso 2) state
-  const [integrationsState, setIntegrationsState] = useState<GoogleIntegrationState>({
-    isConnected: true,
-    connectedEmail: 'roman.gonzalez@mktndigital.agency',
-    calendarName: 'Agenda Comercial & Discovery Calls',
-    calendarId: 'primary',
-    calendarSyncEnabled: true,
-    gmailSyncEnabled: true,
-  });
+  const [integrationsState, setIntegrationsState] =
+    useState<GoogleIntegrationState>({
+      isConnected: true,
+      connectedEmail: 'roman.gonzalez@mktndigital.agency',
+      calendarName: 'Agenda Comercial & Discovery Calls',
+      calendarId: 'primary',
+      calendarSyncEnabled: true,
+      gmailSyncEnabled: true,
+    });
 
   // Fetch initial data
   useEffect(() => {
@@ -207,7 +241,9 @@ export default function App() {
 
   const handleAppointmentBooked = (newApt: Appointment) => {
     setAppointments((prev) => [newApt, ...prev]);
-    showToast(`🎉 ¡Cita agendada para ${newApt.fullName}! Sincronizada en Cloud SQL & Calendar.`);
+    showToast(
+      `🎉 ¡Cita agendada para ${newApt.fullName}! Sincronizada en Cloud SQL & Calendar.`
+    );
   };
 
   const handleToolExecuted = (exec: any) => {
@@ -310,114 +346,262 @@ export default function App() {
     showToast('Google Workspace desconectado.');
   };
 
+  const handleLoadTemplateAndOpenBuilder = (templateId: string) => {
+    const tmpl = PRESET_TEMPLATES.find((t) => t.id === templateId);
+    if (tmpl) {
+      setNodes(tmpl.nodes);
+      setEdges(tmpl.edges);
+      setActiveTab('automation');
+      showToast(`Plantilla "${tmpl.name}" cargada en el Flow Builder.`);
+    }
+  };
+
+  const handleLegacyNavigate = (legacyTab: AppTab) => {
+    switch (legacyTab) {
+      case 'canvas':
+        setActiveTab('automation');
+        break;
+      case 'simulator':
+        setActiveTab('live_chat');
+        break;
+      case 'crm':
+        setActiveTab('contacts');
+        break;
+      case 'channels':
+        setActiveSettingsSubTab('channels');
+        setActiveTab('settings');
+        break;
+      case 'training':
+        setActiveSettingsSubTab('training');
+        setActiveTab('settings');
+        break;
+      case 'hsm':
+        setActiveSettingsSubTab('hsm');
+        setActiveTab('settings');
+        break;
+      case 'integrations':
+        setActiveSettingsSubTab('integrations');
+        setActiveTab('settings');
+        break;
+      case 'architecture':
+        setActiveSettingsSubTab('architecture');
+        setActiveTab('settings');
+        break;
+    }
+  };
+
   const [openConnectionsModal, setOpenConnectionsModal] = useState(false);
 
   const currentTenant =
     tenants.find((t) => t.id === selectedTenantId) || tenants[0];
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-950 text-slate-100">
-      {/* Top Navigation Bar */}
-      <TopBar
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+      {/* Left Vertical ManyChat Navigation Sidebar */}
+      <ManyChatSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        onOpenExport={() => setIsExportModalOpen(true)}
-        onOpenGuide={() => setIsGuideOpen(true)}
-        activeTenantName={currentTenant.name}
+        activeSettingsSubTab={activeSettingsSubTab}
+        setActiveSettingsSubTab={setActiveSettingsSubTab}
+        tenants={tenants}
+        activeTenantId={selectedTenantId}
+        setActiveTenantId={setSelectedTenantId}
+        onExportClick={() => setIsExportModalOpen(true)}
+        onQuickStartClick={() => setIsGuideOpen(true)}
+        unreadLiveChatCount={3}
+        contactsCount={5}
       />
 
-      {/* Main Content Areas */}
-      <main className="flex-1 flex flex-col overflow-hidden relative">
-        {activeTab === 'canvas' && (
-          <Canvas
-            nodes={nodes}
-            edges={edges}
-            onUpdateNodes={setNodes}
-            onUpdateEdges={setEdges}
-            onTestFlow={() => setActiveTab('simulator')}
-            openConnectionsModalDirectly={openConnectionsModal}
-            onResetOpenConnectionsModal={() => setOpenConnectionsModal(false)}
-          />
-        )}
-
-        {activeTab === 'simulator' && (
-          <div className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-y-auto max-w-7xl mx-auto w-full">
-            {/* Left Column: WhatsApp Mobile Chat Simulator (5 cols) */}
-            <div className="lg:col-span-5 h-[calc(100vh-110px)] min-h-[580px]">
-              <WhatsAppSimulator
-                tenant={currentTenant}
-                onAppointmentBooked={handleAppointmentBooked}
-                systemPromptOverride={currentTenant.systemPrompt}
-                onToolExecuted={handleToolExecuted}
-              />
-            </div>
-
-            {/* Right Column: AI Studio Tools & Live Trace Inspector (7 cols) */}
-            <div className="lg:col-span-7 h-[calc(100vh-110px)] min-h-[580px]">
-              <AIStudioInspector
-                tenant={currentTenant}
-                toolExecutions={toolExecutions}
-                systemPrompt={currentTenant.systemPrompt}
-                onUpdateSystemPrompt={(prompt) => handleUpdateTenant({ systemPrompt: prompt })}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Paso 1: Canales Meta */}
-        {activeTab === 'channels' && (
-          <ChannelsManager
-            tenant={currentTenant}
-            channelState={channelsState}
-            onConnectFacebook={handleConnectFacebook}
-            onDisconnect={handleDisconnectFacebook}
-          />
-        )}
-
-        {/* Plantillas HSM Meta (Ciclo de Vida & Guardia 24h) */}
-        {activeTab === 'hsm' && (
-          <HsmTemplateStudio tenant={currentTenant} />
-        )}
-
-        {/* Paso 2: Integraciones Google */}
-        {activeTab === 'integrations' && (
-          <IntegrationsManager
-            tenant={currentTenant}
-            integrationState={integrationsState}
-            onConnectGoogle={handleConnectGoogle}
-            onDisconnect={handleDisconnectGoogle}
+      {/* Right Main Workspace */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden relative">
+        {/* 1. HOME (ManyChat Overview & Quick Templates) */}
+        {activeTab === 'home' && (
+          <ManyChatHome
+            activeTenantId={selectedTenantId}
+            nodesCount={nodes.length}
             edgesCount={edges.length}
-            onNavigateToConnections={() => {
-              setActiveTab('canvas');
-              setOpenConnectionsModal(true);
+            onNavigateTab={setActiveTab}
+            onNavigateSettings={(sub) => {
+              setActiveSettingsSubTab(sub);
+              setActiveTab('settings');
             }}
+            onSelectTemplateAndOpenBuilder={handleLoadTemplateAndOpenBuilder}
           />
         )}
 
-        {/* Paso 3: Entrenamiento de IA */}
-        {activeTab === 'training' && (
-          <AITrainingStudio
-            tenant={currentTenant}
-            onUpdateTenant={handleUpdateTenant}
-            onAppointmentBooked={handleAppointmentBooked}
-            onToolExecuted={handleToolExecuted}
-          />
-        )}
-
-        {/* Citas CRM */}
-        {activeTab === 'crm' && (
-          <AppointmentsDashboard
+        {/* 2. CONTACTS / AUDIENCE CRM (+ Appointments & Cloud SQL RLS) */}
+        {activeTab === 'contacts' && (
+          <ManyChatContacts
+            activeTenantId={selectedTenantId}
             tenants={tenants}
-            selectedTenantId={selectedTenantId}
             onSelectTenant={setSelectedTenantId}
             appointments={appointments}
             onAddAppointment={handleAddAppointment}
             onCancelAppointment={handleCancelAppointment}
+            onOpenChatWithLead={() => setActiveTab('live_chat')}
           />
         )}
 
-        {/* Arquitectura de Google Cloud */}
-        {activeTab === 'architecture' && <ArchitectureBlueprint />}
+        {/* 3. AUTOMATION (ManyChat Visual Flow Builder) */}
+        {activeTab === 'automation' && (
+          <div className="flex-1 flex flex-col h-full overflow-hidden">
+            {/* ManyChat Automation Top Header Bar */}
+            <header className="h-[61px] px-6 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <span className="px-2.5 py-1 rounded-lg bg-[#0084FF]/15 border border-[#0084FF]/30 text-[#38BDF8] text-xs font-extrabold">
+                  ManyChat Flow Builder
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-white">
+                    Embudo Activo · {currentTenant.name}
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Starting Step ➔ Send Message ➔ Action (Tag) ➔ Condition / Randomizer ➔ Gemini 3.8 Flash
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  onClick={() => setActiveTab('growth_tools')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-pink-300 font-semibold cursor-pointer"
+                >
+                  IG Comment Triggers
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveSettingsSubTab('hsm');
+                    setActiveTab('settings');
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-purple-300 font-semibold cursor-pointer"
+                >
+                  Plantillas HSM (24h)
+                </button>
+              </div>
+            </header>
+
+            <Canvas
+              nodes={nodes}
+              edges={edges}
+              onUpdateNodes={setNodes}
+              onUpdateEdges={setEdges}
+              onTestFlow={() => setActiveTab('live_chat')}
+              openConnectionsModalDirectly={openConnectionsModal}
+              onResetOpenConnectionsModal={() => setOpenConnectionsModal(false)}
+            />
+          </div>
+        )}
+
+        {/* 4. OMNICHANNEL LIVE CHAT (Inbox + Simulator + AI Studio Trace) */}
+        {activeTab === 'live_chat' && (
+          <ManyChatLiveChat
+            tenant={currentTenant}
+            onAppointmentBooked={handleAppointmentBooked}
+            systemPrompt={currentTenant.systemPrompt}
+            onUpdateSystemPrompt={(prompt) =>
+              handleUpdateTenant({ systemPrompt: prompt })
+            }
+            toolExecutions={toolExecutions}
+            onToolExecuted={handleToolExecuted}
+          />
+        )}
+
+        {/* 5. GROWTH TOOLS (IG Comment-to-DM, Keywords, WhatsApp QR) */}
+        {activeTab === 'growth_tools' && (
+          <ManyChatGrowthTools
+            onOpenInFlowBuilder={handleLoadTemplateAndOpenBuilder}
+          />
+        )}
+
+        {/* 6. BROADCASTING (Mass Campaigns & HSM) */}
+        {activeTab === 'broadcasts' && <ManyChatBroadcasts />}
+
+        {/* 7. SETTINGS (Channels, AI Training, HSM Studio, Google Integrations, RLS, Cloud Architecture) */}
+        {activeTab === 'settings' && (
+          <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-950">
+            {/* Settings Top Sub-Navbar */}
+            <div className="px-6 py-3 bg-slate-900/90 border-b border-slate-800 flex items-center gap-2 overflow-x-auto shrink-0">
+              {[
+                { id: 'channels', label: '1. Canales Meta (IG/WA/FB)', icon: Share2 },
+                { id: 'integrations', label: '2. Google Calendar & Sheets', icon: Sparkles },
+                { id: 'training', label: '3. Entrenamiento IA Gemini', icon: Bot },
+                { id: 'hsm', label: '4. Plantillas HSM (24h)', icon: FileCode2 },
+                { id: 'crm_rls', label: '5. Citas & Cloud SQL RLS', icon: ShieldCheck },
+                { id: 'architecture', label: '6. Arquitectura Cloud Run', icon: Cpu },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = activeSettingsSubTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveSettingsSubTab(item.id as SettingsSubTab)}
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#0084FF] text-white shadow'
+                        : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex-1 overflow-y-auto">
+              {activeSettingsSubTab === 'channels' && (
+                <ChannelsManager
+                  tenant={currentTenant}
+                  channelState={channelsState}
+                  onConnectFacebook={handleConnectFacebook}
+                  onDisconnect={handleDisconnectFacebook}
+                />
+              )}
+
+              {activeSettingsSubTab === 'integrations' && (
+                <IntegrationsManager
+                  tenant={currentTenant}
+                  integrationState={integrationsState}
+                  onConnectGoogle={handleConnectGoogle}
+                  onDisconnect={handleDisconnectGoogle}
+                  edgesCount={edges.length}
+                  onNavigateToConnections={() => {
+                    setActiveTab('automation');
+                    setOpenConnectionsModal(true);
+                  }}
+                />
+              )}
+
+              {activeSettingsSubTab === 'training' && (
+                <AITrainingStudio
+                  tenant={currentTenant}
+                  onUpdateTenant={handleUpdateTenant}
+                  onAppointmentBooked={handleAppointmentBooked}
+                  onToolExecuted={handleToolExecuted}
+                />
+              )}
+
+              {activeSettingsSubTab === 'hsm' && (
+                <HsmTemplateStudio tenant={currentTenant} />
+              )}
+
+              {activeSettingsSubTab === 'crm_rls' && (
+                <AppointmentsDashboard
+                  tenants={tenants}
+                  selectedTenantId={selectedTenantId}
+                  onSelectTenant={setSelectedTenantId}
+                  appointments={appointments}
+                  onAddAppointment={handleAddAppointment}
+                  onCancelAppointment={handleCancelAppointment}
+                />
+              )}
+
+              {activeSettingsSubTab === 'architecture' && (
+                <ArchitectureBlueprint />
+              )}
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Quick Start Guide Modal (4 Pasos del Manual) */}
@@ -425,7 +609,7 @@ export default function App() {
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
         onNavigateToStep={(tab) => {
-          setActiveTab(tab);
+          handleLegacyNavigate(tab);
           setIsGuideOpen(false);
         }}
       />
@@ -440,7 +624,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 bg-indigo-600 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-semibold z-50 animate-bounce">
+        <div className="fixed bottom-6 right-6 bg-[#0084FF] text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-semibold z-50 animate-bounce">
           <Sparkles className="w-4 h-4" />
           <span>{toastMessage}</span>
         </div>

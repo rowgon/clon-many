@@ -433,7 +433,9 @@ export const AppointmentsDashboard: React.FC<AppointmentsDashboardProps> = ({
                   </tr>
                 ) : (
                   tenantLeads.map((lead) => {
-                    const lastMsgTime = new Date(lead.lastCustomerMessageAt).getTime();
+                    const lastMsgTime = new Date(
+                      lead.lastCustomerMessageAt || lead.lastInteraction || Date.now()
+                    ).getTime();
                     const hoursElapsed = Math.round((Date.now() - lastMsgTime) / (1000 * 60 * 60));
                     const isExpired = hoursElapsed > 24;
 

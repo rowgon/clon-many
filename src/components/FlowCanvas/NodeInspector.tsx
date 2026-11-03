@@ -4,7 +4,6 @@ import {
   Bot,
   Clock,
   MessageSquare,
-  AlertCircle,
   Save,
   Check,
   FileSpreadsheet,
@@ -14,10 +13,15 @@ import {
   Calendar,
   Mail,
   Database,
-  ArrowRight,
   Info,
+  Zap,
+  Plus,
+  Trash2,
+  Tag,
+  Split,
+  GitBranch,
 } from 'lucide-react';
-import { FlowNode } from '../../types/flow';
+import { FlowNode, StartingTriggerItem, MessageButton } from '../../types/flow';
 
 interface NodeInspectorProps {
   node: FlowNode | null;
@@ -55,15 +59,51 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
     setTimeout(() => setSaved(false), 1800);
   };
 
+  const handleAddTrigger = () => {
+    const current = data.triggers || [];
+    const newTrigger: StartingTriggerItem = {
+      id: `trig-${Date.now()}`,
+      channel: 'instagram',
+      type: 'ig_comment',
+      label: 'Instagram Comment ("INFO", "QUIERO")',
+      keywords: ['INFO', 'QUIERO'],
+    };
+    setData({ ...data, triggers: [...current, newTrigger] });
+  };
+
+  const handleRemoveTrigger = (id: string) => {
+    setData({
+      ...data,
+      triggers: (data.triggers || []).filter((t) => t.id !== id),
+    });
+  };
+
+  const handleAddButton = () => {
+    const current = data.buttons || [];
+    const newBtn: MessageButton = {
+      id: `btn-${Date.now()}`,
+      label: `Botón #${current.length + 1}`,
+      type: 'reply',
+    };
+    setData({ ...data, buttons: [...current, newBtn] });
+  };
+
+  const handleRemoveButton = (id: string) => {
+    setData({
+      ...data,
+      buttons: (data.buttons || []).filter((b) => b.id !== id),
+    });
+  };
+
   return (
     <div className="w-96 border-l border-slate-800 bg-slate-900/95 backdrop-blur-md flex flex-col h-full z-40 shrink-0">
       {/* Header */}
-      <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+      <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-200">
-            Inspector de Nodo
+          <span className="text-xs font-bold text-white">
+            ManyChat Step Inspector
           </span>
-          <span className="text-[10px] text-slate-400 font-mono">
+          <span className="text-[10px] text-slate-400 font-mono bg-slate-800 px-1.5 py-0.5 rounded">
             {node.id}
           </span>
         </div>
@@ -79,29 +119,272 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {/* Title */}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
-            Título del Nodo
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Nombre del Bloque (Step Name)
           </label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-indigo-500"
+            className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-[#0084ff]"
           />
         </div>
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
-            Descripción / Propósito
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Descripción / Vista Previa
           </label>
           <textarea
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-indigo-500 resize-none"
+            className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-[#0084ff] resize-none"
           />
         </div>
+
+        {/* 0. ManyChat Starting Step (Triggers) */}
+        {node.type === 'trigger_whatsapp' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
+                <Zap className="w-4 h-4" /> Starting Step Triggers
+              </div>
+              <button
+                type="button"
+                onClick={handleAddTrigger}
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-600/30 cursor-pointer"
+              >
+                <Plus className="w-3 h-3" /> Add Trigger
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {(data.triggers || []).map((t, idx) => (
+                <div
+                  key={t.id}
+                  className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                      Trigger #{idx + 1} · {t.channel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveTrigger(t.id)}
+                      className="text-slate-500 hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <select
+                    value={t.channel}
+                    onChange={(e) => {
+                      const next = [...(data.triggers || [])];
+                      next[idx] = { ...t, channel: e.target.value as any };
+                      setData({ ...data, triggers: next });
+                    }}
+                    className="w-full px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded text-slate-200"
+                  >
+                    <option value="instagram">Instagram (Post/Reel Comment o Story Reply)</option>
+                    <option value="whatsapp">WhatsApp (Keyword o Link wa.me)</option>
+                    <option value="messenger">Facebook Messenger (Ad Click o Comentario)</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={t.label}
+                    onChange={(e) => {
+                      const next = [...(data.triggers || [])];
+                      next[idx] = { ...t, label: e.target.value };
+                      setData({ ...data, triggers: next });
+                    }}
+                    className="w-full px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded text-slate-100"
+                    placeholder="Ej. Comentario en Post con palabra INFO"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ManyChat Action Node */}
+        {node.type === 'manychat_action' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+              <Tag className="w-4 h-4" /> ManyChat Action Block
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Tipo de Acción
+              </label>
+              <select
+                value={data.actionType || 'add_tag'}
+                onChange={(e) =>
+                  setData({ ...data, actionType: e.target.value as any })
+                }
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+              >
+                <option value="add_tag">Add Tag (Añadir Etiqueta)</option>
+                <option value="remove_tag">Remove Tag (Quitar Etiqueta)</option>
+                <option value="set_custom_field">Set Custom User Field</option>
+                <option value="notify_admin">Notify Assignees (Live Chat)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Etiqueta (Tag Name)
+              </label>
+              <input
+                type="text"
+                value={data.tagName || 'IG_Reel_OptIn'}
+                onChange={(e) => setData({ ...data, tagName: e.target.value })}
+                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-amber-300"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Custom Field (Clave = Valor)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={data.customFieldKey || 'acquisition_source'}
+                  onChange={(e) =>
+                    setData({ ...data, customFieldKey: e.target.value })
+                  }
+                  placeholder="Campo (ej. budget)"
+                  className="px-2.5 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-200"
+                />
+                <input
+                  type="text"
+                  value={data.customFieldValue || 'Instagram Reel'}
+                  onChange={(e) =>
+                    setData({ ...data, customFieldValue: e.target.value })
+                  }
+                  placeholder="Valor"
+                  className="px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-200"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ManyChat Randomizer (A/B Split Test) */}
+        {node.type === 'randomizer' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-bold text-fuchsia-400">
+              <Split className="w-4 h-4" /> Randomizer (A/B Split Testing)
+            </div>
+            <p className="text-[11px] text-slate-300">
+              Divide aleatoriamente el tráfico de contactos para probar qué flujo convierte más citas.
+            </p>
+            <div>
+              <div className="flex justify-between text-xs font-semibold mb-1">
+                <span className="text-fuchsia-400">
+                  Variante A: {data.randomizerRatioA ?? 50}%
+                </span>
+                <span className="text-sky-400">
+                  Variante B: {100 - (data.randomizerRatioA ?? 50)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={10}
+                max={90}
+                step={5}
+                value={data.randomizerRatioA ?? 50}
+                onChange={(e) => {
+                  const valA = Number(e.target.value);
+                  setData({
+                    ...data,
+                    randomizerRatioA: valA,
+                    randomizerRatioB: 100 - valA,
+                  });
+                }}
+                className="w-full accent-fuchsia-500 cursor-pointer"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* ManyChat Condition Block */}
+        {node.type === 'router_condition' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-bold text-cyan-400">
+              <GitBranch className="w-4 h-4" /> ManyChat Condition (If / Else)
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Regla a Evaluar
+              </label>
+              <select
+                value={data.conditionType || 'appointment_booked'}
+                onChange={(e) =>
+                  setData({ ...data, conditionType: e.target.value as any })
+                }
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+              >
+                <option value="appointment_booked">¿Tiene Cita Agendada en Cloud SQL?</option>
+                <option value="has_tag">Tag is (Contacto tiene Etiqueta)</option>
+                <option value="custom_field_equals">Custom Field equals (Campo personalizado)</option>
+                <option value="within_24h_window">Ventana 24h Meta está Activa (&lt;24h)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Valor de Condición
+              </label>
+              <input
+                type="text"
+                value={data.conditionValue || 'Tag = Cita_Agendada'}
+                onChange={(e) =>
+                  setData({ ...data, conditionValue: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-cyan-300"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Smart Delay */}
+        {node.type === 'cloud_tasks_wait' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+              <Clock className="w-4 h-4" /> Smart Delay (Cloud Tasks)
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] text-slate-300 mb-1">Duración</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={data.delayValue || 2}
+                  onChange={(e) =>
+                    setData({ ...data, delayValue: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-300 mb-1">Unidad</label>
+                <select
+                  value={data.delayUnit || 'days'}
+                  onChange={(e) =>
+                    setData({ ...data, delayUnit: e.target.value as any })
+                  }
+                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white"
+                >
+                  <option value="minutes">Minutos</option>
+                  <option value="hours">Horas</option>
+                  <option value="days">Días</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 1. Google Sheets Watch Rows Trigger (Blueprint Make) */}
         {node.type === 'trigger_google_sheets' && (
@@ -140,39 +423,6 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-emerald-500 font-mono text-[11px]"
               />
             </div>
-
-            {/* Column Mappings Table */}
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1.5">
-                Mapeo de Columnas Específicas
-              </label>
-              <div className="space-y-1.5 bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-[11px]">
-                <div className="flex items-center justify-between text-slate-300 pb-1 border-b border-slate-800">
-                  <span className="font-semibold text-slate-400">Columna en Sheet</span>
-                  <span className="font-semibold text-slate-400">Variable en el Flujo</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-emerald-400 font-mono font-medium">Columna A</span>
-                  <span className="text-slate-200">Plataforma de origen</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-emerald-400 font-mono font-medium">Columna C</span>
-                  <span className="text-slate-200">Nombre del Lead (name)</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-emerald-400 font-mono font-medium">Columna D</span>
-                  <span className="text-slate-200">Teléfono (phone / wa_id)</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-emerald-400 font-mono font-medium">Columna E</span>
-                  <span className="text-slate-200">Correo Electrónico (email)</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-emerald-400 font-mono font-medium">Columna F</span>
-                  <span className="text-slate-200">Empresa (company)</span>
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
@@ -186,32 +436,6 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
             <p className="text-[11px] text-slate-300 leading-relaxed">
               Bifurca la atención del lead de forma simultánea en múltiples canales para maximizar la tasa de conversión y respuesta inmediata.
             </p>
-
-            <div className="space-y-2">
-              <div className="p-2.5 rounded-lg bg-amber-950/20 border border-amber-800/40 text-[11px] flex items-center justify-between">
-                <div className="flex items-center gap-2 text-amber-300 font-medium">
-                  <PhoneCall className="w-3.5 h-3.5" />
-                  <span>Ruta 1: Llamada IA</span>
-                </div>
-                <span className="text-slate-400 font-mono text-[10px]">Synthflow AI</span>
-              </div>
-
-              <div className="p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-800/40 text-[11px] flex items-center justify-between">
-                <div className="flex items-center gap-2 text-emerald-300 font-medium">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Ruta 2: WhatsApp</span>
-                </div>
-                <span className="text-slate-400 font-mono text-[10px]">Cloud API + Gemini</span>
-              </div>
-
-              <div className="p-2.5 rounded-lg bg-rose-950/20 border border-rose-800/40 text-[11px] flex items-center justify-between">
-                <div className="flex items-center gap-2 text-rose-300 font-medium">
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Ruta 3: Email Notif</span>
-                </div>
-                <span className="text-slate-400 font-mono text-[10px]">Gmail Workspace</span>
-              </div>
-            </div>
           </div>
         )}
 
@@ -219,7 +443,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
         {node.type === 'synthflow_ai_call' && (
           <div className="space-y-3.5 pt-3 border-t border-slate-800">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-400">
-              <PhoneCall className="w-4 h-4" /> Canal 1: Synthflow AI (makeCall)
+              <PhoneCall className="w-4 h-4" /> Synthflow AI (makeCall)
             </div>
 
             <div>
@@ -252,53 +476,36 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-amber-500"
               />
             </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Prompt General de la Llamada Telefónica
-              </label>
-              <textarea
-                rows={3}
-                value={
-                  data.synthflowPrompt ||
-                  'Eres un asesor de ventas de A4R México. Tu objetivo es perfilar el presupuesto y agendar una llamada con un broker senior.'
-                }
-                onChange={(e) =>
-                  setData({ ...data, synthflowPrompt: e.target.value })
-                }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-amber-500"
-              />
-            </div>
-
-            <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-[11px] space-y-1">
-              <span className="font-semibold text-slate-300 block">Mapeo de Datos Enviados:</span>
-              <div className="flex items-center justify-between text-slate-400">
-                <span>name:</span>
-                <span className="text-amber-400 font-mono">{'{{16.`2`}}'} (Col C: Nombre)</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-400">
-                <span>phone:</span>
-                <span className="text-amber-400 font-mono">{'{{16.`3`}}'} (Col D: Teléfono)</span>
-              </div>
-            </div>
           </div>
         )}
 
-        {/* 4. Gemini Agent (Canal 2 Redacción) */}
+        {/* 4. Gemini Agent (AI Step) */}
         {node.type === 'gemini_agent' && (
           <div className="space-y-4 pt-3 border-t border-slate-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
-                <Bot className="w-4 h-4" /> Configuración Gemini 3.8 Flash
+                <Bot className="w-4 h-4" /> ManyChat AI Step · Gemini 3.8 Flash
               </span>
               <span className="text-[10px] font-mono text-emerald-400">
-                Adaptado de Make
+                Function Calling
               </span>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Instrucción del Blueprint Make
+                Objetivo del AI Step (Goal)
+              </label>
+              <input
+                type="text"
+                value={data.aiGoal || 'Calificar al prospecto y agendar cita en Google Calendar'}
+                onChange={(e) => setData({ ...data, aiGoal: e.target.value })}
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                System Prompt del Agente
               </label>
               <textarea
                 rows={4}
@@ -307,56 +514,35 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                   setData({ ...data, systemPrompt: e.target.value })
                 }
                 className="w-full px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:border-indigo-500"
-                placeholder="Por favor, redacte una respuesta detallada a este mensaje..."
+                placeholder="Instrucciones para el asistente..."
               />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Function Calling (Tools Activas)
-              </label>
-              <div className="space-y-1.5 bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs">
-                <div className="flex items-center justify-between text-slate-300">
-                  <span className="font-mono text-[11px]">
-                    check_calendar_availability(date)
-                  </span>
-                  <span className="text-emerald-400 text-[10px]">Activo</span>
-                </div>
-                <div className="flex items-center justify-between text-slate-300">
-                  <span className="font-mono text-[11px]">
-                    book_appointment(name, email, phone, slot)
-                  </span>
-                  <span className="text-emerald-400 text-[10px]">Activo</span>
-                </div>
-              </div>
             </div>
           </div>
         )}
 
-        {/* 5. WhatsApp Send Message (Cloud API) */}
+        {/* 5. ManyChat Send Message (WhatsApp / Instagram / Messenger) */}
         {node.type === 'whatsapp_send_message' && (
           <div className="space-y-3.5 pt-3 border-t border-slate-800">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-              <Send className="w-4 h-4" /> WhatsApp Business Cloud (sendMessage)
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Destinatario (to wa_id)
-              </label>
-              <input
-                type="text"
-                value={data.waRecipientPhone || '{{16.Col D: Teléfono}}'}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
+                <Send className="w-4 h-4" /> Send Message Block
+              </div>
+              <select
+                value={data.channel || 'whatsapp'}
                 onChange={(e) =>
-                  setData({ ...data, waRecipientPhone: e.target.value })
+                  setData({ ...data, channel: e.target.value as any })
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-emerald-500"
-              />
+                className="px-2 py-1 text-[11px] bg-slate-950 border border-slate-700 rounded text-slate-200"
+              >
+                <option value="whatsapp">WhatsApp</option>
+                <option value="instagram">Instagram DM</option>
+                <option value="messenger">Messenger</option>
+              </select>
             </div>
 
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Cuerpo del Mensaje (text)
+                Texto del Mensaje
               </label>
               <textarea
                 rows={3}
@@ -364,50 +550,57 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, waMessageBody: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-[#0084ff]"
               />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Mapea la respuesta generada por Gemini directamente al contacto de WhatsApp.
-              </span>
+            </div>
+
+            {/* Interactive Buttons Editor */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-semibold text-slate-300">
+                  Botones Interactivos / Quick Replies
+                </label>
+                <button
+                  type="button"
+                  onClick={handleAddButton}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#0084ff]/20 border border-[#0084ff]/40 text-[#38a1ff] text-[10px] font-semibold hover:bg-[#0084ff]/30 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Añadir Botón
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {(data.buttons || []).map((btn, idx) => (
+                  <div key={btn.id} className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={btn.label}
+                      onChange={(e) => {
+                        const next = [...(data.buttons || [])];
+                        next[idx] = { ...btn, label: e.target.value };
+                        setData({ ...data, buttons: next });
+                      }}
+                      className="flex-1 px-2.5 py-1 text-xs bg-slate-950 border border-slate-700 rounded text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveButton(btn.id)}
+                      className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
 
-        {/* 6. Google Sheets Update Row (Cierre CRM) */}
+        {/* 6. Google Sheets Update Row */}
         {node.type === 'google_sheets_update' && (
           <div className="space-y-3.5 pt-3 border-t border-slate-800">
             <div className="flex items-center gap-2 text-xs font-semibold text-teal-400">
-              <FileSpreadsheet className="w-4 h-4" /> Cierre CRM: Google Sheets (updateRow)
+              <FileSpreadsheet className="w-4 h-4" /> Google Sheets (updateRow)
             </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Hoja a Actualizar
-              </label>
-              <input
-                type="text"
-                value={data.updateSheetName || 'A4R México'}
-                onChange={(e) =>
-                  setData({ ...data, updateSheetName: e.target.value })
-                }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 font-mono text-[11px]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Columna de Estado / Etapa
-              </label>
-              <input
-                type="text"
-                value={data.updateStatusColumn || 'Estado (Col J)'}
-                onChange={(e) =>
-                  setData({ ...data, updateStatusColumn: e.target.value })
-                }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 font-mono text-[11px]"
-              />
-            </div>
-
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
                 Valor a Actualizar
@@ -428,21 +621,8 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
         {node.type === 'workspace_email' && (
           <div className="space-y-3.5 pt-3 border-t border-slate-800">
             <div className="flex items-center gap-2 text-xs font-semibold text-rose-400">
-              <Mail className="w-4 h-4" /> Canal 3: Google Workspace (ActionSendEmail)
+              <Mail className="w-4 h-4" /> Google Workspace (ActionSendEmail)
             </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Destinatario (To)
-              </label>
-              <input
-                type="text"
-                value={data.emailTo || '{{16.Col E: Mail}}'}
-                onChange={(e) => setData({ ...data, emailTo: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-rose-500"
-              />
-            </div>
-
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
                 Asunto del Correo
@@ -453,19 +633,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, emailSubject: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-rose-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Cuerpo del Correo
-              </label>
-              <textarea
-                rows={3}
-                value={data.emailBody || ''}
-                onChange={(e) => setData({ ...data, emailBody: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-rose-500"
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
               />
             </div>
           </div>
@@ -477,7 +645,6 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
             <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
               <Calendar className="w-4 h-4" /> Google Calendar (createAnEvent)
             </div>
-
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
                 Calendario Objetivo
@@ -488,26 +655,8 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, calendarId: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
               />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Duración del Bloque (minutos)
-              </label>
-              <select
-                value={data.slotDuration || 30}
-                onChange={(e) =>
-                  setData({ ...data, slotDuration: Number(e.target.value) })
-                }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-sky-500"
-              >
-                <option value={15}>15 minutos</option>
-                <option value={30}>30 minutos (Recomendado)</option>
-                <option value={45}>45 minutos</option>
-                <option value={60}>60 minutos</option>
-              </select>
             </div>
           </div>
         )}
@@ -529,7 +678,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, templateName: e.target.value })
                 }
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
               />
             </div>
 
@@ -543,11 +692,28 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, templateBody: e.target.value })
                 }
-                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
               />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Usa {'{{1}}'} para nombre del prospecto y {'{{2}}'} para fecha.
-              </span>
+            </div>
+          </div>
+        )}
+
+        {/* 10. Cloud SQL CRM */}
+        {node.type === 'cloud_sql_crm' && (
+          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-2 text-xs font-semibold text-teal-400">
+              <Database className="w-4 h-4" /> Cloud SQL CRM & Tagging
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Etapa del Embudo CRM
+              </label>
+              <input
+                type="text"
+                value={data.crmStage || 'Cita Agendada'}
+                onChange={(e) => setData({ ...data, crmStage: e.target.value })}
+                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+              />
             </div>
           </div>
         )}
@@ -557,21 +723,21 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
       <div className="p-4 border-t border-slate-800 bg-slate-950/60">
         <button
           onClick={handleSave}
-          className={`w-full py-2 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`w-full py-2 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
             saved
               ? 'bg-emerald-600 text-white'
-              : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+              : 'bg-[#0084ff] hover:bg-[#0073e6] text-white'
           }`}
         >
           {saved ? (
             <>
               <Check className="w-3.5 h-3.5" />
-              <span>¡Guardado con Éxito!</span>
+              <span>¡Cambios Guardados!</span>
             </>
           ) : (
             <>
               <Save className="w-3.5 h-3.5" />
-              <span>Guardar Cambios</span>
+              <span>Guardar Paso</span>
             </>
           )}
         </button>

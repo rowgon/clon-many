@@ -346,6 +346,8 @@ export const ConnectionsManagerModal: React.FC<ConnectionsManagerModalProps> = (
                     const n = getNode(e.target.value);
                     if (n?.type === 'router_condition') {
                       setNewSourceHandle('yes');
+                    } else if (n?.type === 'randomizer') {
+                      setNewSourceHandle('route-a');
                     } else if (n?.type === 'basic_router') {
                       setNewSourceHandle('route-call');
                     } else {
@@ -380,8 +382,13 @@ export const ConnectionsManagerModal: React.FC<ConnectionsManagerModalProps> = (
                     </>
                   ) : selectedSourceNode?.type === 'router_condition' ? (
                     <>
-                      <option value="yes">SÍ (Agendó Cita)</option>
-                      <option value="no">NO (No Agendó Cita)</option>
+                      <option value="yes">SÍ (True)</option>
+                      <option value="no">NO (False)</option>
+                    </>
+                  ) : selectedSourceNode?.type === 'randomizer' ? (
+                    <>
+                      <option value="route-a">Ruta A (Split Test A)</option>
+                      <option value="route-b">Ruta B (Split Test B)</option>
                     </>
                   ) : (
                     <option value="out">Salida Principal (Continuar Flujo)</option>

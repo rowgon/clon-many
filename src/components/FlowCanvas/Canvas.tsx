@@ -103,6 +103,14 @@ export const Canvas: React.FC<CanvasProps> = ({
             y: node.position.y + yOffset,
           };
         }
+        if (node.type === 'randomizer') {
+          // 'route-a' socket is at 34% (52px), 'route-b' is at 68% (102px)
+          const yOffset = handleId === 'route-a' ? 52 : 102;
+          return {
+            x: node.position.x + CARD_WIDTH,
+            y: node.position.y + yOffset,
+          };
+        }
         if (node.type === 'basic_router') {
           // 3 parallel routes: call (25%), whatsapp (50%), email (75%)
           const yOffset =
@@ -186,9 +194,13 @@ export const Canvas: React.FC<CanvasProps> = ({
         sourceHandle: sourceHandle,
         label:
           sourceHandle === 'yes'
-            ? 'SÍ (Agendó)'
+            ? 'SÍ (True)'
             : sourceHandle === 'no'
-            ? 'NO (No Agendó)'
+            ? 'NO (False)'
+            : sourceHandle === 'route-a'
+            ? '50% Ruta A'
+            : sourceHandle === 'route-b'
+            ? '50% Ruta B'
             : sourceHandle === 'route-call'
             ? 'Ruta 1: Synthflow'
             : sourceHandle === 'route-wa'
@@ -449,6 +461,14 @@ export const Canvas: React.FC<CanvasProps> = ({
         title = 'Gmail / Workspace Email';
         description = 'Envío de correo con invitación';
         break;
+      case 'manychat_action':
+        title = 'Action · Añadir Etiqueta VIP';
+        description = 'Añade Tag y actualiza Custom Field en ManyChat';
+        break;
+      case 'randomizer':
+        title = 'Randomizer · Test A/B 50/50';
+        description = 'Divide el tráfico aleatoriamente entre Ruta A y Ruta B';
+        break;
     }
 
     const newNode: FlowNode = {
@@ -464,6 +484,33 @@ export const Canvas: React.FC<CanvasProps> = ({
         delayValue: 2,
         delayUnit: 'days',
         isWithin24h: type === 'gemini_agent',
+        actionType: type === 'manychat_action' ? 'add_tag' : undefined,
+        tagName: type === 'manychat_action' ? 'Lead_Calificado' : undefined,
+        randomizerRatioA: type === 'randomizer' ? 50 : undefined,
+        randomizerRatioB: type === 'randomizer' ? 50 : undefined,
+        buttons:
+          type === 'whatsapp_send_message'
+            ? [
+                { id: 'b1', label: '📅 Agendar Demo', type: 'reply' },
+                { id: 'b2', label: '💬 Hablar con Asesor', type: 'reply' },
+              ]
+            : undefined,
+        triggers:
+          type === 'trigger_whatsapp'
+            ? [
+                {
+                  id: 'tr-new',
+                  channel: 'instagram',
+                  type: 'ig_comment',
+                  label: 'User comments "INFO" on Post/Reel',
+                },
+              ]
+            : undefined,
+      },
+      stats: {
+        sent: 100,
+        deliveredRate: '99%',
+        clickedRate: '68%',
       },
     };
 
@@ -624,6 +671,8 @@ export const Canvas: React.FC<CanvasProps> = ({
 
             const isYes = edge.sourceHandle === 'yes';
             const isNo = edge.sourceHandle === 'no';
+            const isRouteA = edge.sourceHandle === 'route-a';
+            const isRouteB = edge.sourceHandle === 'route-b';
             const isCall = edge.sourceHandle === 'route-call';
             const isWa = edge.sourceHandle === 'route-wa';
             const isEmail = edge.sourceHandle === 'route-email';
@@ -632,6 +681,10 @@ export const Canvas: React.FC<CanvasProps> = ({
 
             const strokeColor = isSelected
               ? '#38BDF8'
+              : isRouteA
+              ? '#D946EF'
+              : isRouteB
+              ? '#0EA5E9'
               : isCall
               ? '#F59E0B'
               : isWa || isYes
@@ -641,6 +694,10 @@ export const Canvas: React.FC<CanvasProps> = ({
               : '#6366F1';
 
             const markerUrl = isSelected
+              ? 'url(#arrow-selected)'
+              : isRouteA
+              ? 'url(#arrow-draft)'
+              : isRouteB
               ? 'url(#arrow-selected)'
               : isCall
               ? 'url(#arrow-amber)'
@@ -652,6 +709,10 @@ export const Canvas: React.FC<CanvasProps> = ({
 
             const labelTextColor = isSelected
               ? '#38BDF8'
+              : isRouteA
+              ? '#F0ABFC'
+              : isRouteB
+              ? '#7DD3FC'
               : isCall
               ? '#FBBF24'
               : isWa || isYes
@@ -852,17 +913,24 @@ export const Canvas: React.FC<CanvasProps> = ({
           <div className="relative">
             <button
               onClick={() => setShowAddMenu(!showAddMenu)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 border border-slate-700 hover:border-slate-600 rounded-lg shadow-md transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0084FF] hover:bg-blue-500 border border-blue-400/40 rounded-lg shadow-md transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Añadir Nodo</span>
+              <span>+ Añadir Paso (ManyChat)</span>
             </button>
 
             {showAddMenu && (
-              <div className="absolute top-full left-0 mt-1.5 w-72 bg-slate-900 border border-slate-800 rounded-xl shadow-xl p-2 space-y-1 z-50 max-h-[460px] overflow-y-auto">
-                <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Triggers de Entrada
+              <div className="absolute top-full left-0 mt-1.5 w-76 bg-slate-900 border border-slate-800 rounded-xl shadow-xl p-2 space-y-1 z-50 max-h-[480px] overflow-y-auto">
+                <div className="px-2 py-1 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+                  Starting Step · Triggers ManyChat
                 </div>
+                <button
+                  onClick={() => handleAddNode('trigger_whatsapp')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>Starting Step (IG Comment / WA / Keyword)</span>
+                </button>
                 <button
                   onClick={() => handleAddNode('trigger_google_sheets')}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
@@ -870,42 +938,56 @@ export const Canvas: React.FC<CanvasProps> = ({
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
                   <span>Google Sheets: Vigilar Filas (A4R)</span>
                 </button>
-                <button
-                  onClick={() => handleAddNode('trigger_whatsapp')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>Inbound WhatsApp Trigger</span>
-                </button>
 
-                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Enrutamiento & Lógica
+                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-sky-400 uppercase tracking-wider">
+                  Bloques Principales ManyChat
                 </div>
                 <button
-                  onClick={() => handleAddNode('basic_router')}
+                  onClick={() => handleAddNode('whatsapp_send_message')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#0084FF]" />
+                  <span>Send Message (WA / IG / Messenger + Botones)</span>
+                </button>
+                <button
+                  onClick={() => handleAddNode('manychat_action')}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span>Router Básico Paralelo (3 Canales)</span>
+                  <span>Action (Añadir Tag / Custom Field / Notify)</span>
                 </button>
                 <button
                   onClick={() => handleAddNode('router_condition')}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                  <span>Router Condicional: ¿Agendó?</span>
+                  <span className="w-2 h-2 rounded-full bg-orange-400" />
+                  <span>Condition (If/Else · Tag, Custom Field, 24h)</span>
+                </button>
+                <button
+                  onClick={() => handleAddNode('randomizer')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-fuchsia-400" />
+                  <span>Randomizer (Split Test A/B 50/50)</span>
                 </button>
                 <button
                   onClick={() => handleAddNode('cloud_tasks_wait')}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span>Cloud Tasks: Esperar (Delay)</span>
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <span>Smart Delay (Cloud Tasks Timer)</span>
                 </button>
 
-                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Canales de Contacto IA
+                <div className="px-2 pt-2 py-1 text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
+                  IA & Voz Omnicanal
                 </div>
+                <button
+                  onClick={() => handleAddNode('gemini_agent')}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-indigo-400" />
+                  <span>AI Step · Gemini 3.8 Flash Agent</span>
+                </button>
                 <button
                   onClick={() => handleAddNode('synthflow_ai_call')}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
@@ -914,18 +996,11 @@ export const Canvas: React.FC<CanvasProps> = ({
                   <span>Synthflow AI (Llamada Telefónica Voz)</span>
                 </button>
                 <button
-                  onClick={() => handleAddNode('whatsapp_send_message')}
+                  onClick={() => handleAddNode('basic_router')}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>WhatsApp Cloud: Mensaje Gemini</span>
-                </button>
-                <button
-                  onClick={() => handleAddNode('gemini_agent')}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                  <span>Gemini 3.8 Flash Agent (24h)</span>
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span>Router Básico Paralelo (3 Canales)</span>
                 </button>
                 <button
                   onClick={() => handleAddNode('meta_template_hsm')}
@@ -969,6 +1044,19 @@ export const Canvas: React.FC<CanvasProps> = ({
               </div>
             )}
           </div>
+
+          {/* Quick ManyChat IG Comment Funnel Button */}
+          <button
+            onClick={() => handleLoadTemplate('manychat-ig-comment-funnel')}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-pink-200 bg-pink-950/70 border border-pink-500/60 hover:bg-pink-900/60 rounded-lg shadow-md transition-all cursor-pointer"
+            title="Cargar plantilla ManyChat: Instagram Comment-to-DM + Randomizer A/B + Gemini"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-pink-400" />
+            <span className="hidden md:inline">IG Comment-to-DM</span>
+            <span className="px-1.5 py-0.2 text-[9px] rounded bg-pink-500/20 text-pink-300 font-mono">
+              ManyChat
+            </span>
+          </button>
 
           {/* Quick Blueprint A4R Mexico Load Button */}
           <button

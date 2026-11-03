@@ -30,3 +30,40 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.4);
 }
+
+/* Modern Web Guidance: responsive-table */
+.table-wrapper {
+  overflow-x: auto;
+  max-block-size: 72vh;
+  container-type: inline-size;
+}
+
+.table-wrapper thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.table-wrapper tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+
+.table-wrapper td,
+.table-wrapper th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Modern Web Guidance: interactions-in-complex-layouts */
+.mc-pane {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px auto 700px;
+}
+
+@supports not (content-visibility: auto) {
+  .mc-pane {
+    contain: layout style paint;
+  }
+}
+

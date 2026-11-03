@@ -20,19 +20,45 @@ export const DEFAULT_35DAY_NODES: FlowNode[] = [
   {
     id: 'node-1',
     type: 'trigger_whatsapp',
-    title: 'Trigger: Entrada WhatsApp / Meta Ad',
-    description: 'Lead envía mensaje inicial o hace clic en anuncio de Meta Ads.',
+    title: 'Starting Step',
+    description: 'Lead comenta "INFO" en Instagram, envía palabra clave por WhatsApp o clic en Meta Ad.',
     position: { x: 50, y: 150 },
-    data: {},
+    stats: { sent: 1420, deliveredRate: '99.2%', clickedRate: '68.4%' },
+    data: {
+      triggers: [
+        {
+          id: 't1',
+          channel: 'instagram',
+          type: 'ig_comment',
+          label: 'User comments on your Post or Reel ("INFO", "PRECIO")',
+          keywords: ['INFO', 'PRECIO', 'CITA'],
+        },
+        {
+          id: 't2',
+          channel: 'whatsapp',
+          type: 'keyword',
+          label: 'WhatsApp Keyword is "AGENDAR" or "HOLA"',
+          keywords: ['AGENDAR', 'HOLA', 'DEMO'],
+        },
+        {
+          id: 't3',
+          channel: 'messenger',
+          type: 'ad_click',
+          label: 'Facebook Click-to-Message Ad (#CampañaQ4)',
+        },
+      ],
+    },
   },
   {
     id: 'node-2',
     type: 'gemini_agent',
-    title: 'Gemini 3.8 Flash Agent (Ventana 24h)',
-    description: 'IA conversa libremente, responde dudas y ofrece agendar cita con function calling.',
-    position: { x: 380, y: 150 },
+    title: 'AI Step · Gemini 3.8 Flash',
+    description: 'IA conversa libremente (<24h), califica al prospecto y ejecuta Function Calling de citas.',
+    position: { x: 390, y: 150 },
+    stats: { sent: 1408, deliveredRate: '98.7%', clickedRate: '54.1%' },
     data: {
       model: 'gemini-3.8-flash',
+      aiGoal: 'Perfilar presupuesto y agendar llamada de diagnóstico de 10 min en Google Calendar',
       systemPrompt: MASTER_SYSTEM_PROMPT,
       tools: ['check_calendar_availability', 'book_appointment'],
       isWithin24h: true,
@@ -41,9 +67,10 @@ export const DEFAULT_35DAY_NODES: FlowNode[] = [
   {
     id: 'node-3',
     type: 'cloud_tasks_wait',
-    title: 'Cloud Tasks: Esperar 2 Días',
-    description: 'Encola tarea serverless con scheduleTime (+48h) sin saturar procesos en memoria.',
+    title: 'Smart Delay · 2 Días',
+    description: 'Espera 48 horas en cola serverless de Cloud Tasks antes de verificar si agendó.',
     position: { x: 740, y: 150 },
+    stats: { sent: 1120, deliveredRate: '100%', clickedRate: '—' },
     data: {
       delayValue: 2,
       delayUnit: 'days',
@@ -53,41 +80,52 @@ export const DEFAULT_35DAY_NODES: FlowNode[] = [
   {
     id: 'node-4',
     type: 'router_condition',
-    title: 'Router: ¿Agendó Cita en Cloud SQL?',
-    description: 'Evalúa si el prospecto ya tiene registro en la base de datos de citas.',
+    title: 'Condition · ¿Agendó Cita?',
+    description: 'Verifica si el contacto tiene el Tag "Cita_Agendada" o registro activo en Cloud SQL.',
     position: { x: 1080, y: 150 },
+    stats: { sent: 1120, deliveredRate: '42% True', clickedRate: '58% False' },
     data: {
       conditionType: 'appointment_booked',
+      conditionValue: 'Tag = Cita_Agendada',
     },
   },
   {
     id: 'node-5',
     type: 'cloud_sql_crm',
-    title: 'Cloud SQL: Etapa "Cita Agendada"',
-    description: 'Mueve el prospecto en el CRM y notifica al asesor asignado.',
-    position: { x: 1420, y: 50 },
+    title: 'Action · Etiquetar & Mover CRM',
+    description: 'Añade Tag "Cita_Confirmada", actualiza Custom Field y notifica al asesor en Live Chat.',
+    position: { x: 1430, y: 40 },
+    stats: { sent: 470, deliveredRate: '100%', clickedRate: '91.5%' },
     data: {
       crmStage: 'Cita Agendada',
+      actionType: 'add_tag',
+      tagName: 'Cita_Agendada_VIP',
     },
   },
   {
     id: 'node-6',
     type: 'meta_template_hsm',
-    title: 'Meta Template HSM (Fuera de 24h)',
-    description: 'Plantilla aprobada de reactivación con botones interactivos y variables dinámicas.',
-    position: { x: 1420, y: 280 },
+    title: 'WhatsApp HSM (Fuera de 24h)',
+    description: 'Plantilla oficial aprobada por Meta con botones interactivos de respuesta rápida.',
+    position: { x: 1430, y: 270 },
+    stats: { sent: 650, deliveredRate: '96.4%', clickedRate: '31.8%' },
     data: {
-      templateName: 'appointment_reminder_followup_v2',
+      templateName: 'reactivacion_cita_lead',
       templateLanguage: 'es_MX',
       templateBody: 'Hola {{1}}, vimos que te interesó nuestra llamada de diagnóstico de 10 min. Tenemos 2 espacios libres este jueves. ¿Deseas reservar tu lugar?',
+      buttons: [
+        { id: 'b1', label: '📅 Sí, ver horarios', type: 'reply' },
+        { id: 'b2', label: ' Hablar con asesor', type: 'reply' },
+      ],
     },
   },
   {
     id: 'node-7',
     type: 'cloud_tasks_wait',
-    title: 'Cloud Tasks: Esperar 5 Días (Día 7)',
-    description: 'Segundo retardo en el Journey de 35 días para prospectos no reactivados.',
-    position: { x: 1780, y: 280 },
+    title: 'Smart Delay · 5 Días (Día 7)',
+    description: 'Segundo retardo inteligente en el Journey de 35 días para prospectos sin respuesta.',
+    position: { x: 1790, y: 270 },
+    stats: { sent: 443, deliveredRate: '100%', clickedRate: '—' },
     data: {
       delayValue: 5,
       delayUnit: 'days',
@@ -97,11 +135,12 @@ export const DEFAULT_35DAY_NODES: FlowNode[] = [
   {
     id: 'node-8',
     type: 'workspace_email',
-    title: 'Gmail / Workspace: Email de Caso de Éxito',
-    description: 'Envía caso de estudio descargable en PDF y enlace directo a Google Calendar.',
-    position: { x: 2120, y: 280 },
+    title: 'Email · Caso de Éxito PDF',
+    description: 'Envía caso de estudio descargable por Gmail Workspace y enlace directo al calendario.',
+    position: { x: 2130, y: 270 },
+    stats: { sent: 443, deliveredRate: '98.1%', clickedRate: '24.6%' },
     data: {
-      emailSubject: 'Cómo optimizamos la prospección de citas con IA (Caso de Estudio)',
+      emailSubject: 'Cómo triplicamos las citas calificadas con ManyChat + Gemini IA (Caso Real)',
     },
   },
 ];
@@ -110,8 +149,8 @@ export const DEFAULT_35DAY_EDGES: FlowEdge[] = [
   { id: 'edge-1-2', source: 'node-1', target: 'node-2', sourceHandle: 'out' },
   { id: 'edge-2-3', source: 'node-2', target: 'node-3', sourceHandle: 'out' },
   { id: 'edge-3-4', source: 'node-3', target: 'node-4', sourceHandle: 'out' },
-  { id: 'edge-4-5', source: 'node-4', target: 'node-5', sourceHandle: 'yes', label: 'SÍ (Agendó)' },
-  { id: 'edge-4-6', source: 'node-4', target: 'node-6', sourceHandle: 'no', label: 'NO (No Agendó)' },
+  { id: 'edge-4-5', source: 'node-4', target: 'node-5', sourceHandle: 'yes', label: 'True (Sí)' },
+  { id: 'edge-4-6', source: 'node-4', target: 'node-6', sourceHandle: 'no', label: 'False (No)' },
   { id: 'edge-6-7', source: 'node-6', target: 'node-7', sourceHandle: 'out' },
   { id: 'edge-7-8', source: 'node-7', target: 'node-8', sourceHandle: 'out' },
 ];
@@ -125,13 +164,114 @@ export interface FlowTemplate {
   edges: FlowEdge[];
 }
 
+export const MANYCHAT_IG_COMMENT_NODES: FlowNode[] = [
+  {
+    id: 'mc-ig-1',
+    type: 'trigger_whatsapp',
+    title: 'Starting Step · IG Comment',
+    description: 'Se dispara cuando alguien comenta "CLASE" o "INFO" en tu Reel de Instagram.',
+    position: { x: 50, y: 180 },
+    stats: { sent: 3280, deliveredRate: '99.8%', clickedRate: '79.4%' },
+    data: {
+      triggers: [
+        {
+          id: 'trig-ig-1',
+          channel: 'instagram',
+          type: 'ig_comment',
+          label: 'Instagram Reel Comment ("CLASE", "INFO", "QUIERO")',
+          keywords: ['CLASE', 'INFO', 'QUIERO'],
+        },
+      ],
+    },
+  },
+  {
+    id: 'mc-ig-2',
+    type: 'whatsapp_send_message',
+    title: 'Send Message · Auto-DM Instagram',
+    description: '¡Hola {{first_name}}! Qué genial verte en mi Reel 🙌 Haz clic abajo para enviarte el acceso y agendar tu sesión gratuita:',
+    position: { x: 400, y: 180 },
+    stats: { sent: 3274, deliveredRate: '99.5%', clickedRate: '74.2%' },
+    data: {
+      channel: 'instagram',
+      waMessageBody: '¡Hola {{first_name}}! Qué genial verte en mi Reel 🙌 Haz clic en el botón de abajo para desbloquear la guía y agendar tu diagnóstico gratuito:',
+      typingDelaySec: 2,
+      buttons: [
+        { id: 'btn-1', label: '🚀 Quiero el Acceso Ahora', type: 'reply' },
+        { id: 'btn-2', label: '📅 Agendar Diagnóstico 10m', type: 'reply' },
+      ],
+    },
+  },
+  {
+    id: 'mc-ig-3',
+    type: 'manychat_action',
+    title: 'Action · Etiquetar Lead IG',
+    description: 'Añade Tag "IG_Reel_OptIn" y guarda fuente de adquisición en Custom Field.',
+    position: { x: 750, y: 180 },
+    stats: { sent: 2430, deliveredRate: '100%', clickedRate: '—' },
+    data: {
+      actionType: 'add_tag',
+      tagName: 'IG_Reel_OptIn',
+      customFieldKey: 'acquisition_source',
+      customFieldValue: 'Instagram Reel Viral',
+    },
+  },
+  {
+    id: 'mc-ig-4',
+    type: 'randomizer',
+    title: 'Randomizer · Test A/B (50/50)',
+    description: 'Divide el tráfico 50% al Agente IA Gemini directo vs 50% a Llamada de Voz IA.',
+    position: { x: 1090, y: 180 },
+    stats: { sent: 2430, deliveredRate: '50% A / 50% B', clickedRate: '—' },
+    data: {
+      randomizerRatioA: 50,
+      randomizerRatioB: 50,
+    },
+  },
+  {
+    id: 'mc-ig-5',
+    type: 'gemini_agent',
+    title: 'Variante A (50%): AI Step Gemini',
+    description: 'Califica al usuario por chat y agenda directamente en Google Calendar.',
+    position: { x: 1450, y: 60 },
+    stats: { sent: 1215, deliveredRate: '99.1%', clickedRate: '61.2%' },
+    data: {
+      model: 'gemini-3.8-flash',
+      aiGoal: 'Capturar email/WhatsApp y reservar cita en Google Calendar',
+      systemPrompt: MASTER_SYSTEM_PROMPT,
+      tools: ['check_calendar_availability', 'book_appointment'],
+      isWithin24h: true,
+    },
+  },
+  {
+    id: 'mc-ig-6',
+    type: 'synthflow_ai_call',
+    title: 'Variante B (50%): Llamada IA Voz',
+    description: 'Dispara llamada telefónica inmediata con agente de voz Synthflow AI.',
+    position: { x: 1450, y: 290 },
+    stats: { sent: 1215, deliveredRate: '94.0%', clickedRate: '48.9%' },
+    data: {
+      synthflowModelId: 'assistant-ig-closer-v2',
+      synthflowGreeting: 'Hola {{first_name}}, vi que comentaste nuestro Reel en Instagram...',
+    },
+  },
+];
+
+export const MANYCHAT_IG_COMMENT_EDGES: FlowEdge[] = [
+  { id: 'e-ig-1-2', source: 'mc-ig-1', target: 'mc-ig-2', sourceHandle: 'out' },
+  { id: 'e-ig-2-3', source: 'mc-ig-2', target: 'mc-ig-3', sourceHandle: 'out', label: 'Clic en Botón' },
+  { id: 'e-ig-3-4', source: 'mc-ig-3', target: 'mc-ig-4', sourceHandle: 'out' },
+  { id: 'e-ig-4-5', source: 'mc-ig-4', target: 'mc-ig-5', sourceHandle: 'route-a', label: '50% Ruta A' },
+  { id: 'e-ig-4-6', source: 'mc-ig-4', target: 'mc-ig-6', sourceHandle: 'route-b', label: '50% Ruta B' },
+];
+
 export const A4R_MEXICO_NODES: FlowNode[] = [
   {
     id: 'node-a4r-1',
     type: 'trigger_google_sheets',
-    title: 'Trigger: Google Sheets (Leads A4R)',
+    title: 'Starting Step: Google Sheets (A4R)',
     description: 'Monitorea filas en "A4R México" (Col A: Plataforma, C: Nombre, D: Teléfono, E: Mail).',
     position: { x: 50, y: 220 },
+    stats: { sent: 890, deliveredRate: '100%', clickedRate: '82.1%' },
     data: {
       spreadsheetId: '/1DYGVyzYLkXEKSqtBBu6-2zJKCUwpCHWKhHqHX0szqu0',
       sheetName: 'A4R México',
@@ -152,6 +292,7 @@ export const A4R_MEXICO_NODES: FlowNode[] = [
     title: 'Router: Enrutamiento Multicanal',
     description: 'builtin:BasicRouter divide el flujo en 3 ramas simultáneas (Llamada, WhatsApp, Correo).',
     position: { x: 410, y: 220 },
+    stats: { sent: 890, deliveredRate: '3 Ramas', clickedRate: '100%' },
     data: {
       routerBranches: [
         { id: 'route-call', label: 'Ruta 1: Llamada IA' },
@@ -165,7 +306,8 @@ export const A4R_MEXICO_NODES: FlowNode[] = [
     type: 'synthflow_ai_call',
     title: 'Canal 1: Synthflow AI (Llamada de Voz)',
     description: 'makeCall ejecuta llamada inmediata con agente de voz usando Nombre (Col C) y Teléfono (Col D).',
-    position: { x: 790, y: 50 },
+    position: { x: 790, y: 40 },
+    stats: { sent: 890, deliveredRate: '92.4%', clickedRate: '41.0%' },
     data: {
       synthflowModelId: 'assistant-a4r-mexico-voice-v1',
       synthflowGreeting: 'Hola {{Col C: Nombre}}, te llamamos de Agency for Real Estate México para revisar tu consulta...',
@@ -175,9 +317,10 @@ export const A4R_MEXICO_NODES: FlowNode[] = [
   {
     id: 'node-a4r-4',
     type: 'gemini_agent',
-    title: 'Canal 2: Agente Gemini (Redacción)',
+    title: 'Canal 2: AI Step Gemini (Redacción)',
     description: 'Gemini 3.8 Flash genera respuesta detallada y personalizada adaptada del prompt de Make.',
     position: { x: 790, y: 230 },
+    stats: { sent: 890, deliveredRate: '99.8%', clickedRate: '63.5%' },
     data: {
       model: 'gemini-3.8-flash',
       systemPrompt: 'Por favor, redacte una respuesta detallada a este mensaje para el prospecto de A4R México, resolviendo sus dudas y proponiendo una reunión de 10 min.',
@@ -188,20 +331,27 @@ export const A4R_MEXICO_NODES: FlowNode[] = [
   {
     id: 'node-a4r-5',
     type: 'whatsapp_send_message',
-    title: 'WhatsApp Cloud: Enviar Mensaje',
+    title: 'Send Message · WhatsApp Cloud',
     description: 'whatsapp-business-cloud:sendMessage despacha la respuesta al número del contacto (Col D).',
     position: { x: 1150, y: 230 },
+    stats: { sent: 888, deliveredRate: '98.9%', clickedRate: '57.2%' },
     data: {
+      channel: 'whatsapp',
       waRecipientPhone: '{{16.Col D: Teléfono}}',
       waMessageBody: '{{choices[].message.content}}',
+      buttons: [
+        { id: 'btn-a4r-1', label: '📅 Agendar con Broker', type: 'reply' },
+        { id: 'btn-a4r-2', label: '📄 Ver Brochure PDF', type: 'url' },
+      ],
     },
   },
   {
     id: 'node-a4r-6',
     type: 'google_calendar',
-    title: 'Google Calendar: Agendar Cita',
+    title: 'Action · Google Calendar Event',
     description: 'google-calendar:createAnEvent reserva el bloque con el asesor y envía confirmación.',
-    position: { x: 1510, y: 130 },
+    position: { x: 1510, y: 120 },
+    stats: { sent: 508, deliveredRate: '100%', clickedRate: '89.0%' },
     data: {
       calendarId: 'citas@agency4realestate.com',
       slotDuration: 30,
@@ -213,6 +363,7 @@ export const A4R_MEXICO_NODES: FlowNode[] = [
     title: 'Canal 3: Gmail Enviar Correo',
     description: 'google-email:ActionSendEmail envía correo de bienvenida y ficha técnica al Mail (Col E).',
     position: { x: 790, y: 430 },
+    stats: { sent: 890, deliveredRate: '99.1%', clickedRate: '34.8%' },
     data: {
       emailSubject: 'Bienvenido a A4R México - Ficha de Proyectos y Próximos Pasos',
       emailTo: '{{16.Col E: Mail}}',
@@ -225,6 +376,7 @@ export const A4R_MEXICO_NODES: FlowNode[] = [
     title: 'Cierre CRM: Google Sheets (updateRow)',
     description: 'google-sheets:updateRow actualiza la fila a "Contactado & Cita Agendada" en la hoja.',
     position: { x: 1870, y: 230 },
+    stats: { sent: 890, deliveredRate: '100%', clickedRate: '—' },
     data: {
       updateSheetName: 'A4R México',
       updateRowNumber: '{{16.__ROW_NUMBER__}}',
@@ -247,6 +399,14 @@ export const A4R_MEXICO_EDGES: FlowEdge[] = [
 
 export const PRESET_TEMPLATES: FlowTemplate[] = [
   {
+    id: 'manychat-ig-comment-funnel',
+    name: 'Instagram Comment-to-DM + Test A/B (ManyChat Pro)',
+    description: 'Autorespuesta a comentarios en Reels con botones interactivos, etiquetado automático, Randomizer 50/50 y cierre con Gemini IA.',
+    badge: 'ManyChat Star',
+    nodes: MANYCHAT_IG_COMMENT_NODES,
+    edges: MANYCHAT_IG_COMMENT_EDGES,
+  },
+  {
     id: 'a4r-mexico-blueprint',
     name: 'Atención Leads A4R - México (Blueprint Make)',
     description: 'Flujo multicanal completo: Trigger Google Sheets, Router 3 ramas, Synthflow AI, WhatsApp Gemini, Calendar y Sync CRM.',
@@ -257,29 +417,37 @@ export const PRESET_TEMPLATES: FlowTemplate[] = [
   {
     id: 'agency-35day',
     name: '35-Day Journey B2B (Google Cloud + Meta)',
-    description: 'Flujo completo con ventana 24h, Cloud Tasks, router de Cloud SQL y plantillas HSM.',
+    description: 'Flujo completo con Starting Step omnicanal, ventana 24h, Smart Delay, Condition y plantillas HSM.',
+    badge: 'Recomendado',
     nodes: DEFAULT_35DAY_NODES,
     edges: DEFAULT_35DAY_EDGES,
   },
   {
     id: 'dental-clinic',
     name: 'Clínica Médica / Odontología (Valoración)',
-    description: 'Captura de pacientes, resolución de dudas con base de conocimiento y agendamiento.',
+    description: 'Captura de pacientes por WhatsApp e Instagram, resolución de dudas y agendamiento en Google Calendar.',
     nodes: [
       {
         id: 'node-d1',
         type: 'trigger_whatsapp',
-        title: 'Trigger: WhatsApp Paciente Nuevo',
-        description: 'Paciente pregunta por precios o promociones de ortodoncia.',
+        title: 'Starting Step: Paciente Nuevo',
+        description: 'Paciente escribe por WhatsApp o responde historia en Instagram sobre ortodoncia.',
         position: { x: 50, y: 150 },
-        data: {},
+        stats: { sent: 640, deliveredRate: '99.5%', clickedRate: '71.0%' },
+        data: {
+          triggers: [
+            { id: 'dt1', channel: 'whatsapp', type: 'keyword', label: 'WhatsApp Keyword "VALORACION" o "PRECIO"' },
+            { id: 'dt2', channel: 'instagram', type: 'ig_comment', label: 'Comentario en Reel Dental ("SONRISA")' },
+          ],
+        },
       },
       {
         id: 'node-d2',
         type: 'gemini_agent',
-        title: 'Gemini Asistente Dental',
-        description: 'Empatía médica, ofrece valoración gratuita y llama a check_calendar_availability.',
-        position: { x: 380, y: 150 },
+        title: 'AI Step: Gemini Asistente Dental',
+        description: 'Empatía médica, ofrece valoración gratuita y ejecuta check_calendar_availability.',
+        position: { x: 390, y: 150 },
+        stats: { sent: 636, deliveredRate: '99.1%', clickedRate: '64.2%' },
         data: {
           model: 'gemini-3.8-flash',
           tools: ['check_calendar_availability', 'book_appointment'],
@@ -289,9 +457,10 @@ export const PRESET_TEMPLATES: FlowTemplate[] = [
       {
         id: 'node-d3',
         type: 'google_calendar',
-        title: 'Google Calendar: Agendar Valoración',
+        title: 'Action: Google Calendar Valoración',
         description: 'Bloquea cita de 30 min y genera confirmación inmediata.',
         position: { x: 740, y: 150 },
+        stats: { sent: 408, deliveredRate: '100%', clickedRate: '95.0%' },
         data: {
           slotDuration: 30,
         },
@@ -299,9 +468,10 @@ export const PRESET_TEMPLATES: FlowTemplate[] = [
       {
         id: 'node-d4',
         type: 'cloud_tasks_wait',
-        title: 'Cloud Tasks: Recordatorio 24h Antes',
+        title: 'Smart Delay: 24h Antes',
         description: 'Programa envío de recordatorio automático un día antes de la cita.',
         position: { x: 1080, y: 150 },
+        stats: { sent: 408, deliveredRate: '100%', clickedRate: '—' },
         data: {
           delayValue: 24,
           delayUnit: 'hours',
@@ -310,12 +480,17 @@ export const PRESET_TEMPLATES: FlowTemplate[] = [
       {
         id: 'node-d5',
         type: 'meta_template_hsm',
-        title: 'Meta Template: Confirmación de Asistencia',
-        description: 'Mensaje con botones "Confirmar" o "Reprogramar".',
+        title: 'WhatsApp HSM: Confirmar Asistencia',
+        description: 'Mensaje oficial con botones "Confirmar" o "Reprogramar".',
         position: { x: 1420, y: 150 },
+        stats: { sent: 408, deliveredRate: '98.8%', clickedRate: '88.2%' },
         data: {
-          templateName: 'appointment_confirmation_reminder',
+          templateName: 'recordatorio_cita_dental',
           templateBody: 'Hola {{1}}, te recordamos tu cita de valoración mañana a las {{2}}. ¿Confirmas tu asistencia?',
+          buttons: [
+            { id: 'db1', label: '✅ Confirmar Asistencia', type: 'reply' },
+            { id: 'db2', label: '🔄 Cambiar Horario', type: 'reply' },
+          ],
         },
       },
     ],
@@ -324,58 +499,6 @@ export const PRESET_TEMPLATES: FlowTemplate[] = [
       { id: 'edge-d2-d3', source: 'node-d2', target: 'node-d3', sourceHandle: 'out' },
       { id: 'edge-d3-d4', source: 'node-d3', target: 'node-d4', sourceHandle: 'out' },
       { id: 'edge-d4-d5', source: 'node-d4', target: 'node-d5', sourceHandle: 'out' },
-    ],
-  },
-  {
-    id: 'real-estate-vip',
-    name: 'Inmobiliaria: Visitas Guiadas a Propiedades',
-    description: 'Perfilado de presupuesto de compra y reserva de tour virtual o presencial.',
-    nodes: [
-      {
-        id: 'node-r1',
-        type: 'trigger_whatsapp',
-        title: 'Trigger: Anuncio de Preventa',
-        description: 'Interesado en departamentos de 2 y 3 recámaras.',
-        position: { x: 50, y: 150 },
-        data: {},
-      },
-      {
-        id: 'node-r2',
-        type: 'gemini_agent',
-        title: 'Gemini Broker Inmobiliario',
-        description: 'Envía ficha técnica, valida presupuesto y propone agendar recorrido.',
-        position: { x: 380, y: 150 },
-        data: {
-          model: 'gemini-3.8-flash',
-          tools: ['check_calendar_availability', 'book_appointment'],
-          isWithin24h: true,
-        },
-      },
-      {
-        id: 'node-r3',
-        type: 'google_calendar',
-        title: 'Google Calendar: Agendar Visita',
-        description: 'Asigna al broker disponible y envía mapa de ubicación por WhatsApp.',
-        position: { x: 740, y: 150 },
-        data: {
-          slotDuration: 45,
-        },
-      },
-      {
-        id: 'node-r4',
-        type: 'cloud_sql_crm',
-        title: 'Cloud SQL: Lead Calificado Preventa',
-        description: 'Guarda requerimiento del comprador y rango de inversión.',
-        position: { x: 1080, y: 150 },
-        data: {
-          crmStage: 'Visita Programada',
-        },
-      },
-    ],
-    edges: [
-      { id: 'edge-r1-r2', source: 'node-r1', target: 'node-r2', sourceHandle: 'out' },
-      { id: 'edge-r2-r3', source: 'node-r2', target: 'node-r3', sourceHandle: 'out' },
-      { id: 'edge-r3-r4', source: 'node-r3', target: 'node-r4', sourceHandle: 'out' },
     ],
   },
 ];

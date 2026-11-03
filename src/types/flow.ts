@@ -11,7 +11,26 @@ export type NodeType =
   | 'google_calendar'
   | 'cloud_sql_crm'
   | 'google_sheets_update'
-  | 'workspace_email';
+  | 'workspace_email'
+  | 'manychat_action'
+  | 'randomizer';
+
+export type ChannelType = 'whatsapp' | 'instagram' | 'messenger';
+
+export interface MessageButton {
+  id: string;
+  label: string;
+  type: 'reply' | 'url' | 'flow' | 'call';
+  value?: string;
+}
+
+export interface StartingTriggerItem {
+  id: string;
+  channel: ChannelType | 'sheets';
+  type: 'keyword' | 'ig_comment' | 'ref_url' | 'ad_click' | 'qr_code' | 'sheets_row';
+  label: string;
+  keywords?: string[];
+}
 
 export interface FlowNode {
   id: string;
@@ -19,7 +38,29 @@ export interface FlowNode {
   title: string;
   description: string;
   position: { x: number; y: number };
+  stats?: {
+    sent?: number;
+    deliveredRate?: string;
+    clickedRate?: string;
+  };
   data: {
+    // ManyChat Starting Step triggers
+    triggers?: StartingTriggerItem[];
+    // ManyChat Send Message buttons & media
+    channel?: ChannelType;
+    buttons?: MessageButton[];
+    quickReplies?: string[];
+    typingDelaySec?: number;
+    mediaType?: 'none' | 'image' | 'audio' | 'video' | 'file';
+    mediaUrl?: string;
+    // ManyChat Action block
+    actionType?: 'add_tag' | 'remove_tag' | 'set_custom_field' | 'notify_admin' | 'assign_agent';
+    tagName?: string;
+    customFieldKey?: string;
+    customFieldValue?: string;
+    // ManyChat Randomizer (A/B Split)
+    randomizerRatioA?: number;
+    randomizerRatioB?: number;
     // Google Sheets Watch Rows Trigger config (A4R México Blueprint)
     spreadsheetId?: string;
     sheetName?: string;
@@ -59,12 +100,14 @@ export interface FlowNode {
     model?: string;
     tools?: string[];
     isWithin24h?: boolean;
+    aiGoal?: string;
     // Delay config
     delayValue?: number;
-    delayUnit?: 'hours' | 'days';
+    delayUnit?: 'hours' | 'days' | 'minutes';
     cloudTasksQueue?: string;
     // Router condition config
-    conditionType?: 'appointment_booked' | 'lead_qualified' | 'time_selected';
+    conditionType?: 'appointment_booked' | 'lead_qualified' | 'time_selected' | 'has_tag' | 'custom_field_equals' | 'within_24h_window';
+    conditionValue?: string;
     // Meta template config
     templateName?: string;
     templateLanguage?: string;
@@ -86,7 +129,7 @@ export interface FlowEdge {
   id: string;
   source: string;
   target: string;
-  sourceHandle?: string; // e.g. 'out', 'yes', 'no', 'route-call', 'route-wa', 'route-email'
+  sourceHandle?: string; // e.g. 'out', 'yes', 'no', 'route-call', 'route-wa', 'route-email', 'route-a', 'route-b'
   label?: string;
 }
 
@@ -106,27 +149,96 @@ export interface Appointment {
 export interface Lead {
   id: string;
   tenantId: string;
-  fullName: string;
+  fullName?: string;
+  name?: string;
   phone: string;
   email?: string;
-  lastCustomerMessageAt: string;
-  crmStage: string;
-  hasAppointment: boolean;
+  lastCustomerMessageAt?: string;
+  lastInteraction?: string;
+  crmStage?: string;
+  stage?: string;
+  hasAppointment?: boolean;
+  within24hWindow?: boolean;
   appointmentId?: string;
+  appointmentDate?: string;
+  // ManyChat Audience / Contact extended properties
+  channel?: ChannelType;
+  avatarColor?: string;
+  instagramHandle?: string;
+  tags?: string[];
+  customFields?: Record<string, string | number>;
+  subscribedAt?: string;
+  optInStatus?: 'subscribed' | 'unsubscribed';
+  botPaused?: boolean;
+  assignedAgent?: string;
 }
 
 export interface ChatMessage {
   id: string;
-  role: 'user' | 'assistant' | 'system';
+  role: 'user' | 'assistant' | 'system' | 'note';
   content: string;
   timestamp: string;
+  senderName?: string;
   isTemplate?: boolean;
   templatePayload?: any;
+  buttons?: string[];
   toolCall?: {
     name: string;
     args: any;
     result?: any;
   };
+}
+
+export interface GrowthTool {
+  id: string;
+  tenantId?: string;
+  name: string;
+  type:
+    | 'ig_comment_to_dm'
+    | 'ig_story_reply'
+    | 'fb_comment_to_messenger'
+    | 'whatsapp_ref_url'
+    | 'keyword_rule'
+    | 'ig_comment'
+    | 'fb_comment'
+    | 'keyword'
+    | 'wa_link'
+    | 'qr_code'
+    | 'web_widget';
+  channel: ChannelType;
+  status: 'active' | 'draft';
+  keywords: string[];
+  triggerKeywords?: string[];
+  postTitle?: string;
+  autoPublicReply?: string;
+  publicReplyText?: string;
+  autoDmMessage: string;
+  autoDmText?: string;
+  autoAddTag?: string;
+  linkedFlowName?: string;
+  impressions: number;
+  optIns: number;
+  conversionRate: string;
+  createdAt?: string;
+}
+
+export interface BroadcastCampaign {
+  id: string;
+  tenantId?: string;
+  name: string;
+  channel: ChannelType;
+  status: 'sent' | 'scheduled' | 'draft';
+  targetTags: string[];
+  messagePreview: string;
+  messageText?: string;
+  templateName?: string;
+  buttons?: string[];
+  audienceCount?: number;
+  sentCount: number;
+  deliveredRate: string;
+  readRate: string;
+  clickRate: string;
+  scheduledAt: string;
 }
 
 export interface FaqItem {
