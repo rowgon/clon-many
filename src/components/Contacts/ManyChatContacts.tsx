@@ -25,6 +25,7 @@ import {
   Appointment,
   OriginSourceType,
   CommercialFunnelStage,
+  CrmDestinationMode,
 } from '../../types/flow';
 import { AppointmentsDashboard } from '../CRM/AppointmentsDashboard';
 
@@ -32,6 +33,7 @@ interface ManyChatContactsProps {
   activeTenantId: string;
   tenants: TenantInfo[];
   onSelectTenant: (id: string) => void;
+  onUpdateTenant?: (updates: Partial<TenantInfo>) => void;
   appointments: Appointment[];
   onAddAppointment: (apt: Partial<Appointment>) => void;
   onCancelAppointment: (id: string) => void;
@@ -224,11 +226,14 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
   activeTenantId,
   tenants,
   onSelectTenant,
+  onUpdateTenant,
   appointments,
   onAddAppointment,
   onCancelAppointment,
   onOpenChatWithLead,
 }) => {
+  const currentTenant =
+    tenants.find((t) => t.id === activeTenantId) || tenants[0];
   const [subView, setSubView] = useState<'audience' | 'appointments'>('audience');
   const [leads, setLeads] = useState<Lead[]>(INITIAL_ENRICHED_LEADS);
   const [searchQuery, setSearchQuery] = useState('');
@@ -449,18 +454,29 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
     });
   };
 
-  // CRM Outbound Webhook State (what this app sends to the client's CRM)
-  const [crmWebhookUrl, setCrmWebhookUrl] = useState(
-    'https://api.agency4realestate.com/v1/crm/webhook-events'
-  );
+  // CRM Outbound Webhook State (what this app sends to the client's CRM or our A4R CRM)
+  const activeCrmMode: CrmDestinationMode =
+    currentTenant?.crmDestinationMode || 'our_crm';
+  const ourCrmEndpoint =
+    currentTenant?.ourCrmWebhookUrl ||
+    `https://crm.agency4realestate.com/api/v1/tenants/${activeTenantId}/events`;
+  const clientCrmEndpoint =
+    currentTenant?.clientCrmWebhookUrl ||
+    `https://hooks.cliente-crm.com/v1/${activeTenantId}/events`;
   const [crmDispatchStatus, setCrmDispatchStatus] = useState<string | null>(null);
   const [lossReason, setLossReason] = useState<string>('Ninguno (Activo)');
 
   const handleDispatchToCrm = (lead: Lead, eventType = 'LEAD_STAGE_UPDATED') => {
+    const targetLabel =
+      activeCrmMode === 'our_crm'
+        ? 'CRM de Nosotros (A4R Central)'
+        : activeCrmMode === 'client_crm'
+        ? `Su CRM (${currentTenant?.clientCrmPlatform || 'Propio'})`
+        : `Ambos CRMs (Su CRM + Nuestro CRM A4R)`;
     setCrmDispatchStatus(
-      `✓ Enviado al CRM (${eventType}) · ${lead.name || lead.fullName} [${
-        lead.commercialStage || 'Cita'
-      }] · HTTP 200 OK`
+      `✓ Enviado a ${targetLabel} (${eventType}) · ${
+        lead.name || lead.fullName
+      } [${lead.commercialStage || 'Cita'}] · HTTP 200 OK`
     );
     setTimeout(() => setCrmDispatchStatus(null), 4000);
   };
@@ -554,10 +570,12 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
           </div>
           <div>
             <h1 className="text-base font-extrabold text-white tracking-tight">
-              Monitor de Eventos Enviados a tu CRM (A4R / Orbit Webhook)
+              Monitor de Eventos Enviados al CRM · {currentTenant?.name}
             </h1>
             <p className="text-xs text-[#B8CDDE]">
-              Esta app envía en tiempo real al CRM qué está pasando con cada comprador: su canal de origen (6 canales), intentos del flujo de 35 días, citas y motivo de baja.
+              Todo lo que {currentTenant?.name} cree o reciba en sus 6 canales se envía en tiempo real{' '}
+              <strong className="text-white">a su propio CRM</strong> o{' '}
+              <strong className="text-[#FCDD27]">al CRM de nosotros (A4R)</strong>.
             </p>
           </div>
         </div>
@@ -615,30 +633,85 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
         <div className="flex-1 flex overflow-hidden relative">
           {/* Main Audience & CRM Event Table Area */}
           <div className="flex-1 flex flex-col overflow-y-auto p-6 space-y-5">
-            {/* Webhook Destination Configuration Banner */}
-            <div className="p-4 rounded-2xl bg-[#303133] border border-[#FCDD27]/40 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-lg">
-              <div className="space-y-1 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-[#FCDD27] text-[#202123] text-[10px] font-extrabold uppercase">
-                    Conexión Saliente al CRM
-                  </span>
-                  <span className="text-xs font-bold text-white">
-                    ¿Adónde envía esta app los cambios de estatus y resúmenes de IA?
-                  </span>
+            {/* Webhook Destination Configuration Banner (Su CRM vs Nuestro CRM A4R) */}
+            <div className="p-4 rounded-2xl bg-[#303133] border border-[#FCDD27]/40 space-y-3 shadow-lg">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[#FCDD27] text-[#202123] text-[10px] font-extrabold uppercase">
+                      Destino CRM de {currentTenant?.name}
+                    </span>
+                    <span className="text-xs font-bold text-white">
+                      Elige si lo que este cliente cree aquí se envía a su CRM o al CRM de nosotros:
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={crmWebhookUrl}
-                    onChange={(e) => setCrmWebhookUrl(e.target.value)}
-                    aria-label="URL del Webhook del CRM del cliente"
-                    className="flex-1 max-w-xl px-3 py-1.5 rounded-lg bg-[#202123] border border-[#DEDEDE]/20 text-xs font-mono text-[#FCDD27] focus:outline-none focus:border-[#FCDD27]"
-                  />
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Conectado (200 OK)
-                  </span>
+
+                {/* 3-Way Quick Switcher */}
+                <div className="inline-flex p-1 rounded-xl bg-[#202123] border border-[#DEDEDE]/20 gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateTenant &&
+                      onUpdateTenant({ crmDestinationMode: 'our_crm' })
+                    }
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                      activeCrmMode === 'our_crm'
+                        ? 'bg-[#FCDD27] text-[#202123]'
+                        : 'text-[#B8CDDE] hover:text-white'
+                    }`}
+                  >
+                    1. Nuestro CRM (A4R)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateTenant &&
+                      onUpdateTenant({ crmDestinationMode: 'client_crm' })
+                    }
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                      activeCrmMode === 'client_crm'
+                        ? 'bg-[#FCDD27] text-[#202123]'
+                        : 'text-[#B8CDDE] hover:text-white'
+                    }`}
+                  >
+                    2. Su CRM ({currentTenant?.clientCrmPlatform || 'Propio'})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateTenant &&
+                      onUpdateTenant({ crmDestinationMode: 'both_crms' })
+                    }
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                      activeCrmMode === 'both_crms'
+                        ? 'bg-[#FCDD27] text-[#202123]'
+                        : 'text-[#B8CDDE] hover:text-white'
+                    }`}
+                  >
+                    3. Ambos CRMs (Dual)
+                  </button>
                 </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-[#DEDEDE]/15 text-xs">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                  {(activeCrmMode === 'our_crm' || activeCrmMode === 'both_crms') && (
+                    <span className="px-2.5 py-1 rounded-lg bg-[#202123] border border-[#FCDD27]/40 text-[#FCDD27]">
+                      🏢 Nuestro CRM A4R: {ourCrmEndpoint}
+                    </span>
+                  )}
+                  {(activeCrmMode === 'client_crm' || activeCrmMode === 'both_crms') && (
+                    <span className="px-2.5 py-1 rounded-lg bg-[#202123] border border-[#B8CDDE]/40 text-white">
+                      🔗 Su CRM ({currentTenant?.clientCrmPlatform || 'HubSpot'}): {clientCrmEndpoint}
+                    </span>
+                  )}
+                </div>
+
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Sincronización Activa (200 OK)
+                </span>
               </div>
 
               {crmDispatchStatus && (

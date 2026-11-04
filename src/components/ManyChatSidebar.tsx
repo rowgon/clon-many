@@ -18,10 +18,19 @@ import {
   FileCode2,
   Share2,
   Plus,
-  X
+  X,
+  Lock,
+  Database,
+  LogOut,
+  KeyRound,
 } from 'lucide-react';
 
-import { TenantInfo } from '../types/flow';
+import {
+  TenantInfo,
+  CrmDestinationMode,
+  ClientCrmPlatform,
+} from '../types/flow';
+import { AuthSession } from './Auth/ClientAuthPortal';
 
 export type ManyChatTab =
   | 'home'
@@ -53,7 +62,16 @@ interface ManyChatSidebarProps {
     industry: string;
     currency: string;
     servicesPricing: string;
+    loginEmail?: string;
+    loginPassword?: string;
+    contactPerson?: string;
+    crmDestinationMode?: CrmDestinationMode;
+    clientCrmPlatform?: ClientCrmPlatform;
+    clientCrmWebhookUrl?: string;
+    clientCrmApiKey?: string;
   }) => void;
+  currentSession?: AuthSession;
+  onOpenAuthPortal?: () => void;
   onExportClick: () => void;
   onQuickStartClick: () => void;
   unreadLiveChatCount?: number;
@@ -69,6 +87,8 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
   activeTenantId,
   setActiveTenantId,
   onAddTenant,
+  currentSession,
+  onOpenAuthPortal,
   onExportClick,
   onQuickStartClick,
   unreadLiveChatCount = 3,
@@ -81,21 +101,49 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
   const [clientPricing, setClientPricing] = useState(
     'Preventas y propiedades desde $2,500,000 MXN. Citas en desarrollo de lunes a sábado.'
   );
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientPassword, setClientPassword] = useState('Cliente-2026!');
+  const [crmMode, setCrmMode] = useState<CrmDestinationMode>('our_crm');
+  const [crmPlatform, setCrmPlatform] = useState<ClientCrmPlatform>('HubSpot');
+  const [crmWebhookUrl, setCrmWebhookUrl] = useState('');
 
   const activeTenant = tenants.find((t) => t.id === activeTenantId) || tenants[0];
+  const isClientSession = currentSession?.role === 'client';
+
+  const crmModeLabel =
+    activeTenant?.crmDestinationMode === 'client_crm'
+      ? `Su CRM (${activeTenant.clientCrmPlatform || 'Propio'})`
+      : activeTenant?.crmDestinationMode === 'both_crms'
+      ? `Dual: Su CRM + Nuestro CRM`
+      : 'CRM de Nosotros (A4R)';
 
   const handleCreateClient = (e: React.FormEvent) => {
     e.preventDefault();
     if (!clientName.trim()) return;
+    const slug = clientName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '')
+      .slice(0, 18);
     if (onAddTenant) {
       onAddTenant({
         name: clientName.trim(),
         industry: clientIndustry.trim() || 'Inmobiliaria / Comercial',
         currency: clientCurrency,
         servicesPricing: clientPricing.trim(),
+        loginEmail: clientEmail.trim() || `admin@${slug || 'cliente'}.com`,
+        loginPassword: clientPassword.trim() || 'A4R-2026!',
+        contactPerson: clientName.trim(),
+        crmDestinationMode: crmMode,
+        clientCrmPlatform: crmPlatform,
+        clientCrmWebhookUrl:
+          crmWebhookUrl.trim() ||
+          `https://hooks.cliente-crm.com/v1/${slug || 'cliente'}/events`,
+        clientCrmApiKey: `sk_client_${slug || 'live'}_901`,
       });
     }
     setClientName('');
+    setClientEmail('');
+    setCrmWebhookUrl('');
     setIsNewClientModalOpen(false);
   };
 
@@ -124,7 +172,7 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
     {
       id: 'contacts',
       label: 'Eventos al CRM',
-      sublabel: 'Webhook saliente en vivo',
+      sublabel: 'Su CRM o el de Nosotros',
       icon: Users,
       badge: 'SYNC',
       badgeColor: 'bg-[#B8CDDE]/20 text-[#ECFBFE] border-[#B8CDDE]/40',
@@ -152,7 +200,7 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
     {
       id: 'settings',
       label: 'Configurar Cliente',
-      sublabel: 'Canales, Calendar, Ads e IA',
+      sublabel: 'Canales, CRM, Ads e IA',
       icon: Settings,
     },
   ];
@@ -163,7 +211,7 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
     icon: React.FC<{ className?: string }>;
   }[] = [
     { id: 'channels', label: '1. Conectar Canales y Ads', icon: Share2 },
-    { id: 'integrations', label: '2. Calendar & Webhook CRM', icon: Sparkles },
+    { id: 'integrations', label: '2. Conectar su CRM o el Nuestro', icon: Sparkles },
     { id: 'training', label: '3. Entrenar IA del Cliente', icon: Bot },
     { id: 'hsm', label: '4. Plantillas WhatsApp (24h)', icon: FileCode2 },
   ];
@@ -172,11 +220,11 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
     <>
       <aside
         className={`${
-          collapsed ? 'w-[72px]' : 'w-[264px]'
+          collapsed ? 'w-[72px]' : 'w-[272px]'
         } shrink-0 bg-[#202123] border-r border-[#45474A] flex flex-col justify-between transition-all duration-200 select-none z-40`}
       >
-        {/* Top Section: Brand + Multi-Client Switcher */}
-        <div className="p-3 space-y-3 overflow-y-auto">
+        {/* Top Section: Brand + Client Session + Multi-Client Switcher */}
+        <div className="p-3 space-y-2.5 overflow-y-auto">
           {/* Brand Header */}
           <div className="flex items-center justify-between px-1.5 pt-1">
             <div className="flex items-center gap-2.5 overflow-hidden">
@@ -191,7 +239,7 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
                     </span>
                   </div>
                   <p className="text-[10px] text-[#FCDD27] font-semibold truncate mt-0.5">
-                    Plataforma Multi-Cliente · IA
+                    Portal Multi-Cliente · IA & CRM
                   </p>
                 </div>
               )}
@@ -210,55 +258,111 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
             </button>
           </div>
 
-          {/* Multi-Client / Account Switcher */}
+          {/* Client / Admin Login Session Box */}
           {!collapsed ? (
             <div className="p-2.5 rounded-xl bg-[#303133] border border-[#45474A] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8CDDE] flex items-center gap-1">
-                  <Building2 className="w-3 h-3 text-[#FCDD27]" />
-                  Cliente ({tenants.length} cuentas)
-                </span>
-                <button
-                  onClick={() => setIsNewClientModalOpen(true)}
-                  className="inline-flex items-center gap-1 text-[10px] font-black text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] px-2 py-0.5 rounded transition-colors cursor-pointer"
-                  title="Agregar un nuevo cliente a la plataforma"
-                >
-                  <Plus className="w-2.5 h-2.5" />
-                  Nuevo Cliente
-                </button>
+              {/* Session Role & Login Switcher */}
+              <div className="flex items-center justify-between gap-1 pb-2 border-b border-[#45474A]">
+                <div className="min-w-0">
+                  <div className="text-[9px] font-black uppercase tracking-wider text-[#FCDD27] flex items-center gap-1">
+                    <KeyRound className="w-3 h-3" />
+                    {isClientSession ? 'Sesión Cliente (Aislada)' : 'Modo Super Admin A4R'}
+                  </div>
+                  <div className="text-[11px] font-mono text-white truncate">
+                    {currentSession?.email || activeTenant?.loginEmail || 'admin@agency4realestate.com'}
+                  </div>
+                </div>
+                {onOpenAuthPortal && (
+                  <button
+                    onClick={onOpenAuthPortal}
+                    className="px-2 py-1 rounded-lg bg-[#202123] hover:bg-[#FCDD27] text-[#FCDD27] hover:text-[#202123] border border-[#FCDD27]/40 text-[10px] font-black transition-colors shrink-0 cursor-pointer flex items-center gap-1"
+                    title="Iniciar sesión con otro usuario/contraseña de cliente"
+                  >
+                    <LogOut className="w-2.5 h-2.5" />
+                    Acceso
+                  </button>
+                )}
               </div>
-              <select
-                value={activeTenantId}
-                onChange={(e) => setActiveTenantId(e.target.value)}
-                aria-label="Cambiar Cliente"
-                className="w-full bg-[#202123] border border-[#45474A] hover:border-[#FCDD27] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-[#FCDD27] cursor-pointer"
-              >
-                {tenants.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-[#202123] text-white">
-                    {t.name}
-                  </option>
-                ))}
-              </select>
 
-              {/* Active Client Industry & Status */}
-              <div className="flex items-center justify-between pt-0.5 text-[10px] text-[#B8CDDE]">
-                <span className="font-semibold truncate max-w-[140px]">
-                  {activeTenant?.industry || 'Inmobiliaria'}
+              {/* Client Selector (Locked if logged in as a single Client, unlocked for Super Admin) */}
+              {isClientSession ? (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold text-[#B8CDDE] flex items-center justify-between">
+                    <span>Mi Cuenta Activa:</span>
+                    <span className="text-emerald-300 font-black">✓ Autenticado</span>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#202123] border border-[#FCDD27]/40 text-xs font-black text-white truncate">
+                    {activeTenant?.name}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8CDDE] flex items-center gap-1">
+                      <Building2 className="w-3 h-3 text-[#FCDD27]" />
+                      Cliente ({tenants.length} cuentas)
+                    </span>
+                    <button
+                      onClick={() => setIsNewClientModalOpen(true)}
+                      className="inline-flex items-center gap-1 text-[10px] font-black text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] px-2 py-0.5 rounded transition-colors cursor-pointer"
+                      title="Crear nuevo cliente con su usuario, contraseña y CRM"
+                    >
+                      <Plus className="w-2.5 h-2.5" />
+                      Nuevo Cliente
+                    </button>
+                  </div>
+                  <select
+                    value={activeTenantId}
+                    onChange={(e) => setActiveTenantId(e.target.value)}
+                    aria-label="Cambiar Cliente"
+                    className="w-full bg-[#202123] border border-[#45474A] hover:border-[#FCDD27] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-[#FCDD27] cursor-pointer"
+                  >
+                    {tenants.map((t) => (
+                      <option key={t.id} value={t.id} className="bg-[#202123] text-white">
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+
+              {/* Active Client CRM Destination Status Badge */}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSettingsSubTab('integrations');
+                  setActiveTab('settings');
+                }}
+                className="w-full px-2 py-1.5 rounded-lg bg-[#202123] hover:border-[#FCDD27] border border-[#45474A] flex items-center justify-between text-[10px] transition-colors cursor-pointer"
+                title="Haz clic para cambiar si este cliente envía eventos a su propio CRM o al CRM de nosotros (A4R)"
+              >
+                <span className="text-[#B8CDDE] flex items-center gap-1 truncate">
+                  <Database className="w-3 h-3 text-[#FCDD27] shrink-0" />
+                  <strong className="text-white truncate">{crmModeLabel}</strong>
                 </span>
-                <span className="text-[#FCDD27] font-bold flex items-center gap-1 shrink-0">
-                  <CheckCircle2 className="w-3 h-3" /> 6 Canales
-                </span>
-              </div>
+                <span className="text-[#FCDD27] font-black shrink-0 ml-1">Cambiar</span>
+              </button>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-1.5 py-1">
-              <button
-                onClick={() => setIsNewClientModalOpen(true)}
-                className="w-8 h-8 rounded-lg bg-[#303133] hover:bg-[#FCDD27] text-[#FCDD27] hover:text-[#202123] flex items-center justify-center transition-colors"
-                title="Agregar Nuevo Cliente"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
+              {onOpenAuthPortal && (
+                <button
+                  onClick={onOpenAuthPortal}
+                  className="w-8 h-8 rounded-lg bg-[#303133] hover:bg-[#FCDD27] text-[#FCDD27] hover:text-[#202123] flex items-center justify-center transition-colors cursor-pointer"
+                  title="Portal de Acceso de Clientes (Usuario / Contraseña)"
+                >
+                  <Lock className="w-4 h-4" />
+                </button>
+              )}
+              {!isClientSession && (
+                <button
+                  onClick={() => setIsNewClientModalOpen(true)}
+                  className="w-8 h-8 rounded-lg bg-[#303133] hover:bg-[#FCDD27] text-[#FCDD27] hover:text-[#202123] flex items-center justify-center transition-colors cursor-pointer"
+                  title="Agregar Nuevo Cliente"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              )}
             </div>
           )}
 
@@ -388,10 +492,10 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
         </div>
       </aside>
 
-      {/* Modal para Agregar Nuevo Cliente (Multi-Tenant) */}
+      {/* Modal para Agregar Nuevo Cliente con Usuario, Contraseña y Destino CRM */}
       {isNewClientModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#202123] border border-[#45474A] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl text-white">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#202123] border border-[#45474A] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl text-white my-6">
             <div className="bg-[#18191B] px-6 py-4 border-b border-[#45474A] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-[#FCDD27] text-[#202123] flex items-center justify-center font-black">
@@ -399,25 +503,25 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-white uppercase tracking-wide">
-                    Alta de Nuevo Cliente
+                    Alta de Nuevo Cliente + Credenciales y CRM
                   </h3>
                   <p className="text-[11px] text-[#B8CDDE]">
-                    Crea un espacio aislado con sus propios canales, flujo y CRM
+                    El cliente podrá ingresar con su usuario/contraseña y conectarse a su CRM o al nuestro
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsNewClientModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-[#B8CDDE] hover:text-white p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateClient} className="p-6 space-y-4">
+            <form onSubmit={handleCreateClient} className="p-6 space-y-3.5 text-xs">
               <div>
-                <label className="block text-xs font-bold text-slate-200 mb-1">
-                  Nombre de la Empresa / Desarrollo / Cliente
+                <label className="block text-xs font-bold text-[#F0F0F0] mb-1">
+                  Nombre de la Empresa / Desarrollo / Cliente *
                 </label>
                 <input
                   type="text"
@@ -431,7 +535,116 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#F0F0F0] mb-1">
+                    Usuario (Email del Cliente) *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="cliente@inmobiliaria.com"
+                    value={clientEmail}
+                    onChange={(e) => setClientEmail(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white focus:outline-none focus:border-[#FCDD27]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#F0F0F0] mb-1">
+                    Contraseña de Acceso *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={clientPassword}
+                    onChange={(e) => setClientPassword(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white font-mono focus:outline-none focus:border-[#FCDD27]"
+                  />
+                </div>
+              </div>
+
+              {/* Selector de Destino CRM */}
+              <div className="p-3 rounded-xl bg-[#303133] border border-[#FCDD27]/40 space-y-2.5">
+                <label className="block text-xs font-black text-[#FCDD27]">
+                  ¿A dónde se conectará todo lo que este cliente cree en su cuenta?
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCrmMode('our_crm')}
+                    className={`p-2 rounded-lg border text-left cursor-pointer ${
+                      crmMode === 'our_crm'
+                        ? 'bg-[#FCDD27]/15 border-[#FCDD27] text-white font-bold'
+                        : 'bg-[#202123] border-[#45474A] text-[#B8CDDE]'
+                    }`}
+                  >
+                    <div className="text-[11px] font-black text-[#FCDD27]">1. Nuestro CRM (A4R)</div>
+                    <div className="text-[9px] text-[#B8CDDE] mt-0.5">Cae en el CRM de nosotros</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCrmMode('client_crm')}
+                    className={`p-2 rounded-lg border text-left cursor-pointer ${
+                      crmMode === 'client_crm'
+                        ? 'bg-[#FCDD27]/15 border-[#FCDD27] text-white font-bold'
+                        : 'bg-[#202123] border-[#45474A] text-[#B8CDDE]'
+                    }`}
+                  >
+                    <div className="text-[11px] font-black text-white">2. CRM del Cliente</div>
+                    <div className="text-[9px] text-[#B8CDDE] mt-0.5">HubSpot, Tokko, GHL, etc.</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCrmMode('both_crms')}
+                    className={`p-2 rounded-lg border text-left cursor-pointer ${
+                      crmMode === 'both_crms'
+                        ? 'bg-[#FCDD27]/15 border-[#FCDD27] text-white font-bold'
+                        : 'bg-[#202123] border-[#45474A] text-[#B8CDDE]'
+                    }`}
+                  >
+                    <div className="text-[11px] font-black text-emerald-300">3. Ambos CRMs</div>
+                    <div className="text-[9px] text-[#B8CDDE] mt-0.5">Su CRM + Nuestro CRM</div>
+                  </button>
+                </div>
+
+                {(crmMode === 'client_crm' || crmMode === 'both_crms') && (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                      <label className="block text-[10px] font-bold text-[#B8CDDE] mb-1">
+                        Su Plataforma CRM
+                      </label>
+                      <select
+                        value={crmPlatform}
+                        onChange={(e) => setCrmPlatform(e.target.value as ClientCrmPlatform)}
+                        className="w-full px-2 py-1.5 rounded-lg bg-[#202123] border border-[#45474A] text-white text-xs"
+                      >
+                        <option value="HubSpot">HubSpot CRM</option>
+                        <option value="GoHighLevel">GoHighLevel (GHL)</option>
+                        <option value="Tokko Broker">Tokko Broker</option>
+                        <option value="EasyBroker">EasyBroker</option>
+                        <option value="Pipedrive">Pipedrive</option>
+                        <option value="Zoho CRM">Zoho CRM</option>
+                        <option value="Salesforce">Salesforce</option>
+                        <option value="Webhook Propio">Webhook Propio</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-[#B8CDDE] mb-1">
+                        URL Webhook del CRM del Cliente
+                      </label>
+                      <input
+                        type="url"
+                        placeholder="https://api.su-crm.com/webhook"
+                        value={crmWebhookUrl}
+                        onChange={(e) => setCrmWebhookUrl(e.target.value)}
+                        className="w-full px-2 py-1.5 rounded-lg bg-[#202123] border border-[#45474A] text-white text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#F0F0F0] mb-1">
                     Giro / Industria
                   </label>
                   <input
@@ -442,7 +655,7 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#F0F0F0] mb-1">
                     Moneda
                   </label>
                   <select
@@ -459,11 +672,11 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-200 mb-1">
+                <label className="block text-xs font-bold text-[#F0F0F0] mb-1">
                   Oferta Comercial / Precios Base (Para el Agente IA)
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={clientPricing}
                   onChange={(e) => setClientPricing(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white focus:outline-none focus:border-[#FCDD27]"
@@ -474,15 +687,15 @@ export const ManyChatSidebar: React.FC<ManyChatSidebarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsNewClientModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-[#303133]"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-[#B8CDDE] hover:bg-[#303133] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black shadow-md"
+                  className="px-5 py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black shadow-md cursor-pointer"
                 >
-                  Crear Cliente y Activar Flujo
+                  Crear Cliente y Conectar CRM
                 </button>
               </div>
             </form>

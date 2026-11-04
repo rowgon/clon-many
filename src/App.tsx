@@ -20,12 +20,18 @@ import { ArchitectureBlueprint } from './components/Architecture/ArchitectureBlu
 import { ExportModal } from './components/ExportModal';
 import { QuickStartGuideModal } from './components/QuickStartGuideModal';
 import {
+  ClientAuthPortal,
+  AuthSession,
+} from './components/Auth/ClientAuthPortal';
+import {
   FlowNode,
   FlowEdge,
   Appointment,
   TenantInfo,
   MetaChannelsState,
   GoogleIntegrationState,
+  CrmDestinationMode,
+  ClientCrmPlatform,
 } from './types/flow';
 import {
   UNA_SOLA_OPERACION_NODES,
@@ -40,6 +46,8 @@ import {
   FileCode2,
   ShieldCheck,
   Cpu,
+  KeyRound,
+  Database,
 } from 'lucide-react';
 
 export default function App() {
@@ -48,12 +56,21 @@ export default function App() {
     useState<SettingsSubTab>('channels');
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isAuthPortalOpen, setIsAuthPortalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Canvas state (defaulting to Unified A4R 6-Channel + 35-Day Flow)
-  const [nodes, setNodes] = useState<FlowNode[]>(() => {
+  const [selectedTenantId, setSelectedTenantId] = useState('a4r-mexico');
+  const [authSession, setAuthSession] = useState<AuthSession>({
+    role: 'superadmin',
+    tenantId: 'a4r-mexico',
+    email: 'admin@agency4realestate.com',
+    displayName: 'Super Admin · Nosotros (A4R Central)',
+  });
+
+  // Load flow per client (tenantId) so what each client creates belongs to their account
+  const loadTenantNodes = (tenantId: string): FlowNode[] => {
     try {
-      const saved = localStorage.getItem('flowstack_nodes_a4r_v3');
+      const saved = localStorage.getItem(`flowstack_nodes_v4_${tenantId}`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -62,11 +79,11 @@ export default function App() {
       // fallback
     }
     return UNA_SOLA_OPERACION_NODES;
-  });
+  };
 
-  const [edges, setEdges] = useState<FlowEdge[]>(() => {
+  const loadTenantEdges = (tenantId: string): FlowEdge[] => {
     try {
-      const saved = localStorage.getItem('flowstack_edges_a4r_v3');
+      const saved = localStorage.getItem(`flowstack_edges_v4_${tenantId}`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -75,19 +92,46 @@ export default function App() {
       // fallback
     }
     return UNA_SOLA_OPERACION_EDGES;
-  });
+  };
 
-  // Save flow changes to localStorage
+  const [nodes, setNodes] = useState<FlowNode[]>(() =>
+    loadTenantNodes('a4r-mexico')
+  );
+  const [edges, setEdges] = useState<FlowEdge[]>(() =>
+    loadTenantEdges('a4r-mexico')
+  );
+
+  // Switch flow when active client changes
   useEffect(() => {
-    localStorage.setItem('flowstack_nodes_a4r_v3', JSON.stringify(nodes));
-    localStorage.setItem('flowstack_edges_a4r_v3', JSON.stringify(edges));
-  }, [nodes, edges]);
+    setNodes(loadTenantNodes(selectedTenantId));
+    setEdges(loadTenantEdges(selectedTenantId));
+  }, [selectedTenantId]);
+
+  // Save flow changes to localStorage isolated under the current client's tenantId
+  useEffect(() => {
+    localStorage.setItem(
+      `flowstack_nodes_v4_${selectedTenantId}`,
+      JSON.stringify(nodes)
+    );
+    localStorage.setItem(
+      `flowstack_edges_v4_${selectedTenantId}`,
+      JSON.stringify(edges)
+    );
+  }, [nodes, edges, selectedTenantId]);
 
   const A4R_DEFAULT_TENANT: TenantInfo = {
     id: 'a4r-mexico',
     name: 'A4R · Agency for Real Estate México',
     industry: 'Desarrollos Inmobiliarios & Comercialización',
     currency: 'MXN',
+    loginEmail: 'mexico@agency4realestate.com',
+    loginPassword: 'A4R-Mx2026!',
+    contactPerson: 'Dirección Comercial A4R México',
+    crmDestinationMode: 'our_crm',
+    clientCrmPlatform: 'HubSpot',
+    clientCrmWebhookUrl: 'https://hooks.cliente-crm.com/v1/a4r-mexico/events',
+    ourCrmWebhookUrl:
+      'https://crm.agency4realestate.com/api/v1/tenants/a4r-mexico/events',
     defaultSlots: ['10:00', '11:30', '13:00', '16:30', '18:00'],
     systemPrompt: MASTER_SYSTEM_PROMPT,
     toneOfVoice:
@@ -132,6 +176,15 @@ export default function App() {
       name: 'MKTN Digital Agency',
       industry: 'Marketing & Funnels',
       currency: 'USD',
+      loginEmail: 'hola@mktndigital.com',
+      loginPassword: 'Mktn-2026!',
+      contactPerson: 'Equipo Operaciones MKTN',
+      crmDestinationMode: 'both_crms',
+      clientCrmPlatform: 'GoHighLevel',
+      clientCrmWebhookUrl:
+        'https://services.leadconnectorhq.com/hooks/mktn-ghl/webhook',
+      ourCrmWebhookUrl:
+        'https://crm.agency4realestate.com/api/v1/tenants/agency-mktn/events',
       defaultSlots: ['10:00', '11:30', '15:00', '16:30', '18:00'],
       systemPrompt: MASTER_SYSTEM_PROMPT,
       toneOfVoice:
@@ -151,7 +204,7 @@ export default function App() {
           id: 'k1',
           title: 'Servicios de MKTN Digital',
           content:
-            'Ofrecemos diseño de embudos de venta, automatizaciones con ManyChat y WhatsApp Cloud API, pauta publicitaria en Meta Ads & Google Ads, y soluciones de CRM multi-tenant.',
+            'Ofrecemos diseño de embudos de venta, automatizaciones con WhatsApp Cloud API, pauta publicitaria en Meta Ads & Google Ads, y soluciones de CRM multi-tenant.',
         },
       ],
     },
@@ -160,6 +213,15 @@ export default function App() {
       name: 'Inmobiliaria Prime Homes',
       industry: 'Bienes Raíces',
       currency: 'USD',
+      loginEmail: 'director@primehomes.mx',
+      loginPassword: 'Prime-2026!',
+      contactPerson: 'Dirección Prime Homes',
+      crmDestinationMode: 'client_crm',
+      clientCrmPlatform: 'Tokko Broker',
+      clientCrmWebhookUrl:
+        'https://api.tokkobroker.com/v1/webhooks/prime-homes/leads',
+      ourCrmWebhookUrl:
+        'https://crm.agency4realestate.com/api/v1/tenants/inmobiliaria-prime/events',
       defaultSlots: ['11:00', '13:00', '16:00', '17:30'],
       systemPrompt: MASTER_SYSTEM_PROMPT,
       toneOfVoice:
@@ -185,7 +247,6 @@ export default function App() {
     },
   ]);
 
-  const [selectedTenantId, setSelectedTenantId] = useState('a4r-mexico');
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [toolExecutions, setToolExecutions] = useState<any[]>([]);
 
@@ -394,6 +455,13 @@ export default function App() {
     industry: string;
     currency: string;
     servicesPricing: string;
+    loginEmail?: string;
+    loginPassword?: string;
+    contactPerson?: string;
+    crmDestinationMode?: CrmDestinationMode;
+    clientCrmPlatform?: ClientCrmPlatform;
+    clientCrmWebhookUrl?: string;
+    clientCrmApiKey?: string;
   }) => {
     const slug = newClient.name
       .toLowerCase()
@@ -405,6 +473,16 @@ export default function App() {
       name: newClient.name,
       industry: newClient.industry,
       currency: newClient.currency,
+      loginEmail: newClient.loginEmail || `admin@${slug || 'cliente'}.com`,
+      loginPassword: newClient.loginPassword || 'A4R-2026!',
+      contactPerson: newClient.contactPerson || newClient.name,
+      crmDestinationMode: newClient.crmDestinationMode || 'our_crm',
+      clientCrmPlatform: newClient.clientCrmPlatform || 'HubSpot',
+      clientCrmWebhookUrl:
+        newClient.clientCrmWebhookUrl ||
+        `https://hooks.cliente-crm.com/v1/${id}/events`,
+      clientCrmApiKey: newClient.clientCrmApiKey || `sk_client_${id}_992`,
+      ourCrmWebhookUrl: `https://crm.agency4realestate.com/api/v1/tenants/${id}/events`,
       defaultSlots: ['10:00', '12:00', '16:00', '18:00'],
       systemPrompt: MASTER_SYSTEM_PROMPT,
       toneOfVoice:
@@ -436,11 +514,26 @@ export default function App() {
       whatsappBusinessNumber: '+52 (55) 8920-4410',
       webhookStatus: 'active',
     });
-    showToast(`Cliente "${newClient.name}" creado y activado con éxito.`);
+    showToast(
+      `Cliente "${newClient.name}" creado (${
+        created.crmDestinationMode === 'our_crm'
+          ? 'Conectado a Nuestro CRM A4R'
+          : created.crmDestinationMode === 'client_crm'
+          ? `Conectado a su CRM ${created.clientCrmPlatform}`
+          : 'Conectado a Ambos CRMs'
+      }).`
+    );
   };
 
   const currentTenant =
     tenants.find((t) => t.id === selectedTenantId) || tenants[0];
+
+  const activeCrmBadge =
+    currentTenant.crmDestinationMode === 'client_crm'
+      ? `Conectado a Su CRM (${currentTenant.clientCrmPlatform || 'Propio'})`
+      : currentTenant.crmDestinationMode === 'both_crms'
+      ? `Dual Sync: Su CRM + Nuestro CRM A4R`
+      : 'Conectado al CRM de Nosotros (A4R)';
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#202123] text-[#F0F0F0]">
@@ -464,6 +557,8 @@ export default function App() {
           }
         }}
         onAddTenant={handleAddTenant}
+        currentSession={authSession}
+        onOpenAuthPortal={() => setIsAuthPortalOpen(true)}
         onExportClick={() => setIsExportModalOpen(true)}
         onQuickStartClick={() => setIsGuideOpen(true)}
         unreadLiveChatCount={3}
@@ -488,12 +583,13 @@ export default function App() {
           />
         )}
 
-        {/* 2. CRM OUTBOUND DISPATCHER (Lo que esta app envía al CRM del cliente) */}
+        {/* 2. CRM OUTBOUND DISPATCHER (Lo que esta app envía al CRM del cliente o al nuestro) */}
         {activeTab === 'contacts' && (
           <ManyChatContacts
             activeTenantId={selectedTenantId}
             tenants={tenants}
             onSelectTenant={setSelectedTenantId}
+            onUpdateTenant={handleUpdateTenant}
             appointments={appointments}
             onAddAppointment={handleAddAppointment}
             onCancelAppointment={handleCancelAppointment}
@@ -511,21 +607,39 @@ export default function App() {
                   Muchos canales. Una sola operación.
                 </span>
                 <div>
-                  <div className="text-xs font-extrabold text-white">
-                    Flujo de Atención 35 Días · {currentTenant.name}
+                  <div className="text-xs font-extrabold text-white flex items-center gap-2">
+                    <span>Flujo de Atención 35 Días · {currentTenant.name}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#202123] border border-[#FCDD27]/40 text-[#FCDD27] text-[10px] font-black flex items-center gap-1">
+                      <Database className="w-3 h-3" />
+                      {activeCrmBadge}
+                    </span>
                   </div>
                   <div className="text-[11px] text-[#B8CDDE]">
-                    6 Canales de Entrada ➔ IA (Llamadas, WhatsApp y Correo configurables) ➔ Envío de Eventos al CRM
+                    6 Canales de Entrada ➔ IA (Llamadas, WhatsApp y Correo configurables) ➔ Envío a su CRM o al de Nosotros
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 text-xs">
                 <button
-                  onClick={() => setActiveTab('contacts')}
+                  onClick={() => setIsAuthPortalOpen(true)}
+                  className="px-3 py-1.5 rounded-lg bg-[#202123] hover:bg-black text-white border border-[#DEDEDE]/25 font-bold cursor-pointer transition-colors flex items-center gap-1.5"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-[#FCDD27]" />
+                  <span>
+                    {authSession.role === 'client'
+                      ? `Cliente: ${authSession.email}`
+                      : 'Login de Clientes'}
+                  </span>
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveSettingsSubTab('integrations');
+                    setActiveTab('settings');
+                  }}
                   className="px-3 py-1.5 rounded-lg bg-[#202123] hover:bg-black text-[#FCDD27] border border-[#FCDD27]/40 font-bold cursor-pointer transition-colors"
                 >
-                  Ver envíos al CRM
+                  Elegir Destino CRM
                 </button>
                 <button
                   onClick={() => {
@@ -582,7 +696,7 @@ export default function App() {
             <div className="px-6 py-3 bg-[#303133] border-b border-[#DEDEDE]/15 flex items-center gap-2 overflow-x-auto shrink-0">
               {[
                 { id: 'channels', label: 'Paso 1: Conectar Canales', icon: Share2 },
-                { id: 'integrations', label: 'Paso 2: Google Calendar & CRM', icon: Sparkles },
+                { id: 'integrations', label: 'Paso 2: Conectar su CRM o el Nuestro', icon: Sparkles },
                 { id: 'training', label: 'Paso 3: Entrenar IA Gemini', icon: Bot },
                 { id: 'hsm', label: 'Plantillas WhatsApp (24h)', icon: FileCode2 },
                 { id: 'crm_rls', label: 'Citas Agendadas', icon: ShieldCheck },
@@ -620,6 +734,7 @@ export default function App() {
               {activeSettingsSubTab === 'integrations' && (
                 <IntegrationsManager
                   tenant={currentTenant}
+                  onUpdateTenant={handleUpdateTenant}
                   integrationState={integrationsState}
                   onConnectGoogle={handleConnectGoogle}
                   onDisconnect={handleDisconnectGoogle}
@@ -662,6 +777,26 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Client Authentication & Registration Portal (Usuario / Contraseña + Destino CRM) */}
+      <ClientAuthPortal
+        isOpen={isAuthPortalOpen}
+        onClose={() => setIsAuthPortalOpen(false)}
+        tenants={tenants}
+        currentSession={authSession}
+        onLoginSuccess={(session) => {
+          setAuthSession(session);
+          setSelectedTenantId(session.tenantId);
+          showToast(
+            session.role === 'client'
+              ? `Sesión iniciada como cliente: ${session.displayName} (${session.email})`
+              : 'Sesión activa como Super Admin A4R (Nosotros)'
+          );
+        }}
+        onRegisterNewClient={(clientData) => {
+          handleAddTenant(clientData);
+        }}
+      />
 
       {/* Quick Start Guide Modal (Manual Interactivo A4R) */}
       <QuickStartGuideModal

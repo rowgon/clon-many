@@ -277,6 +277,18 @@ export interface FaqItem {
   answer: string;
 }
 
+export type CrmDestinationMode = 'our_crm' | 'client_crm' | 'both_crms';
+
+export type ClientCrmPlatform =
+  | 'HubSpot'
+  | 'GoHighLevel'
+  | 'Tokko Broker'
+  | 'EasyBroker'
+  | 'Pipedrive'
+  | 'Zoho CRM'
+  | 'Salesforce'
+  | 'Webhook Propio';
+
 export interface TenantInfo {
   id: string;
   name: string;
@@ -289,6 +301,17 @@ export interface TenantInfo {
   toneOfVoice?: string;
   servicesPricing?: string;
   faqList?: FaqItem[];
+  // Client Login Credentials & Multi-Tenant Isolation
+  loginEmail?: string;
+  loginPassword?: string;
+  contactPerson?: string;
+  // Dual CRM Destination ("su CRM o el de nosotros")
+  crmDestinationMode?: CrmDestinationMode;
+  clientCrmPlatform?: ClientCrmPlatform;
+  clientCrmWebhookUrl?: string;
+  clientCrmApiKey?: string;
+  ourCrmWebhookUrl?: string;
+  ourCrmWorkspaceId?: string;
 }
 
 export interface MetaChannelsState {
