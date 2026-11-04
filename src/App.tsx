@@ -601,12 +601,26 @@ export default function App() {
         )}
       </main>
 
-      {/* Quick Start Guide Modal (4 Pasos del Manual) */}
+      {/* Quick Start Guide Modal (Manual Interactivo A4R) */}
       <QuickStartGuideModal
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
-        onNavigateToStep={(tab) => {
-          handleLegacyNavigate(tab);
+        onNavigate={(tab) => {
+          if (tab === 'channels') {
+            setActiveSettingsSubTab('channels');
+            setActiveTab('settings');
+          } else if (tab === 'flows') {
+            setActiveTab('automation');
+          } else if (tab === 'contacts') {
+            setActiveTab('contacts');
+          } else if (tab === 'social') {
+            setActiveTab('growth_tools');
+          } else if (tab === 'settings') {
+            setActiveSettingsSubTab('integrations');
+            setActiveTab('settings');
+          } else {
+            setActiveTab('home');
+          }
           setIsGuideOpen(false);
         }}
       />
