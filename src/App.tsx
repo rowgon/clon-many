@@ -389,12 +389,62 @@ export default function App() {
 
   const [openConnectionsModal, setOpenConnectionsModal] = useState(false);
 
+  const handleAddTenant = (newClient: {
+    name: string;
+    industry: string;
+    currency: string;
+    servicesPricing: string;
+  }) => {
+    const slug = newClient.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const id = `${slug || 'cliente'}-${Date.now().toString().slice(-3)}`;
+    const created: TenantInfo = {
+      id,
+      name: newClient.name,
+      industry: newClient.industry,
+      currency: newClient.currency,
+      defaultSlots: ['10:00', '12:00', '16:00', '18:00'],
+      systemPrompt: MASTER_SYSTEM_PROMPT,
+      toneOfVoice:
+        'Consultivo, ejecutivo y enfocado en calificar prospectos y agendar citas en Google Calendar.',
+      servicesPricing: newClient.servicesPricing,
+      faqList: [
+        {
+          id: `faq-${id}-1`,
+          question: '¿Cómo funciona el agendamiento de citas?',
+          answer:
+            'El asistente verifica disponibilidad en tiempo real en Google Calendar y envía confirmación por WhatsApp y correo.',
+        },
+      ],
+      knowledgeBase: [
+        {
+          id: `kb-${id}-1`,
+          title: `Información Comercial · ${newClient.name}`,
+          content: newClient.servicesPricing,
+        },
+      ],
+    };
+
+    setTenants((prev) => [created, ...prev]);
+    setSelectedTenantId(id);
+    setChannelsState({
+      isConnected: true,
+      facebookPageName: `${newClient.name} Oficial`,
+      instagramAccount: `@${slug.replace(/-/g, '')}`,
+      whatsappBusinessNumber: '+52 (55) 8920-4410',
+      webhookStatus: 'active',
+    });
+    showToast(`Cliente "${newClient.name}" creado y activado con éxito.`);
+  };
+
   const currentTenant =
     tenants.find((t) => t.id === selectedTenantId) || tenants[0];
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#202123] text-[#F0F0F0]">
-      {/* Left Vertical A4R Navigation Sidebar */}
+      {/* Left Vertical Multi-Client Navigation Sidebar */}
       <ManyChatSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -402,7 +452,18 @@ export default function App() {
         setActiveSettingsSubTab={setActiveSettingsSubTab}
         tenants={tenants}
         activeTenantId={selectedTenantId}
-        setActiveTenantId={setSelectedTenantId}
+        setActiveTenantId={(id) => {
+          setSelectedTenantId(id);
+          const found = tenants.find((t) => t.id === id);
+          if (found) {
+            setChannelsState((prev) => ({
+              ...prev,
+              facebookPageName: `${found.name}`,
+              instagramAccount: `@${found.id.replace(/[^a-z0-9]/gi, '').toLowerCase()}`,
+            }));
+          }
+        }}
+        onAddTenant={handleAddTenant}
         onExportClick={() => setIsExportModalOpen(true)}
         onQuickStartClick={() => setIsGuideOpen(true)}
         unreadLiveChatCount={3}
@@ -415,6 +476,7 @@ export default function App() {
         {activeTab === 'home' && (
           <ManyChatHome
             activeTenantId={selectedTenantId}
+            activeTenantName={currentTenant.name}
             nodesCount={nodes.length}
             edgesCount={edges.length}
             onNavigateTab={setActiveTab}

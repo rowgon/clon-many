@@ -37,10 +37,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   activeTenantName,
 }) => {
   return (
-    <header className="flex items-center justify-between gap-6 px-6 py-3 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md sticky top-0 z-50">
+    <header className="flex items-center justify-between gap-6 px-6 py-3 border-b border-[#DEDEDE]/15 bg-[#202123]/95 backdrop-blur-md sticky top-0 z-50">
       {/* Zone 1: Brand Wordmark (Single text element in display face) */}
       <div className="flex items-center gap-3 shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-indigo-500 to-sky-400 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#FCDD27] via-indigo-500 to-sky-400 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
           <Layers className="w-4 h-4" />
         </div>
         <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">
@@ -52,7 +52,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Zone 2: Navigation Links (Single-line, clean links with hover underline) */}
-      <nav className="hidden xl:flex items-center gap-6 text-xs font-medium text-slate-400">
+      <nav className="hidden xl:flex items-center gap-6 text-xs font-medium text-[#B8CDDE]">
         <button
           onClick={() => setActiveTab('canvas')}
           className={`flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 py-1 ${
@@ -162,7 +162,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <button
           onClick={onOpenExport}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 transition-colors shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#FCDD27] text-[#202123] rounded-lg hover:bg-[#ffe347] transition-colors shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Exportar Stack</span>

@@ -352,19 +352,19 @@ export async function scheduleJourneyFollowUp({
   return (
     <div className="flex-1 p-6 overflow-y-auto space-y-6">
       {/* Title */}
-      <div className="pb-4 border-b border-slate-800">
+      <div className="pb-4 border-b border-[#DEDEDE]/15">
         <h2 className="text-xl font-bold tracking-tight text-white">
           Google Cloud Stack & Arquitectura Multi-Tenant
         </h2>
-        <p className="text-xs text-slate-400 mt-0.5">
+        <p className="text-xs text-[#B8CDDE] mt-0.5">
           Blueprint de ingeniería de grado de producción: Row-Level Security (RLS) en PostgreSQL, ciclo de vida de Plantillas HSM Meta, Pub/Sub y Cloud Tasks.
         </p>
       </div>
 
       {/* Visual High-Availability Google Cloud Pipeline */}
-      <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+      <div className="p-5 rounded-2xl bg-[#303133] border border-[#DEDEDE]/15 space-y-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#B8CDDE]">
             Pipeline de Producción en Google Cloud (Vertex AI + Cloud Run + Cloud SQL)
           </span>
           <span className="text-[11px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded">
@@ -374,10 +374,10 @@ export async function scheduleJourneyFollowUp({
 
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-center">
           {/* Node 1: Webhook Cloud Run */}
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center text-center">
+          <div className="p-3.5 rounded-xl bg-[#202123] border border-[#DEDEDE]/15 flex flex-col items-center text-center">
             <Server className="w-6 h-6 text-emerald-400 mb-1.5" />
             <h4 className="text-xs font-bold text-white">Cloud Run Ingest</h4>
-            <span className="text-[10px] text-slate-400 mt-0.5">
+            <span className="text-[10px] text-[#B8CDDE] mt-0.5">
               Webhook Meta (&lt;300ms)
             </span>
           </div>
@@ -387,10 +387,10 @@ export async function scheduleJourneyFollowUp({
           </div>
 
           {/* Node 2: Pub/Sub */}
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center text-center">
+          <div className="p-3.5 rounded-xl bg-[#202123] border border-[#DEDEDE]/15 flex flex-col items-center text-center">
             <Share2 className="w-6 h-6 text-sky-400 mb-1.5" />
             <h4 className="text-xs font-bold text-white">Cloud Pub/Sub</h4>
-            <span className="text-[10px] text-slate-400 mt-0.5">
+            <span className="text-[10px] text-[#B8CDDE] mt-0.5">
               Cola Anticolapsos
             </span>
           </div>
@@ -400,10 +400,10 @@ export async function scheduleJourneyFollowUp({
           </div>
 
           {/* Node 3: Vertex AI & Worker */}
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-indigo-700/60 shadow-lg shadow-indigo-500/10 flex flex-col items-center text-center">
-            <Cpu className="w-6 h-6 text-indigo-400 mb-1.5" />
+          <div className="p-3.5 rounded-xl bg-[#202123] border border-indigo-700/60 shadow-lg shadow-indigo-500/10 flex flex-col items-center text-center">
+            <Cpu className="w-6 h-6 text-[#FCDD27] mb-1.5" />
             <h4 className="text-xs font-bold text-white">Vertex AI Worker</h4>
-            <span className="text-[10px] text-slate-400 mt-0.5">
+            <span className="text-[10px] text-[#B8CDDE] mt-0.5">
               Gemini 3.8 Flash + Tools
             </span>
           </div>
@@ -411,27 +411,27 @@ export async function scheduleJourneyFollowUp({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
           {/* Cloud SQL with RLS */}
-          <div className="p-3 rounded-xl bg-slate-950 border border-emerald-800/40 flex items-center gap-3">
+          <div className="p-3 rounded-xl bg-[#202123] border border-emerald-800/40 flex items-center gap-3">
             <Database className="w-5 h-5 text-emerald-400 shrink-0" />
             <div>
               <h5 className="text-xs font-semibold text-white flex items-center gap-1.5">
                 <span>Cloud SQL (PostgreSQL con Row-Level Security)</span>
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               </h5>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#B8CDDE]">
                 Aislamiento transaccional vía <code>SET LOCAL app.current_tenant</code>. Los datos de la Clínica y la Inmobiliaria jamás se mezclan.
               </p>
             </div>
           </div>
 
           {/* Cloud Tasks */}
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-3">
+          <div className="p-3 rounded-xl bg-[#202123] border border-[#DEDEDE]/15 flex items-center gap-3">
             <Clock className="w-5 h-5 text-amber-400 shrink-0" />
             <div>
               <h5 className="text-xs font-semibold text-white">
                 Cloud Tasks 35-Day Journey & HSM Scheduler
               </h5>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#B8CDDE]">
                 Dispara reactivaciones en el día 3 y día 5 verificando la ventana de 24h antes del envío.
               </p>
             </div>
@@ -441,13 +441,13 @@ export async function scheduleJourneyFollowUp({
 
       {/* Engineering Pillars Tabs */}
       <div className="space-y-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-800 no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#DEDEDE]/15 no-scrollbar">
           <button
             onClick={() => setActivePillar('rls')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 ${
               activePillar === 'rls'
                 ? 'bg-emerald-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white bg-slate-900'
+                : 'text-[#B8CDDE] hover:text-white bg-[#303133]'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -459,7 +459,7 @@ export async function scheduleJourneyFollowUp({
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 ${
               activePillar === 'metaHsm'
                 ? 'bg-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white bg-slate-900'
+                : 'text-[#B8CDDE] hover:text-white bg-[#303133]'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -470,8 +470,8 @@ export async function scheduleJourneyFollowUp({
             onClick={() => setActivePillar('pubsub')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
               activePillar === 'pubsub'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white bg-slate-900'
+                ? 'bg-[#FCDD27] text-[#202123] text-white shadow-sm'
+                : 'text-[#B8CDDE] hover:text-white bg-[#303133]'
             }`}
           >
             3. Cola Pub/Sub
@@ -481,8 +481,8 @@ export async function scheduleJourneyFollowUp({
             onClick={() => setActivePillar('cloudtasks')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
               activePillar === 'cloudtasks'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white bg-slate-900'
+                ? 'bg-[#FCDD27] text-[#202123] text-white shadow-sm'
+                : 'text-[#B8CDDE] hover:text-white bg-[#303133]'
             }`}
           >
             4. Cloud Tasks (Journey 35d)
@@ -492,8 +492,8 @@ export async function scheduleJourneyFollowUp({
             onClick={() => setActivePillar('tools')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
               activePillar === 'tools'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white bg-slate-900'
+                ? 'bg-[#FCDD27] text-[#202123] text-white shadow-sm'
+                : 'text-[#B8CDDE] hover:text-white bg-[#303133]'
             }`}
           >
             5. Tools JSON (Function Calling)
@@ -502,14 +502,14 @@ export async function scheduleJourneyFollowUp({
 
         {/* PILLAR 1: ROW-LEVEL SECURITY & INTERACTIVE SANDBOX */}
         {activePillar === 'rls' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6">
+          <div className="bg-[#303133] border border-[#DEDEDE]/15 rounded-2xl p-5 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-400" />
                   <span>Aislamiento Multi-Tenant con Row-Level Security (RLS) en PostgreSQL</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#B8CDDE] mt-0.5">
                   RLS traslada la responsabilidad de la privacidad de los datos desde la capa de aplicación (Node.js) directamente al motor de PostgreSQL. Si un programador olvida <code>WHERE tenant_id = X</code>, RLS bloquea la filtración.
                 </p>
               </div>
@@ -517,7 +517,7 @@ export async function scheduleJourneyFollowUp({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => handleCopy(codeSnippets.rlsSqlDdl, 'rls-sql')}
-                  className="flex items-center gap-1 px-3 py-1.5 text-xs text-emerald-300 hover:text-white bg-slate-950 border border-emerald-800/60 rounded-lg cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs text-emerald-300 hover:text-white bg-[#202123] border border-emerald-800/60 rounded-lg cursor-pointer"
                 >
                   {copiedKey === 'rls-sql' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>Copiar SQL DDL</span>
@@ -525,7 +525,7 @@ export async function scheduleJourneyFollowUp({
 
                 <button
                   onClick={() => handleCopy(codeSnippets.rlsNodeMiddleware, 'rls-node')}
-                  className="flex items-center gap-1 px-3 py-1.5 text-xs text-indigo-300 hover:text-white bg-slate-950 border border-indigo-800/60 rounded-lg cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs text-[#FCDD27] hover:text-white bg-[#202123] border border-indigo-800/60 rounded-lg cursor-pointer"
                 >
                   {copiedKey === 'rls-node' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>Copiar Middleware</span>
@@ -534,8 +534,8 @@ export async function scheduleJourneyFollowUp({
             </div>
 
             {/* LIVE RLS ENGINE INTERACTIVE SIMULATOR */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div className="p-4 rounded-xl bg-[#202123] border border-[#DEDEDE]/15 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DEDEDE]/15">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
                   <h4 className="text-xs font-bold uppercase tracking-wider text-white">
@@ -546,11 +546,11 @@ export async function scheduleJourneyFollowUp({
                 <div className="flex items-center gap-3">
                   {/* Tenant selector */}
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-slate-400">Cliente de Sesión:</span>
+                    <span className="text-[11px] text-[#B8CDDE]">Cliente de Sesión:</span>
                     <select
                       value={sessionTenant}
                       onChange={(e) => setSessionTenant(e.target.value)}
-                      className="px-2.5 py-1 text-xs bg-slate-900 border border-slate-700 rounded-md text-slate-200 focus:outline-none"
+                      className="px-2.5 py-1 text-xs bg-[#303133] border border-[#DEDEDE]/20 rounded-md text-slate-200 focus:outline-none"
                     >
                       <option value="agency-mktn">MKTN Digital Agency</option>
                       <option value="dental-sonrisas">Clínica Dental Sonrisas</option>
@@ -584,8 +584,8 @@ export async function scheduleJourneyFollowUp({
 
               {/* Simulation Result Box */}
               {isSimulatingRls ? (
-                <div className="p-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                  <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
+                <div className="p-8 text-center text-xs text-[#B8CDDE] flex items-center justify-center gap-2">
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#FCDD27]" />
                   <span>Consultando motor PostgreSQL con RLS...</span>
                 </div>
               ) : rlsResult ? (
@@ -601,7 +601,7 @@ export async function scheduleJourneyFollowUp({
                           </p>
                           <p className="text-[11px] text-emerald-300/80 mt-0.5">
                             Contexto inyectado:{' '}
-                            <code className="font-mono text-white bg-slate-900 px-1 py-0.5 rounded">
+                            <code className="font-mono text-white bg-[#303133] px-1 py-0.5 rounded">
                               {rlsResult.contextInjection}
                             </code>
                             . El motor PostgreSQL bloqueó automáticamente {rlsResult.rlsBlockedRowsCount} registros de otros tenants.
@@ -632,9 +632,9 @@ export async function scheduleJourneyFollowUp({
                   )}
 
                   {/* Table of returned rows */}
-                  <div className="overflow-x-auto border border-slate-800 rounded-lg">
+                  <div className="overflow-x-auto border border-[#DEDEDE]/15 rounded-lg">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold">
+                      <thead className="bg-[#303133] text-[#B8CDDE] text-[10px] uppercase font-semibold">
                         <tr>
                           <th className="p-2.5">ID Lead</th>
                           <th className="p-2.5">Tenant ID (Dueño)</th>
@@ -644,7 +644,7 @@ export async function scheduleJourneyFollowUp({
                           <th className="p-2.5">Aislamiento RLS</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/80 font-mono text-[11px]">
+                      <tbody className="divide-y divide-[#DEDEDE]/15/80 font-mono text-[11px]">
                         {(rlsResult.data as Lead[]).map((lead) => {
                           const isOwnLead = lead.tenantId === sessionTenant;
 
@@ -653,16 +653,16 @@ export async function scheduleJourneyFollowUp({
                               key={lead.id}
                               className={
                                 isOwnLead
-                                  ? 'bg-slate-950/60 hover:bg-slate-900/60'
+                                  ? 'bg-[#202123]/70 hover:bg-[#303133]/65'
                                   : 'bg-rose-950/40 hover:bg-rose-900/50 text-rose-200'
                               }
                             >
-                              <td className="p-2.5 text-slate-300">{lead.id}</td>
+                              <td className="p-2.5 text-[#F0F0F0]">{lead.id}</td>
                               <td className="p-2.5">
                                 <span
                                   className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                                     isOwnLead
-                                      ? 'bg-indigo-950 text-indigo-300 border border-indigo-800/60'
+                                      ? 'bg-indigo-950 text-[#FCDD27] border border-indigo-800/60'
                                       : 'bg-rose-900 text-rose-100 border border-rose-600 font-bold'
                                   }`}
                                 >
@@ -672,8 +672,8 @@ export async function scheduleJourneyFollowUp({
                               <td className="p-2.5 font-sans font-medium text-white">
                                 {lead.fullName}
                               </td>
-                              <td className="p-2.5 text-slate-400">{lead.phone}</td>
-                              <td className="p-2.5 font-sans text-slate-300">
+                              <td className="p-2.5 text-[#B8CDDE]">{lead.phone}</td>
+                              <td className="p-2.5 font-sans text-[#F0F0F0]">
                                 {lead.crmStage}
                               </td>
                               <td className="p-2.5">
@@ -702,31 +702,31 @@ export async function scheduleJourneyFollowUp({
             {/* Code Snippets Section */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <span className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#F0F0F0] flex items-center justify-between">
                   <span>Sentencias SQL para Habilitar RLS en Cloud SQL</span>
                   <button
                     onClick={() => handleCopy(codeSnippets.rlsSqlDdl, 'ddl-btn')}
-                    className="text-[11px] text-indigo-400 hover:text-white cursor-pointer"
+                    className="text-[11px] text-[#FCDD27] hover:text-white cursor-pointer"
                   >
                     {copiedKey === 'ddl-btn' ? 'Copiado!' : 'Copiar'}
                   </button>
                 </span>
-                <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[10px] text-slate-300 overflow-x-auto leading-relaxed max-h-80">
+                <pre className="p-3 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[10px] text-[#F0F0F0] overflow-x-auto leading-relaxed max-h-80">
                   {codeSnippets.rlsSqlDdl}
                 </pre>
               </div>
 
               <div className="space-y-2">
-                <span className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#F0F0F0] flex items-center justify-between">
                   <span>Inyección de Contexto en Node.js (SET LOCAL)</span>
                   <button
                     onClick={() => handleCopy(codeSnippets.rlsNodeMiddleware, 'mid-btn')}
-                    className="text-[11px] text-indigo-400 hover:text-white cursor-pointer"
+                    className="text-[11px] text-[#FCDD27] hover:text-white cursor-pointer"
                   >
                     {copiedKey === 'mid-btn' ? 'Copiado!' : 'Copiar'}
                   </button>
                 </span>
-                <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[10px] text-slate-300 overflow-x-auto leading-relaxed max-h-80">
+                <pre className="p-3 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[10px] text-[#F0F0F0] overflow-x-auto leading-relaxed max-h-80">
                   {codeSnippets.rlsNodeMiddleware}
                 </pre>
               </div>
@@ -736,21 +736,21 @@ export async function scheduleJourneyFollowUp({
 
         {/* PILLAR 2: META HSM TEMPLATES & 24-HOUR GUARD */}
         {activePillar === 'metaHsm' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6">
+          <div className="bg-[#303133] border border-[#DEDEDE]/15 rounded-2xl p-5 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
                   <FileText className="w-5 h-5 text-purple-400" />
                   <span>Gestión y Envío de Plantillas HSM (Meta WhatsApp API)</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#B8CDDE] mt-0.5">
                   Las plantillas HSM (Highly Structured Messages) son obligatorias para recontactar a un lead o enviar confirmaciones cuando han pasado más de 24 horas desde su último mensaje.
                 </p>
               </div>
 
               <button
                 onClick={() => handleCopy(codeSnippets.metaHsmPayload, 'hsm-payload')}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs text-purple-300 hover:text-white bg-slate-950 border border-purple-800/60 rounded-lg cursor-pointer shrink-0"
+                className="flex items-center gap-1 px-3 py-1.5 text-xs text-purple-300 hover:text-white bg-[#202123] border border-purple-800/60 rounded-lg cursor-pointer shrink-0"
               >
                 {copiedKey === 'hsm-payload' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>Copiar Payload Meta JSON</span>
@@ -758,40 +758,40 @@ export async function scheduleJourneyFollowUp({
             </div>
 
             {/* 4-Step Lifecycle of HSM Templates */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <div className="p-4 rounded-xl bg-[#202123] border border-[#DEDEDE]/15 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#F0F0F0]">
                 Ciclo de Vida de una Plantilla HSM en el Sistema
               </h4>
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-3 rounded-lg bg-[#303133] border border-[#DEDEDE]/15">
                   <span className="text-[10px] font-bold text-purple-400">PASO 1</span>
                   <h5 className="text-xs font-semibold text-white mt-1">Creación en Dashboard</h5>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                  <p className="text-[11px] text-[#B8CDDE] mt-1 leading-snug">
                     El cliente redacta la plantilla con variables estructuradas (ej: <code>Hola {"{{1}}"}, tu cita es el {"{{2}}"}</code>).
                   </p>
                 </div>
 
-                <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-3 rounded-lg bg-[#303133] border border-[#DEDEDE]/15">
                   <span className="text-[10px] font-bold text-sky-400">PASO 2</span>
                   <h5 className="text-xs font-semibold text-white mt-1">Aprobación API Meta</h5>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                  <p className="text-[11px] text-[#B8CDDE] mt-1 leading-snug">
                     El backend envía el texto a <code>POST /v19.0/message_templates</code>. Meta valida la categoría en minutos.
                   </p>
                 </div>
 
-                <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-3 rounded-lg bg-[#303133] border border-[#DEDEDE]/15">
                   <span className="text-[10px] font-bold text-amber-400">PASO 3</span>
                   <h5 className="text-xs font-semibold text-white mt-1">Webhook de Estado</h5>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                  <p className="text-[11px] text-[#B8CDDE] mt-1 leading-snug">
                     Meta envía evento <code>APPROVED</code> vía webhook. PostgreSQL actualiza el registro y la habilita en el Flow Builder.
                   </p>
                 </div>
 
-                <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="p-3 rounded-lg bg-[#303133] border border-[#DEDEDE]/15">
                   <span className="text-[10px] font-bold text-emerald-400">PASO 4</span>
                   <h5 className="text-xs font-semibold text-white mt-1">Ejecución Flow Builder</h5>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                  <p className="text-[11px] text-[#B8CDDE] mt-1 leading-snug">
                     Cloud Tasks activa el nodo de reactivación (Día 3 o 5). Si la ventana de 24h expiró, despacha el HSM oficial.
                   </p>
                 </div>
@@ -800,27 +800,27 @@ export async function scheduleJourneyFollowUp({
 
             {/* Exact WhatsApp Cloud API Payload */}
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#F0F0F0] flex items-center justify-between">
                 <span>Estructura Oficial del Payload para WhatsApp Cloud API</span>
                 <span className="text-[11px] font-mono text-purple-400">POST https://graph.facebook.com/v19.0/messages</span>
               </span>
-              <pre className="p-4 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-emerald-400 overflow-x-auto leading-relaxed">
+              <pre className="p-4 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-emerald-400 overflow-x-auto leading-relaxed">
                 {codeSnippets.metaHsmPayload}
               </pre>
             </div>
 
             {/* 24-Hour Guard Implementation */}
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#F0F0F0] flex items-center justify-between">
                 <span>Guardia de las 24 Horas: Lógica de Enrutamiento en Node.js</span>
                 <button
                   onClick={() => handleCopy(codeSnippets.meta24hRouter, 'router-code')}
-                  className="text-[11px] text-indigo-400 hover:text-white cursor-pointer"
+                  className="text-[11px] text-[#FCDD27] hover:text-white cursor-pointer"
                 >
                   {copiedKey === 'router-code' ? 'Copiado!' : 'Copiar'}
                 </button>
               </span>
-              <pre className="p-4 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[10px] text-slate-300 overflow-x-auto leading-relaxed max-h-80">
+              <pre className="p-4 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[10px] text-[#F0F0F0] overflow-x-auto leading-relaxed max-h-80">
                 {codeSnippets.meta24hRouter}
               </pre>
             </div>
@@ -829,17 +829,17 @@ export async function scheduleJourneyFollowUp({
 
         {/* PILLAR 3: PUBSUB */}
         {activePillar === 'pubsub' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="bg-[#303133] border border-[#DEDEDE]/15 rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white">Desacoplamiento con Cloud Pub/Sub</h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#B8CDDE]">
                   Evita que picos masivos de Meta Ads tiren Cloud Run o saturen Vertex AI.
                 </p>
               </div>
               <button
                 onClick={() => handleCopy(codeSnippets.webhookPubSub, 'pubsub')}
-                className="flex items-center gap-1 px-3 py-1 text-xs text-indigo-400 hover:text-white bg-slate-950 border border-slate-800 rounded-lg cursor-pointer"
+                className="flex items-center gap-1 px-3 py-1 text-xs text-[#FCDD27] hover:text-white bg-[#202123] border border-[#DEDEDE]/15 rounded-lg cursor-pointer"
               >
                 {copiedKey === 'pubsub' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>Copiar Código</span>
@@ -850,7 +850,7 @@ export async function scheduleJourneyFollowUp({
               <strong>Diseño recomendado:</strong> Webhook (Cloud Run) → Google Cloud Pub/Sub → Worker (Cloud Run) → Vertex AI. El webhook responde <code>200 OK</code> en menos de 300 ms y la cola amortigua cualquier pico.
             </div>
 
-            <pre className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-300 overflow-x-auto leading-relaxed">
+            <pre className="p-3.5 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-[#F0F0F0] overflow-x-auto leading-relaxed">
               {codeSnippets.webhookPubSub}
             </pre>
           </div>
@@ -858,17 +858,17 @@ export async function scheduleJourneyFollowUp({
 
         {/* PILLAR 4: CLOUD TASKS */}
         {activePillar === 'cloudtasks' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="bg-[#303133] border border-[#DEDEDE]/15 rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white">Orquestación del Journey de 35 Días con Cloud Tasks</h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#B8CDDE]">
                   Programa la reactivación a 48h, 7 días o 35 días sin memoria estancada ni cron jobs pesados.
                 </p>
               </div>
               <button
                 onClick={() => handleCopy(codeSnippets.cloudTasks, 'cloudtasks')}
-                className="flex items-center gap-1 px-3 py-1 text-xs text-indigo-400 hover:text-white bg-slate-950 border border-slate-800 rounded-lg cursor-pointer"
+                className="flex items-center gap-1 px-3 py-1 text-xs text-[#FCDD27] hover:text-white bg-[#202123] border border-[#DEDEDE]/15 rounded-lg cursor-pointer"
               >
                 {copiedKey === 'cloudtasks' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>Copiar Código</span>
@@ -879,7 +879,7 @@ export async function scheduleJourneyFollowUp({
               Al cumplirse el plazo programado en Cloud Tasks, GCP invoca el webhook interno para verificar: <em>¿El prospecto ya agendó en Cloud SQL?</em> Si no agendó, dispara la plantilla de WhatsApp o correo de Workspace.
             </div>
 
-            <pre className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-300 overflow-x-auto leading-relaxed">
+            <pre className="p-3.5 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-[#F0F0F0] overflow-x-auto leading-relaxed">
               {codeSnippets.cloudTasks}
             </pre>
           </div>
@@ -887,24 +887,24 @@ export async function scheduleJourneyFollowUp({
 
         {/* PILLAR 5: TOOLS */}
         {activePillar === 'tools' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="bg-[#303133] border border-[#DEDEDE]/15 rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white">Estructura Técnica de las Tools (Function Calling)</h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#B8CDDE]">
                   Esquema JSON validado para Google AI Studio y el SDK <code>@google/genai</code> en Vertex AI.
                 </p>
               </div>
               <button
                 onClick={() => handleCopy(codeSnippets.toolsSchema, 'tools')}
-                className="flex items-center gap-1 px-3 py-1 text-xs text-indigo-400 hover:text-white bg-slate-950 border border-slate-800 rounded-lg cursor-pointer"
+                className="flex items-center gap-1 px-3 py-1 text-xs text-[#FCDD27] hover:text-white bg-[#202123] border border-[#DEDEDE]/15 rounded-lg cursor-pointer"
               >
                 {copiedKey === 'tools' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>Copiar JSON</span>
               </button>
             </div>
 
-            <pre className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-300 overflow-x-auto leading-relaxed">
+            <pre className="p-3.5 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-[#F0F0F0] overflow-x-auto leading-relaxed">
               {codeSnippets.toolsSchema}
             </pre>
           </div>

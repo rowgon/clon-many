@@ -1025,14 +1025,16 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateContact}
-            className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="bg-[#303133] border border-[#DEDEDE]/20 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-sm font-bold text-white">Crear Suscriptor en ManyChat CRM</h3>
+            <div className="flex items-center justify-between pb-3 border-b border-[#DEDEDE]/15">
+              <h3 className="text-sm font-black text-white">
+                Registrar Prospecto Manualmente ({tenants.find((t) => t.id === activeTenantId)?.name || activeTenantId})
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowNewContactModal(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                className="text-[#B8CDDE] hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1040,30 +1042,30 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-400 mb-1 font-semibold">Nombre Completo</label>
+                <label className="block text-[#B8CDDE] mb-1 font-semibold">Nombre Completo</label>
                 <input
                   type="text"
                   required
                   value={newContactForm.name}
                   onChange={(e) => setNewContactForm({ ...newContactForm, name: e.target.value })}
                   placeholder="Ej. Mariana Vega"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-[#202123] border border-[#DEDEDE]/20 text-white"
                 />
               </div>
               <div>
-                <label className="block text-slate-400 mb-1 font-semibold">Teléfono WhatsApp</label>
+                <label className="block text-[#B8CDDE] mb-1 font-semibold">Teléfono WhatsApp</label>
                 <input
                   type="text"
                   required
                   value={newContactForm.phone}
                   onChange={(e) => setNewContactForm({ ...newContactForm, phone: e.target.value })}
                   placeholder="+52 55 1234 5678"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-[#202123] border border-[#DEDEDE]/20 text-white"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-semibold">Canal Primario</label>
+                  <label className="block text-[#B8CDDE] mb-1 font-semibold">Canal Primario</label>
                   <select
                     value={newContactForm.channel}
                     onChange={(e) =>
@@ -1072,7 +1074,7 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                         channel: e.target.value as ChannelType,
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-[#202123] border border-[#DEDEDE]/20 text-white"
                   >
                     <option value="whatsapp">WhatsApp</option>
                     <option value="instagram">Instagram</option>
@@ -1080,12 +1082,12 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1 font-semibold">Tag Inicial</label>
+                  <label className="block text-[#B8CDDE] mb-1 font-semibold">Tag Inicial</label>
                   <input
                     type="text"
                     value={newContactForm.tag}
                     onChange={(e) => setNewContactForm({ ...newContactForm, tag: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-[#202123] border border-[#DEDEDE]/20 text-white"
                   />
                 </div>
               </div>
@@ -1095,15 +1097,15 @@ export const ManyChatContacts: React.FC<ManyChatContactsProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNewContactModal(false)}
-                className="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs text-[#B8CDDE] hover:text-white cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#0084FF] hover:bg-blue-500 text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black cursor-pointer"
               >
-                Guardar Contacto
+                Guardar Prospecto
               </button>
             </div>
           </form>

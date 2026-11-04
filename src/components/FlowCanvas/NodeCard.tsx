@@ -283,7 +283,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold transition-colors cursor-pointer ${
                 isEnabled
                   ? 'bg-[#FCDD27]/20 text-[#FCDD27] border border-[#FCDD27]/40 hover:bg-[#FCDD27]/30'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:text-white'
+                  : 'bg-[#45474A] text-[#B8CDDE] border border-[#DEDEDE]/20 hover:text-white'
               }`}
               title={isEnabled ? 'Haz clic para pausar este paso' : 'Haz clic para activar este paso'}
             >
@@ -314,7 +314,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
             className={`p-1 rounded transition-colors cursor-pointer ${
               isGoldHub
                 ? 'text-[#202123] hover:text-rose-900 hover:bg-black/10'
-                : 'text-slate-400 hover:text-rose-400 hover:bg-black/30'
+                : 'text-[#B8CDDE] hover:text-rose-400 hover:bg-black/30'
             }`}
             title="Eliminar bloque"
           >
@@ -326,19 +326,19 @@ export const NodeCard: React.FC<NodeCardProps> = ({
       {/* Card Body */}
       <div
         className={`px-3 py-2 flex-1 flex flex-col justify-between text-xs overflow-hidden ${
-          isGoldHub ? 'text-[#181409]' : 'text-slate-300'
+          isGoldHub ? 'text-[#181409]' : 'text-[#F0F0F0]'
         }`}
       >
         {/* Starting step trigger pills or description */}
         {node.type === 'closing_funnel' ? (
           <div className="space-y-1 my-auto">
-            <div className="px-2.5 py-1 rounded bg-slate-950/90 border border-[#cba246]/40 text-white font-bold text-[11px] flex items-center justify-between">
+            <div className="px-2.5 py-1 rounded bg-[#202123]/95 border border-[#cba246]/40 text-white font-bold text-[11px] flex items-center justify-between">
               <span>Citas → Visitas</span>
               <span className="text-[#e8c674] font-mono text-[10px]">
                 {node.data.citasCount ?? 642} → {node.data.visitasCount ?? 318}
               </span>
             </div>
-            <div className="px-2.5 py-1 rounded bg-slate-950/90 border border-[#cba246]/40 text-white font-bold text-[11px] flex items-center justify-between">
+            <div className="px-2.5 py-1 rounded bg-[#202123]/95 border border-[#cba246]/40 text-white font-bold text-[11px] flex items-center justify-between">
               <span>Apartados → Firmas</span>
               <span className="text-emerald-400 font-mono text-[10px]">
                 {node.data.apartadosCount ?? 114} → {node.data.firmasCount ?? 48}
@@ -366,7 +366,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
             {node.data.triggers.slice(0, 2).map((t) => (
               <div
                 key={t.id}
-                className="flex items-center gap-1.5 text-[10px] bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded-md truncate text-slate-200"
+                className="flex items-center gap-1.5 text-[10px] bg-[#202123]/85 border border-[#DEDEDE]/15 px-2 py-0.5 rounded-md truncate text-slate-200"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                 <span className="truncate">{t.label}</span>
@@ -374,7 +374,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
             ))}
           </div>
         ) : (
-          <p className="line-clamp-2 leading-snug text-slate-300 text-[11px]">
+          <p className="line-clamp-2 leading-snug text-[#F0F0F0] text-[11px]">
             {node.description}
           </p>
         )}
@@ -382,7 +382,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
         {/* Button pills preview for Send Message / HSM or ManyChat Node Stats */}
         <div
           className={`pt-1.5 border-t flex items-center justify-between text-[10px] ${
-            isGoldHub ? 'border-black/20' : 'border-slate-800/70'
+            isGoldHub ? 'border-black/20' : 'border-[#DEDEDE]/15/70'
           }`}
         >
           {isGoldHub ? (
@@ -397,7 +397,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               {node.data.buttons.slice(0, 2).map((b) => (
                 <span
                   key={b.id}
-                  className="px-2 py-0.5 rounded bg-[#0084ff]/15 border border-[#0084ff]/40 text-[#38a1ff] font-semibold text-[9px] truncate flex-1 text-center"
+                  className="px-2 py-0.5 rounded bg-[#FCDD27]/15 border border-[#FCDD27]/40 text-[#ffe347] font-semibold text-[9px] truncate flex-1 text-center"
                 >
                   {b.label}
                 </span>
@@ -414,7 +414,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
                 <Tag className="w-3 h-3 text-amber-400 shrink-0" />
                 <span>{node.data.tagName || 'Etiqueta CRM'}</span>
               </span>
-              <span className="font-mono text-slate-400 text-[9px]">Action</span>
+              <span className="font-mono text-[#B8CDDE] text-[9px]">Action</span>
             </div>
           ) : node.type === 'router_condition' ? (
             <div className="w-full flex items-center justify-between font-semibold">
@@ -434,7 +434,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               <span className="text-rose-400">3.Email</span>
             </div>
           ) : node.stats ? (
-            <div className="w-full flex items-center justify-between text-[9px] text-slate-400 font-mono">
+            <div className="w-full flex items-center justify-between text-[9px] text-[#B8CDDE] font-mono">
               <span>
                 Sent <strong className="text-slate-200">{node.stats.sent}</strong>
               </span>
@@ -451,11 +451,11 @@ export const NodeCard: React.FC<NodeCardProps> = ({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>AI Tools Activas</span>
               </span>
-              <span className="text-indigo-400 font-mono">Gemini 3.8</span>
+              <span className="text-[#FCDD27] font-mono">Gemini 3.8</span>
             </div>
           ) : (
-            <div className="w-full flex items-center justify-between text-slate-400">
-              <span className="font-medium text-slate-300">ManyChat Step</span>
+            <div className="w-full flex items-center justify-between text-[#B8CDDE]">
+              <span className="font-medium text-[#F0F0F0]">Paso del Flujo</span>
               <span className="font-mono text-[9px] text-emerald-400">Activo</span>
             </div>
           )}
@@ -474,7 +474,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onStartConnect(e, node.id, 'route-call');
             }}
-            className="absolute -right-3 top-[25%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-amber-500 hover:bg-amber-600 hover:scale-125 transition-all z-30 group shadow-md"
+            className="absolute -right-3 top-[25%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-amber-500 hover:bg-amber-600 hover:scale-125 transition-all z-30 group shadow-md"
             title="Ruta 1: Llamada Telefónica IA (Synthflow)"
           >
             <div className="w-2 h-2 rounded-full bg-amber-400 group-hover:bg-white pointer-events-none transition-colors" />
@@ -492,7 +492,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onStartConnect(e, node.id, 'route-wa');
             }}
-            className="absolute -right-3 top-[50%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-emerald-500 hover:bg-emerald-600 hover:scale-125 transition-all z-30 group shadow-md"
+            className="absolute -right-3 top-[50%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-emerald-500 hover:bg-emerald-600 hover:scale-125 transition-all z-30 group shadow-md"
             title="Ruta 2: WhatsApp Conversacional (Gemini)"
           >
             <div className="w-2 h-2 rounded-full bg-emerald-400 group-hover:bg-white pointer-events-none transition-colors" />
@@ -510,7 +510,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onStartConnect(e, node.id, 'route-email');
             }}
-            className="absolute -right-3 top-[75%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-rose-500 hover:bg-rose-600 hover:scale-125 transition-all z-30 group shadow-md"
+            className="absolute -right-3 top-[75%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-rose-500 hover:bg-rose-600 hover:scale-125 transition-all z-30 group shadow-md"
             title="Ruta 3: Notificación Correo (Gmail)"
           >
             <div className="w-2 h-2 rounded-full bg-rose-400 group-hover:bg-white pointer-events-none transition-colors" />
@@ -530,7 +530,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onStartConnect(e, node.id, 'route-a');
             }}
-            className="absolute -right-3 top-[33%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-fuchsia-500 hover:bg-fuchsia-600 hover:scale-125 transition-all z-30 group shadow-md"
+            className="absolute -right-3 top-[33%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-fuchsia-500 hover:bg-fuchsia-600 hover:scale-125 transition-all z-30 group shadow-md"
             title="Conectar Variante A (50%)"
           >
             <div className="w-2 h-2 rounded-full bg-fuchsia-400 group-hover:bg-white pointer-events-none transition-colors" />
@@ -548,7 +548,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onStartConnect(e, node.id, 'route-b');
             }}
-            className="absolute -right-3 top-[67%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-sky-500 hover:bg-sky-600 hover:scale-125 transition-all z-30 group shadow-md"
+            className="absolute -right-3 top-[67%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-sky-500 hover:bg-sky-600 hover:scale-125 transition-all z-30 group shadow-md"
             title="Conectar Variante B (50%)"
           >
             <div className="w-2 h-2 rounded-full bg-sky-400 group-hover:bg-white pointer-events-none transition-colors" />
@@ -568,7 +568,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onStartConnect(e, node.id, 'yes');
             }}
-            className="absolute -right-3 top-[33%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-emerald-500 hover:bg-emerald-600 hover:scale-125 transition-all z-30 group shadow-md"
+            className="absolute -right-3 top-[33%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-emerald-500 hover:bg-emerald-600 hover:scale-125 transition-all z-30 group shadow-md"
             title="Conectar rama True / SÍ"
           >
             <div className="w-2 h-2 rounded-full bg-emerald-400 group-hover:bg-white pointer-events-none transition-colors" />
@@ -586,7 +586,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
               e.stopPropagation();
               onStartConnect(e, node.id, 'no');
             }}
-            className="absolute -right-3 top-[67%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-rose-500 hover:bg-rose-600 hover:scale-125 transition-all z-30 group shadow-md"
+            className="absolute -right-3 top-[67%] -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-rose-500 hover:bg-rose-600 hover:scale-125 transition-all z-30 group shadow-md"
             title="Conectar rama False / NO"
           >
             <div className="w-2 h-2 rounded-full bg-rose-400 group-hover:bg-white pointer-events-none transition-colors" />
@@ -605,11 +605,11 @@ export const NodeCard: React.FC<NodeCardProps> = ({
             e.stopPropagation();
             onStartConnect(e, node.id, 'out');
           }}
-          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-slate-900 border-2 border-[#0084ff] hover:bg-[#0084ff] hover:scale-125 transition-all z-30 group shadow-md"
+          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center cursor-crosshair bg-[#303133] border-2 border-[#FCDD27] hover:bg-[#FCDD27] hover:scale-125 transition-all z-30 group shadow-md"
           title="Arrastra o haz clic para conectar con siguiente paso"
         >
-          <div className="w-2 h-2 rounded-full bg-[#38a1ff] group-hover:bg-white pointer-events-none transition-colors" />
-          <span className="absolute left-full ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-950 text-[#38a1ff] border border-[#0084ff]/60 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-40">
+          <div className="w-2 h-2 rounded-full bg-[#ffe347] group-hover:bg-white pointer-events-none transition-colors" />
+          <span className="absolute left-full ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#202123] text-[#ffe347] border border-[#FCDD27]/60 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-40">
             Next Step
           </span>
         </div>

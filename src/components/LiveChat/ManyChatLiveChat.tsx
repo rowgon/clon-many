@@ -406,56 +406,56 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-slate-950 overflow-hidden">
-      {/* Top Bar: ManyChat Live Chat Header + View Switcher */}
-      <div className="px-6 py-3 bg-slate-900/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div className="h-full flex flex-col bg-[#202123] overflow-hidden">
+      {/* Top Bar: Omnichannel Live Chat Header + View Switcher */}
+      <div className="px-6 py-3 bg-[#303133] border-b border-[#45474A] flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div className="w-9 h-9 rounded-xl bg-[#FCDD27] text-[#202123] flex items-center justify-center font-black">
             <MessageSquare className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-extrabold text-white">
-                ManyChat Omnichannel Live Chat
+              <h1 className="text-sm font-black text-white">
+                Simulador & Chat Omnicanal · {tenant.name}
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Gemini 3.8 Flash + Human Takeover
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FCDD27]/20 text-[#FCDD27] border border-[#FCDD27]/40">
+                Gemini IA + Relevo a Asesor
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
-              Bandeja unificada de Instagram DM, WhatsApp Cloud API y Facebook Messenger con trazabilidad de Function Calling.
+            <p className="text-[11px] text-[#B8CDDE]">
+              Bandeja unificada de WhatsApp Cloud API, Instagram DM, Messenger y Web con agendamiento en Google Calendar.
             </p>
           </div>
         </div>
 
-        <div className="inline-flex p-1 rounded-xl bg-slate-950 border border-slate-800">
+        <div className="inline-flex p-1 rounded-xl bg-[#202123] border border-[#45474A]">
           <button
             onClick={() => setViewMode('omnichannel')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
               viewMode === 'omnichannel'
-                ? 'bg-[#0084FF] text-white shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FCDD27] text-[#202123] shadow'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <Columns className="w-3.5 h-3.5" />
-            <span>Inbox Omnicanal (ManyChat)</span>
+            <span>Bandeja Omnicanal</span>
           </button>
           <button
             onClick={() => setViewMode('simulator')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
               viewMode === 'simulator'
-                ? 'bg-[#0084FF] text-white shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FCDD27] text-[#202123] shadow'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <Smartphone className="w-3.5 h-3.5" />
-            <span>Simulador WhatsApp Clásico</span>
+            <span>Simulador WhatsApp + Logs IA</span>
           </button>
         </div>
       </div>
 
       {viewMode === 'simulator' ? (
-        <div className="flex-1 max-w-[1600px] w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-y-auto">
+        <div className="flex-1 max-w-[1600px] w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-y-auto bg-[#202123]">
           <div className="lg:col-span-5 h-[calc(100vh-140px)]">
             <WhatsAppSimulator
               tenant={tenant}
@@ -476,35 +476,35 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
       ) : (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
           {/* COLUMN 1: Conversations List */}
-          <div className="mc-pane lg:col-span-3 border-r border-slate-800 bg-slate-900/50 flex flex-col h-full overflow-hidden">
+          <div className="mc-pane lg:col-span-3 border-r border-[#45474A] bg-[#262729] flex flex-col h-full overflow-hidden">
             {/* Open / Closed Filter + Channel Filter */}
-            <div className="p-3 border-b border-slate-800 space-y-2.5">
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-bold">
+            <div className="p-3 border-b border-[#45474A] space-y-2.5">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#202123] border border-[#45474A] text-[11px] font-bold">
                 <button
                   onClick={() => setStatusFilter('open')}
                   className={`py-1 rounded-lg cursor-pointer ${
                     statusFilter === 'open'
-                      ? 'bg-slate-800 text-white'
+                      ? 'bg-[#303133] text-[#FCDD27]'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Open ({threads.filter((t) => t.status === 'open').length})
+                  Abiertos ({threads.filter((t) => t.status === 'open').length})
                 </button>
                 <button
                   onClick={() => setStatusFilter('closed')}
                   className={`py-1 rounded-lg cursor-pointer ${
                     statusFilter === 'closed'
-                      ? 'bg-slate-800 text-white'
+                      ? 'bg-[#303133] text-[#FCDD27]'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Closed ({threads.filter((t) => t.status === 'closed').length})
+                  Cerrados ({threads.filter((t) => t.status === 'closed').length})
                 </button>
                 <button
                   onClick={() => setStatusFilter('all')}
                   className={`py-1 rounded-lg cursor-pointer ${
                     statusFilter === 'all'
-                      ? 'bg-slate-800 text-white'
+                      ? 'bg-[#303133] text-[#FCDD27]'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -517,10 +517,10 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                   <button
                     key={ch}
                     onClick={() => setChannelFilter(ch)}
-                    className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold uppercase border transition-colors cursor-pointer ${
+                    className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-black uppercase border transition-colors cursor-pointer ${
                       channelFilter === ch
-                        ? 'bg-[#0084FF]/20 text-[#38BDF8] border-[#0084FF]/50'
-                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+                        ? 'bg-[#FCDD27] text-[#202123] border-[#FCDD27]'
+                        : 'bg-[#202123] text-slate-300 border-[#45474A] hover:text-white'
                     }`}
                   >
                     {ch === 'all' ? 'Todos' : ch === 'instagram' ? 'IG' : ch === 'whatsapp' ? 'WA' : 'FB'}
@@ -530,7 +530,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
             </div>
 
             {/* Thread List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
+            <div className="flex-1 overflow-y-auto divide-y divide-[#45474A]/60">
               {filteredThreads.map((thread) => {
                 const isSelected = thread.id === activeThread?.id;
                 const lastMsg = thread.messages[thread.messages.length - 1];
@@ -545,15 +545,15 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                     }}
                     className={`w-full p-3.5 text-left transition-colors cursor-pointer flex items-start gap-3 ${
                       isSelected
-                        ? 'bg-[#0084FF]/15 border-l-4 border-l-[#0084FF]'
-                        : 'hover:bg-slate-900'
+                        ? 'bg-[#303133] border-l-4 border-l-[#FCDD27]'
+                        : 'hover:bg-[#303133]/60'
                     }`}
                   >
                     <div className="relative shrink-0">
-                      <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-white text-xs">
+                      <div className="w-10 h-10 rounded-full bg-[#202123] border border-[#45474A] flex items-center justify-center font-bold text-[#FCDD27] text-xs">
                         {thread.name.charAt(0)}
                       </div>
-                      <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-slate-950 border border-slate-700 flex items-center justify-center">
+                      <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#202123] border border-[#45474A] flex items-center justify-center">
                         {getChannelIcon(thread.channel)}
                       </span>
                     </div>
@@ -563,23 +563,23 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                         <span className="text-xs font-bold text-white truncate">
                           {thread.name}
                         </span>
-                        <span className="text-[10px] text-slate-500 shrink-0">
+                        <span className="text-[10px] text-slate-400 shrink-0">
                           {lastMsg?.time}
                         </span>
                       </div>
 
-                      <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                      <p className="text-[11px] text-slate-300 line-clamp-1 mt-0.5">
                         {lastMsg?.text}
                       </p>
 
                       <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                         {thread.botPaused ? (
                           <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                            Agente Humano
+                            Asesor Humano
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                            Bot Gemini
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#B8CDDE]/20 text-[#B8CDDE] border border-[#B8CDDE]/30">
+                            Agente IA Activo
                           </span>
                         )}
 
@@ -590,7 +590,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                         )}
 
                         {thread.unread > 0 && (
-                          <span className="ml-auto px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-[#0084FF] text-white">
+                          <span className="ml-auto px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-[#FCDD27] text-[#202123]">
                             {thread.unread}
                           </span>
                         )}
@@ -603,16 +603,16 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
           </div>
 
           {/* COLUMN 2: Active Chat Thread */}
-          <div className="mc-pane lg:col-span-5 flex flex-col h-full bg-slate-950 border-r border-slate-800 overflow-hidden">
+          <div className="mc-pane lg:col-span-5 flex flex-col h-full bg-[#202123] border-r border-[#45474A] overflow-hidden">
             {/* Active Conversation Top Toolbar */}
-            <div className="px-4 py-3 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div className="px-4 py-3 bg-[#303133] border-b border-[#45474A] flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 {getChannelIcon(activeThread.channel)}
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate">
                     {activeThread.name}
                   </div>
-                  <div className="text-[10px] text-slate-400 truncate">
+                  <div className="text-[10px] text-[#B8CDDE] truncate">
                     {activeThread.handleOrPhone}
                   </div>
                 </div>
@@ -626,8 +626,8 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                   }
                   className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer flex items-center gap-1 ${
                     activeThread.within24h
-                      ? 'bg-emerald-950/60 border-emerald-600/50 text-emerald-300'
-                      : 'bg-rose-950/60 border-rose-600/50 text-rose-300'
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                      : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
                   }`}
                   title="Haz clic para simular expiración o apertura de la ventana de 24 horas de Meta"
                 >
@@ -642,19 +642,19 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                   }
                   className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer flex items-center gap-1 ${
                     activeThread.botPaused
-                      ? 'bg-amber-950/70 border-amber-500/60 text-amber-300'
-                      : 'bg-indigo-950/70 border-indigo-500/60 text-indigo-300'
+                      ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                      : 'bg-[#FCDD27]/20 border-[#FCDD27]/40 text-[#FCDD27]'
                   }`}
                 >
                   {activeThread.botPaused ? (
                     <>
                       <UserCheck className="w-3 h-3" />
-                      <span>Bot en Pausa (Humano)</span>
+                      <span>En Pausa (Asesor)</span>
                     </>
                   ) : (
                     <>
                       <Bot className="w-3 h-3" />
-                      <span>Bot Gemini Activo</span>
+                      <span>Agente IA Activo</span>
                     </>
                   )}
                 </button>
@@ -667,7 +667,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                       status: t.status === 'open' ? 'closed' : 'open',
                     }))
                   }
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#202123] hover:bg-black border border-[#45474A] text-[10px] font-bold text-slate-200 cursor-pointer"
                 >
                   {activeThread.status === 'open' ? 'Cerrar Chat' : 'Reabrir'}
                 </button>
@@ -680,12 +680,12 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                   <span className="text-[11px]">
-                    Han pasado +24h desde el último mensaje del contacto. Meta bloquea texto libre.
+                    Han pasado +24h desde el último mensaje del contacto. Meta requiere Plantilla HSM.
                   </span>
                 </div>
                 <button
                   onClick={handleSendHsmReactivation}
-                  className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] shrink-0 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] font-black text-[10px] shrink-0 cursor-pointer"
                 >
                   Enviar Plantilla HSM
                 </button>
@@ -721,28 +721,28 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                     <div
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow ${
                         isInbound
-                          ? 'bg-slate-800 text-slate-100 rounded-tl-sm border border-slate-700'
+                          ? 'bg-[#303133] text-slate-100 rounded-tl-sm border border-[#45474A]'
                           : msg.sender === 'bot'
-                          ? 'bg-gradient-to-br from-[#0084FF] to-indigo-600 text-white rounded-tr-sm'
+                          ? 'bg-[#FCDD27] text-[#202123] font-medium rounded-tr-sm'
                           : 'bg-emerald-700 text-white rounded-tr-sm'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 text-[10px] opacity-80 mb-1 font-semibold">
+                      <div className="flex items-center gap-1.5 text-[10px] opacity-80 mb-1 font-bold">
                         {isInbound ? (
                           <span>👤 {activeThread.name}</span>
                         ) : msg.sender === 'bot' ? (
-                          <span>🤖 Gemini 3.8 Flash AI</span>
+                          <span>🤖 Agente IA · {tenant.name}</span>
                         ) : (
-                          <span>🧑‍💼 Agente Humano (Live Chat)</span>
+                          <span>🧑‍💼 Asesor Comercial</span>
                         )}
                         <span>· {msg.time}</span>
                       </div>
                       <p className="whitespace-pre-line">{msg.text}</p>
 
                       {msg.toolExecuted && (
-                        <div className="mt-2 pt-1.5 border-t border-white/20 flex items-center gap-1.5 text-[10px] font-mono text-amber-200">
+                        <div className="mt-2 pt-1.5 border-t border-black/20 flex items-center gap-1.5 text-[10px] font-mono text-[#202123] font-bold">
                           <Sparkles className="w-3 h-3" />
-                          <span>Function Call: {msg.toolExecuted}()</span>
+                          <span>Acción ejecutada: {msg.toolExecuted}()</span>
                         </div>
                       )}
                     </div>
@@ -751,23 +751,23 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
               })}
 
               {isSending && (
-                <div className="flex items-center gap-2 text-xs text-indigo-300 animate-pulse">
+                <div className="flex items-center gap-2 text-xs text-[#FCDD27] animate-pulse">
                   <Bot className="w-4 h-4" />
-                  <span>Gemini 3.8 Flash está razonando y verificando herramientas...</span>
+                  <span>El Agente IA está razonando y consultando Google Calendar...</span>
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
             {/* Quick Simulation Pills */}
-            <div className="px-4 py-2 bg-slate-900/70 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto">
-              <span className="text-[10px] font-bold text-slate-400 shrink-0">
-                Disparadores Rápidos:
+            <div className="px-4 py-2 bg-[#262729] border-t border-[#45474A] flex items-center gap-1.5 overflow-x-auto">
+              <span className="text-[10px] font-bold text-[#B8CDDE] shrink-0">
+                Probar Respuesta IA:
               </span>
               {[
-                'Quiero agendar una cita mañana a las 11am',
+                'Quiero agendar una visita mañana a las 11am',
                 '¿Qué horarios tienen disponibles mañana?',
-                'INFO sobre el plan Pro de ManyChat',
+                'Vi el anuncio en Instagram, ¿qué precios tienen en preventa?',
               ].map((sample) => (
                 <button
                   key={sample}
@@ -775,7 +775,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                     setComposerMode('lead_sim');
                     handleSendMessage(sample);
                   }}
-                  className="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] text-sky-300 border border-slate-700 shrink-0 cursor-pointer"
+                  className="px-2.5 py-1 rounded-full bg-[#303133] hover:bg-[#3c3e42] text-[10px] text-[#FCDD27] border border-[#45474A] shrink-0 cursor-pointer font-semibold"
                 >
                   "{sample}"
                 </button>
@@ -783,35 +783,35 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
             </div>
 
             {/* Composer Box */}
-            <div className="p-3 bg-slate-900 border-t border-slate-800 space-y-2 shrink-0">
+            <div className="p-3 bg-[#303133] border-t border-[#45474A] space-y-2 shrink-0">
               {/* Composer Mode Selector */}
               <div className="flex items-center gap-1.5 text-[11px]">
                 <button
                   onClick={() => setComposerMode('lead_sim')}
-                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg font-black cursor-pointer ${
                     composerMode === 'lead_sim'
-                      ? 'bg-[#0084FF] text-white'
-                      : 'bg-slate-950 text-slate-400 hover:text-white'
+                      ? 'bg-[#FCDD27] text-[#202123]'
+                      : 'bg-[#202123] text-slate-300 hover:text-white'
                   }`}
                 >
-                  👤 Simular Mensaje del Cliente (Probar Bot IA)
+                  👤 Simular Mensaje del Comprador
                 </button>
                 <button
                   onClick={() => setComposerMode('agent_reply')}
                   className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
                     composerMode === 'agent_reply'
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-950 text-slate-400 hover:text-white'
+                      : 'bg-[#202123] text-slate-300 hover:text-white'
                   }`}
                 >
-                  🧑‍💼 Responder como Agente
+                  🧑‍💼 Responder como Asesor
                 </button>
                 <button
                   onClick={() => setComposerMode('internal_note')}
                   className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
                     composerMode === 'internal_note'
-                      ? 'bg-amber-500 text-slate-950'
-                      : 'bg-slate-950 text-slate-400 hover:text-white'
+                      ? 'bg-amber-500 text-[#202123]'
+                      : 'bg-[#202123] text-slate-300 hover:text-white'
                   }`}
                 >
                   📝 Nota Interna
@@ -831,17 +831,17 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                   }}
                   placeholder={
                     composerMode === 'lead_sim'
-                      ? `Escribe como ${activeThread.name} para activar a Gemini 3.8 Flash...`
+                      ? `Escribe como ${activeThread.name} para probar el Agente IA de ${tenant.name}...`
                       : composerMode === 'agent_reply'
-                      ? 'Escribe respuesta como agente humano (pausará el bot)...'
-                      : 'Escribe una nota privada para tu equipo...'
+                      ? 'Escribe respuesta como asesor humano (pausará el bot)...'
+                      : 'Escribe una nota privada para el equipo comercial...'
                   }
-                  className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-[#0084FF]"
+                  className="flex-1 px-3.5 py-2 rounded-xl bg-[#202123] border border-[#45474A] text-xs text-white focus:outline-none focus:border-[#FCDD27]"
                 />
                 <button
                   onClick={() => handleSendMessage()}
                   disabled={isSending}
-                  className="px-4 py-2 rounded-xl bg-[#0084FF] hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Enviar</span>
@@ -851,29 +851,29 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
           </div>
 
           {/* COLUMN 3: Contact CRM Profile + AI Studio Function Trace */}
-          <div className="mc-pane lg:col-span-4 flex flex-col h-full bg-slate-900/60 overflow-hidden">
-            <div className="p-2.5 border-b border-slate-800 flex items-center gap-1.5 bg-slate-900">
+          <div className="mc-pane lg:col-span-4 flex flex-col h-full bg-[#262729] overflow-hidden">
+            <div className="p-2.5 border-b border-[#45474A] flex items-center gap-1.5 bg-[#303133]">
               <button
                 onClick={() => setRightPanelTab('crm')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-black cursor-pointer flex items-center justify-center gap-1.5 ${
                   rightPanelTab === 'crm'
-                    ? 'bg-[#0084FF] text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#FCDD27] text-[#202123]'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <Tag className="w-3.5 h-3.5" />
-                <span>Ficha Contacto ManyChat</span>
+                <span>Ficha del Comprador (CRM)</span>
               </button>
               <button
                 onClick={() => setRightPanelTab('inspector')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-black cursor-pointer flex items-center justify-center gap-1.5 ${
                   rightPanelTab === 'inspector'
-                    ? 'bg-[#0084FF] text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#FCDD27] text-[#202123]'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <Terminal className="w-3.5 h-3.5" />
-                <span>AI Studio Logs ({toolExecutions.length})</span>
+                <span>Trazabilidad IA ({toolExecutions.length})</span>
               </button>
             </div>
 
@@ -889,31 +889,31 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
             ) : (
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {/* Contact Summary Card */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-xl bg-[#202123] border border-[#45474A] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-extrabold text-white">
                       {activeThread.name}
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                      Subscribed
+                      Activo en Ciclo 35d
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">{activeThread.handleOrPhone}</p>
-                  <p className="text-xs text-slate-400">{activeThread.email}</p>
+                  <p className="text-xs text-[#B8CDDE]">{activeThread.handleOrPhone}</p>
+                  <p className="text-xs text-slate-300">{activeThread.email}</p>
                 </div>
 
                 {/* Tags Manager */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                <div className="p-4 rounded-xl bg-[#202123] border border-[#45474A] space-y-3">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-[#FCDD27] flex items-center gap-1.5">
                     <Tag className="w-3.5 h-3.5" />
-                    <span>Etiquetas del Contacto (ManyChat Tags)</span>
+                    <span>Etiquetas enviadas al CRM</span>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
                     {activeThread.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-sky-300 border border-slate-700"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#303133] text-[#B8CDDE] border border-[#45474A]"
                       >
                         <span>{tag}</span>
                         <button
@@ -923,7 +923,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                               tags: t.tags.filter((x) => x !== tag),
                             }))
                           }
-                          className="text-slate-500 hover:text-rose-400 cursor-pointer"
+                          className="text-slate-400 hover:text-rose-400 cursor-pointer"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -936,8 +936,8 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                       type="text"
                       value={newTagText}
                       onChange={(e) => setNewTagText(e.target.value)}
-                      placeholder="Añadir etiqueta..."
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white"
+                      placeholder="Añadir etiqueta comercial..."
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#303133] border border-[#45474A] text-xs text-white focus:outline-none focus:border-[#FCDD27]"
                     />
                     <button
                       onClick={() => {
@@ -949,7 +949,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                         }));
                         setNewTagText('');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#FCDD27] hover:bg-[#ffe347] text-xs font-black text-[#202123] cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -957,30 +957,30 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                 </div>
 
                 {/* Custom Fields */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Custom Fields Sincronizados</span>
+                <div className="p-4 rounded-xl bg-[#202123] border border-[#45474A] space-y-2.5">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-[#B8CDDE] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#FCDD27]" />
+                    <span>Atributos y Origen de Campaña</span>
                   </div>
                   {Object.entries(activeThread.customFields).map(([k, v]) => (
                     <div
                       key={k}
-                      className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800 text-xs"
+                      className="flex items-center justify-between p-2 rounded-lg bg-[#303133] border border-[#45474A] text-xs"
                     >
-                      <span className="font-mono text-[11px] text-slate-400">{k}</span>
-                      <span className="font-semibold text-white">{v}</span>
+                      <span className="font-mono text-[11px] text-[#B8CDDE]">{k}</span>
+                      <span className="font-bold text-white">{v}</span>
                     </div>
                   ))}
                 </div>
 
                 {/* Quick Book Appointment Action */}
-                <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-600/30 space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
+                <div className="p-4 rounded-xl bg-[#202123] border border-[#FCDD27]/40 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-black text-[#FCDD27]">
                     <Calendar className="w-4 h-4" />
-                    <span>Agendamiento Directo Google Calendar</span>
+                    <span>Agendar Visita en Google Calendar</span>
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    Puedes pedirle a Gemini en el chat que agende por ti o crear la cita manualmente con aislamiento RLS:
+                  <p className="text-[11px] text-slate-300">
+                    Puedes pedirle al Agente IA en el chat que agende por ti o confirmar la cita manualmente para {tenant.name}:
                   </p>
                   <button
                     onClick={() => {
@@ -992,7 +992,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                         email: activeThread.email,
                         startDateTime: new Date(Date.now() + 86400000).toISOString(),
                         status: 'confirmed',
-                        notes: 'Agendada desde ManyChat Live Chat',
+                        notes: `Agendada desde Bandeja Omnicanal (${tenant.name})`,
                         createdAt: new Date().toISOString(),
                         source: 'gemini_whatsapp',
                       };
@@ -1006,7 +1006,7 @@ export const ManyChatLiveChat: React.FC<ManyChatLiveChatProps> = ({
                         },
                       }));
                     }}
-                    className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black cursor-pointer"
                   >
                     + Confirmar Cita 11:00 AM en Calendar
                   </button>

@@ -1105,7 +1105,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   callNode.data.enabled !== false
                     ? 'bg-[#FCDD27] text-[#202123] shadow-sm'
-                    : 'bg-[#202123] text-slate-400 border border-slate-700'
+                    : 'bg-[#202123] text-[#B8CDDE] border border-[#DEDEDE]/20'
                 }`}
                 title="Activar o desactivar las llamadas de voz con IA en este flujo"
               >
@@ -1119,7 +1119,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   waNode.data.enabled !== false
                     ? 'bg-[#FCDD27] text-[#202123] shadow-sm'
-                    : 'bg-[#202123] text-slate-400 border border-slate-700'
+                    : 'bg-[#202123] text-[#B8CDDE] border border-[#DEDEDE]/20'
                 }`}
                 title="Activar o desactivar el seguimiento por WhatsApp IA"
               >
@@ -1133,7 +1133,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   emailNode.data.enabled !== false
                     ? 'bg-[#FCDD27] text-[#202123] shadow-sm'
-                    : 'bg-[#202123] text-slate-400 border border-slate-700'
+                    : 'bg-[#202123] text-[#B8CDDE] border border-[#DEDEDE]/20'
                 }`}
                 title="Activar o desactivar el envío de correos de seguimiento"
               >
@@ -1243,20 +1243,20 @@ export const Canvas: React.FC<CanvasProps> = ({
         )}
 
         {/* Zoom & Canvas Controls (Bottom Left) */}
-        <div className="absolute bottom-6 left-6 flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1 shadow-lg z-30">
+        <div className="absolute bottom-6 left-6 flex items-center gap-1 bg-[#303133] border border-[#DEDEDE]/15 rounded-lg p-1 shadow-lg z-30">
           <button
             onClick={() => setZoom(Math.min(zoom + 0.15, 1.8))}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors cursor-pointer"
+            className="p-1.5 text-[#B8CDDE] hover:text-white hover:bg-[#45474A] rounded transition-colors cursor-pointer"
             title="Acercar zoom"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
-          <span className="text-[11px] font-mono text-slate-400 px-2 select-none">
+          <span className="text-[11px] font-mono text-[#B8CDDE] px-2 select-none">
             {Math.round(zoom * 100)}%
           </span>
           <button
             onClick={() => setZoom(Math.max(zoom - 0.15, 0.4))}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors cursor-pointer"
+            className="p-1.5 text-[#B8CDDE] hover:text-white hover:bg-[#45474A] rounded transition-colors cursor-pointer"
             title="Alejar zoom"
           >
             <ZoomOut className="w-4 h-4" />
@@ -1266,7 +1266,7 @@ export const Canvas: React.FC<CanvasProps> = ({
               setZoom(0.8);
               setPan({ x: 50, y: 50 });
             }}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors cursor-pointer"
+            className="p-1.5 text-[#B8CDDE] hover:text-white hover:bg-[#45474A] rounded transition-colors cursor-pointer"
             title="Centrar vista del flujo"
           >
             <Maximize2 className="w-4 h-4" />
@@ -1274,7 +1274,7 @@ export const Canvas: React.FC<CanvasProps> = ({
         </div>
 
         {/* Connection Visual Legend (Bottom Center) */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 px-4 py-2 bg-slate-900/90 border border-slate-800 rounded-xl text-xs text-slate-400 shadow-xl backdrop-blur-md z-20">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 px-4 py-2 bg-[#303133]/90 border border-[#DEDEDE]/15 rounded-xl text-xs text-[#B8CDDE] shadow-xl backdrop-blur-md z-20">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
             <span className="text-slate-300 font-medium">Flujo Continuo</span>
@@ -1307,8 +1307,8 @@ export const Canvas: React.FC<CanvasProps> = ({
       {/* Publication Modal (Paso 4 del Manual) */}
       {showPublishModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="bg-[#303133] border border-[#DEDEDE]/15 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#DEDEDE]/15">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                 <h3 className="text-sm font-bold text-white">Publicar Flujo de Seguimiento</h3>
@@ -1318,7 +1318,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                   setShowPublishModal(false);
                   setPublishedSuccess(false);
                 }}
-                className="text-slate-400 hover:text-white text-xs cursor-pointer"
+                className="text-[#B8CDDE] hover:text-white text-xs cursor-pointer"
               >
                 Cerrar
               </button>
@@ -1355,7 +1355,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                 <p className="text-xs text-slate-300 leading-relaxed">
                   ¿Estás listo para publicar tu flujo en los canales oficiales de WhatsApp e Instagram?
                 </p>
-                <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
+                <div className="p-3 rounded-lg bg-[#202123] border border-[#DEDEDE]/15 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between text-slate-300">
                     <span>Nodos activos en el flujo:</span>
                     <span className="font-mono font-bold text-white">{nodes.length}</span>
@@ -1373,7 +1373,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPublishModal(false)}
-                    className="px-3 py-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+                    className="px-3 py-1.5 text-xs text-[#B8CDDE] hover:text-white cursor-pointer"
                   >
                     Cancelar
                   </button>

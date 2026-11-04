@@ -82,27 +82,27 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
   return (
     <div className="flex-1 p-6 overflow-y-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#DEDEDE]/15">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-white">
             Base de Conocimientos & Grounding Multi-Tenant
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[#B8CDDE] mt-0.5">
             Documentos, listas de precios y FAQs que Gemini utiliza para responder dudas antes de invocar el agendamiento.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {/* Tenant Switcher */}
-          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs">
-            <span className="text-slate-400">Cliente Activo:</span>
+          <div className="flex items-center gap-2 bg-[#303133] border border-[#DEDEDE]/15 rounded-lg px-3 py-1.5 text-xs">
+            <span className="text-[#B8CDDE]">Cliente Activo:</span>
             <select
               value={selectedTenantId}
               onChange={(e) => onSelectTenant(e.target.value)}
               className="bg-transparent text-white font-medium focus:outline-none cursor-pointer"
             >
               {tenants.map((t) => (
-                <option key={t.id} value={t.id} className="bg-slate-900 text-white">
+                <option key={t.id} value={t.id} className="bg-[#303133] text-white">
                   {t.name}
                 </option>
               ))}
@@ -111,7 +111,7 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
 
           <button
             onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-sm transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#FCDD27] text-[#202123] hover:bg-[#ffe347] rounded-lg shadow-sm transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Añadir Documento</span>
@@ -120,13 +120,13 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
       </div>
 
       {/* Isolation Security Banner */}
-      <div className="p-4 rounded-xl bg-slate-900 border border-emerald-800/40 text-xs text-emerald-300 flex items-start gap-3 shadow-md">
+      <div className="p-4 rounded-xl bg-[#303133] border border-emerald-800/40 text-xs text-emerald-300 flex items-start gap-3 shadow-md">
         <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold text-white block">
             Aislamiento Criptográfico y Vectorial por Tenant (Punto Crítico #4)
           </span>
-          <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+          <p className="text-[#B8CDDE] text-[11px] mt-0.5 leading-relaxed">
             La base de conocimientos de <strong>{currentTenant.name}</strong> está particionada con <code>tenant_id: &apos;{currentTenant.id}&apos;</code>. En Vertex AI y PostgreSQL con <code>pgvector</code>, este índice garantiza que ningún prospecto de otra agencia o clínica tenga acceso a estos precios o datos internos.
           </p>
         </div>
@@ -136,7 +136,7 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
       {showAddForm && (
         <form
           onSubmit={handleAddArticle}
-          className="p-5 rounded-xl bg-slate-900 border border-indigo-700/60 shadow-lg space-y-3.5"
+          className="p-5 rounded-xl bg-[#303133] border border-indigo-700/60 shadow-lg space-y-3.5"
         >
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-white flex items-center gap-2">
@@ -145,7 +145,7 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-slate-400 hover:text-white text-xs"
+              className="text-[#B8CDDE] hover:text-white text-xs"
             >
               Cancelar
             </button>
@@ -161,7 +161,7 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Ej. Precios y Condiciones de Financiamiento"
-              className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500"
+              className="w-full px-3 py-2 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-white focus:outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -175,14 +175,14 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
               value={newContent}
               onChange={(e) => setNewContent(e.target.value)}
               placeholder="Escribe la información detallada que Gemini usará para responder..."
-              className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500"
+              className="w-full px-3 py-2 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-white focus:outline-none focus:border-indigo-500"
             />
           </div>
 
           <div className="flex justify-end gap-2">
             <button
               type="submit"
-              className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors cursor-pointer"
+              className="px-4 py-1.5 text-xs font-semibold text-white bg-[#FCDD27] text-[#202123] hover:bg-[#ffe347] rounded-lg transition-colors cursor-pointer"
             >
               Guardar Documento
             </button>
@@ -195,7 +195,7 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
         {articles.map((item, index) => (
           <div
             key={item.id}
-            className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5 flex flex-col justify-between"
+            className="p-4 rounded-xl bg-[#303133] border border-[#DEDEDE]/15 space-y-2.5 flex flex-col justify-between"
           >
             <div>
               <div className="flex items-center justify-between">
@@ -216,7 +216,7 @@ export const GroundingStudio: React.FC<GroundingStudioProps> = ({
               </p>
             </div>
 
-            <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
+            <div className="pt-2 border-t border-[#DEDEDE]/15/80 flex items-center justify-between text-[10px] text-slate-500">
               <span className="font-mono">ID: {item.id}</span>
               <span className="text-emerald-400 flex items-center gap-1 font-medium">
                 <Sparkles className="w-3 h-3" /> Grounding activo

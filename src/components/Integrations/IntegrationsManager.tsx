@@ -3,12 +3,13 @@ import {
   Calendar,
   Mail,
   CheckCircle2,
-  XCircle,
   ShieldCheck,
   ExternalLink,
   RefreshCw,
-  Clock,
-  Sparkles,
+  Webhook,
+  PhoneCall,
+  Key,
+  Check
 } from 'lucide-react';
 import { GoogleIntegrationState, TenantInfo } from '../../types/flow';
 
@@ -31,11 +32,17 @@ export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
 }) => {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [emailInput, setEmailInput] = useState(
-    integrationState.connectedEmail || 'roman.gonzalez@mktndigital.agency'
+    integrationState.connectedEmail || `citas@${tenant.id.replace(/[^a-z0-9]/gi, '')}.com`
   );
   const [calendarInput, setCalendarInput] = useState(
-    integrationState.calendarName || 'Agenda Comercial Principal'
+    integrationState.calendarName || `Agenda Comercial · ${tenant.name}`
   );
+  const [crmWebhookUrl, setCrmWebhookUrl] = useState(
+    `https://crm.agency4realestate.com/api/v1/tenants/${tenant.id}/events`
+  );
+  const [crmSecretToken, setCrmSecretToken] = useState(`a4r_live_sk_${tenant.id}_99281`);
+  const [synthflowModelId, setSynthflowModelId] = useState(`sf_voice_${tenant.id}_es_mx`);
+  const [savedCrm, setSavedCrm] = useState(false);
 
   const handleConnect = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,32 +53,43 @@ export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
     setShowAuthModal(false);
   };
 
+  const handleSaveCrmConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavedCrm(true);
+    setTimeout(() => setSavedCrm(false), 2000);
+  };
+
   return (
-    <div className="flex-1 p-6 overflow-y-auto space-y-6">
-      {/* Title & Description from Manual Paso 2 */}
-      <div className="pb-4 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-400 uppercase tracking-wider">
-              Paso 2 del Manual
-            </span>
-            <h2 className="text-xl font-bold tracking-tight text-white">
-              Conecta tu Calendario y Correo (Google Workspace)
-            </h2>
+    <div className="flex-1 p-6 max-w-6xl mx-auto overflow-y-auto space-y-6 text-white">
+      {/* Header Banner */}
+      <div className="bg-[#202123] border border-[#45474A] rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FCDD27] text-[#202123] text-xs font-black uppercase tracking-wider">
+            Paso 2 · Google Calendar, Voz IA y Webhook de tu CRM
           </div>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Tu asistente necesita ver cuándo estás libre para no agendar citas a la misma hora, consultar huecos disponibles en tiempo real y enviar correos de confirmación inmediatos a tus clientes.
+          <h2 className="text-2xl font-black tracking-tight text-white">
+            Calendario, Correo y Conexión al CRM de {tenant.name}
+          </h2>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Conecta Google Calendar para agendar visitas reales sin choques de horario y configura el{' '}
+            <strong className="text-[#FCDD27]">Webhook Saliente</strong> hacia el CRM de este cliente.
           </p>
         </div>
 
         {integrationState.isConnected ? (
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-xs font-semibold">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
               <CheckCircle2 className="w-4 h-4" /> Google Sincronizado
             </span>
             <button
+              onClick={() => setShowAuthModal(true)}
+              className="px-3.5 py-2 text-xs font-black bg-[#FCDD27] text-[#202123] hover:bg-[#ffe347] rounded-xl transition-colors cursor-pointer"
+            >
+              Cambiar Cuenta
+            </button>
+            <button
               onClick={onDisconnect}
-              className="px-3 py-1.5 text-xs text-slate-400 hover:text-rose-400 hover:bg-slate-900 border border-slate-800 rounded-lg transition-colors cursor-pointer"
+              className="px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/20 border border-rose-500/30 rounded-xl transition-colors cursor-pointer font-bold"
             >
               Desconectar
             </button>
@@ -79,111 +97,206 @@ export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
         ) : (
           <button
             onClick={() => setShowAuthModal(true)}
-            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-md transition-colors cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 text-xs font-black text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] rounded-xl shadow-md transition-colors cursor-pointer shrink-0"
           >
             <Calendar className="w-4 h-4" />
-            <span>Iniciar sesión con Google</span>
+            <span>Conectar Google Workspace</span>
           </button>
         )}
       </div>
 
       {/* Integration Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Google Calendar Card */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                integrationState.isConnected
-                  ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60'
-                  : 'bg-slate-800 text-slate-400'
-              }`}
-            >
-              {integrationState.isConnected ? 'Sincronizado' : 'Inactivo'}
-            </span>
-          </div>
-
-          <div>
-            <h4 className="text-sm font-bold text-white">Google Calendar API</h4>
-            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-              Permite a Gemini ejecutar la función <code>check_calendar_availability</code> para leer tus horarios libres y <code>book_appointment</code> para bloquear el evento automáticamente.
-            </p>
-          </div>
-
-          <div className="pt-3 border-t border-slate-800/80 space-y-1.5 text-xs">
+        <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 text-[11px]">Cuenta Conectada:</span>
-              <span className="font-mono text-slate-200 text-xs font-medium">
-                {integrationState.isConnected ? integrationState.connectedEmail : 'Sin cuenta'}
+              <div className="w-10 h-10 rounded-xl bg-[#FCDD27]/20 text-[#FCDD27] border border-[#FCDD27]/40 flex items-center justify-center">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  integrationState.isConnected
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-[#303133] text-slate-300'
+                }`}
+              >
+                {integrationState.isConnected ? '✓ Sincronizado' : 'Inactivo'}
+              </span>
+            </div>
+
+            <div>
+              <h4 className="text-base font-black text-white">Google Calendar API</h4>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                El Agente IA consulta horarios libres (<code>check_calendar_availability</code>) y agenda la visita o videollamada automáticamente.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#45474A] space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Cuenta:</span>
+              <span className="font-mono text-[#FCDD27] font-bold truncate max-w-[180px]">
+                {integrationState.isConnected ? integrationState.connectedEmail : 'Sin vincular'}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 text-[11px]">Calendario Activo:</span>
-              <span className="text-slate-300 text-xs">
-                {integrationState.isConnected ? integrationState.calendarName : 'primary'}
+              <span className="text-slate-400">Agenda:</span>
+              <span className="text-white font-semibold truncate max-w-[180px]">
+                {integrationState.isConnected ? integrationState.calendarName : 'Principal'}
               </span>
             </div>
           </div>
         </div>
 
         {/* Gmail & Workspace Email Card */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center">
-              <Mail className="w-5 h-5" />
+        <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-[#B8CDDE]/20 text-[#B8CDDE] border border-[#B8CDDE]/40 flex items-center justify-center">
+                <Mail className="w-5 h-5" />
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  integrationState.isConnected
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-[#303133] text-slate-300'
+                }`}
+              >
+                {integrationState.isConnected ? '✓ Sincronizado' : 'Inactivo'}
+              </span>
             </div>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                integrationState.isConnected
-                  ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60'
-                  : 'bg-slate-800 text-slate-400'
-              }`}
-            >
-              {integrationState.isConnected ? 'Sincronizado' : 'Inactivo'}
-            </span>
+
+            <div>
+              <h4 className="text-base font-black text-white">Gmail · Fichas y Confirmaciones</h4>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Envía el brochure en PDF durante los intentos de seguimiento de 35 días y la invitación de calendario al confirmar cita.
+              </p>
+            </div>
           </div>
 
-          <div>
-            <h4 className="text-sm font-bold text-white">Gmail / Workspace Email Confirmations</h4>
-            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-              Envía el correo de confirmación de agendamiento con el enlace de Google Meet o mapa de ubicación de manera instantánea tras la confirmación de la cita.
-            </p>
-          </div>
-
-          <div className="pt-3 border-t border-slate-800/80 space-y-1.5 text-xs">
+          <div className="pt-3 border-t border-[#45474A] space-y-1.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 text-[11px]">Envío de Confirmaciones:</span>
-              <span className="text-emerald-400 font-semibold text-xs">Habilitado</span>
+              <span className="text-slate-400">Brochures y Citas:</span>
+              <span className="text-emerald-400 font-bold">Habilitado</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 text-[11px]">Recordatorios Automáticos:</span>
-              <span className="text-indigo-400 text-xs font-medium">24h y 2h antes</span>
+              <span className="text-slate-400">Recordatorios:</span>
+              <span className="text-[#B8CDDE] font-bold">24h y 2h antes</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Synthflow Voice AI Card */}
+        <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+                <PhoneCall className="w-5 h-5" />
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                ✓ Voz IA Activa
+              </span>
+            </div>
+
+            <div>
+              <h4 className="text-base font-black text-white">Synthflow Voice AI (Llamadas)</h4>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Ejecuta la llamada telefónica en menos de 60 segundos al recibir el lead y en los intentos programados del ciclo de 35 días.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#45474A] space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400 shrink-0">ID Asistente Voz:</span>
+              <input
+                type="text"
+                value={synthflowModelId}
+                onChange={(e) => setSynthflowModelId(e.target.value)}
+                className="bg-[#303133] border border-[#45474A] rounded px-2 py-0.5 text-[11px] font-mono text-[#FCDD27] w-40 focus:outline-none focus:border-[#FCDD27]"
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Transcripción a CRM:</span>
+              <span className="text-emerald-400 font-bold">Automática</span>
             </div>
           </div>
         </div>
       </div>
 
+      {/* Outbound CRM Webhook Configuration per Client */}
+      <form
+        onSubmit={handleSaveCrmConfig}
+        className="p-6 rounded-2xl bg-[#202123] border border-[#45474A] space-y-4 shadow-xl"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#45474A] pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-[#FCDD27] text-[#202123] flex items-center justify-center font-black">
+              <Webhook className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-black text-white">
+                Webhook Saliente hacia el CRM del Cliente ({tenant.name})
+              </h3>
+              <p className="text-xs text-[#B8CDDE]">
+                Cada evento (nuevo lead, llamada IA, mensaje WhatsApp, cita agendada o cambio de etapa) se envía por HTTP POST JSON a esta URL.
+              </p>
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            {savedCrm ? <Check className="w-4 h-4" /> : <Key className="w-4 h-4" />}
+            {savedCrm ? '¡Guardado!' : 'Guardar Webhook CRM'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div>
+            <label className="block font-bold text-slate-200 mb-1.5">
+              URL del Endpoint en el CRM del Cliente (POST)
+            </label>
+            <input
+              type="url"
+              value={crmWebhookUrl}
+              onChange={(e) => setCrmWebhookUrl(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#303133] border border-[#45474A] text-[#FCDD27] font-mono text-xs focus:outline-none focus:border-[#FCDD27]"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-200 mb-1.5">
+              Token de Seguridad (Authorization Bearer / Header)
+            </label>
+            <input
+              type="text"
+              value={crmSecretToken}
+              onChange={(e) => setCrmSecretToken(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#303133] border border-[#45474A] text-white font-mono text-xs focus:outline-none focus:border-[#FCDD27]"
+            />
+          </div>
+        </div>
+      </form>
+
       {/* Flow Connections Orchestrator Panel */}
-      <div className="p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 space-y-4">
+      <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/20">
-              <RefreshCw className="w-5 h-5 text-indigo-400" />
+            <div className="w-10 h-10 rounded-xl bg-[#303133] text-[#FCDD27] flex items-center justify-center border border-[#45474A]">
+              <RefreshCw className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-white">
-                  Orquestación y Modificación de Conexiones
+                <h4 className="text-sm font-black text-white">
+                  Orquestación del Flujo de 35 Días ({tenant.name})
                 </h4>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 font-mono">
-                  {edgesCount || 8} cables activos
+                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-[#FCDD27] text-[#202123] font-mono">
+                  {edgesCount || 11} conexiones activas
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Los cables conectan el origen de datos (Google Sheets) con los canales de IA (Synthflow, WhatsApp, Gmail) y el cierre de agenda.
+              <p className="text-xs text-slate-300 mt-0.5">
+                Une los 6 canales de entrada con la secuencia multicanal (Voz IA, WhatsApp, Correo), Google Calendar y el Webhook del CRM.
               </p>
             </div>
           </div>
@@ -191,127 +304,125 @@ export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
           {onNavigateToConnections && (
             <button
               onClick={onNavigateToConnections}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-md transition-all cursor-pointer shrink-0"
+              className="flex items-center gap-2 px-4 py-2 text-xs font-black text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] rounded-xl shadow-md transition-all cursor-pointer shrink-0"
             >
-              <span>Modificar Conexiones</span>
+              <span>Ver Tabla de Conexiones</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        {/* Multi-channel Connections Schema Visualizer */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-1">
+          <div className="p-3.5 rounded-xl bg-[#303133] border border-[#45474A] space-y-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400 font-medium">1. Origen de Datos</span>
-              <span className="text-emerald-400 font-bold">Activo</span>
+              <span className="text-[#B8CDDE] font-bold">1. Captación Omnicanal</span>
+              <span className="text-emerald-400 font-bold">6 Canales</span>
             </div>
-            <p className="text-xs font-semibold text-white truncate">Google Sheets: A4R México</p>
-            <p className="text-[10px] text-slate-500">Mapeo Col A, C, D, E, F hacia variables de flujo</p>
+            <p className="text-xs font-black text-white truncate">
+              Meta, LinkedIn, Web/AEO, Portales y Ads
+            </p>
+            <p className="text-[11px] text-slate-300">
+              Conserva atribución UTM y GCLID de cada campaña
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-amber-900/40 space-y-1">
+          <div className="p-3.5 rounded-xl bg-[#303133] border border-[#FCDD27]/40 space-y-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-amber-400 font-medium">2. Enrutador Paralelo</span>
-              <span className="text-amber-300 font-mono font-bold">3 Ramas</span>
+              <span className="text-[#FCDD27] font-bold">2. Seguimiento 35 Días</span>
+              <span className="text-[#FCDD27] font-mono font-bold">10 Intentos</span>
             </div>
-            <p className="text-xs font-semibold text-white">Llamada + WhatsApp + Email</p>
-            <p className="text-[10px] text-slate-500">Synthflow AI, Gemini Flash y Gmail simultáneos</p>
+            <p className="text-xs font-black text-white">Llamada IA + WhatsApp + Correo</p>
+            <p className="text-[11px] text-slate-300">
+              Cadencia adaptable (1d, 2d, 3d, 5d) con plantillas HSM
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-1">
+          <div className="p-3.5 rounded-xl bg-[#303133] border border-[#45474A] space-y-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400 font-medium">3. Cierre CRM</span>
-              <span className="text-sky-400 font-bold">Sincronizado</span>
+              <span className="text-[#B8CDDE] font-bold">3. Cita y Reporte a CRM</span>
+              <span className="text-emerald-400 font-bold">En Tiempo Real</span>
             </div>
-            <p className="text-xs font-semibold text-white truncate">Google Calendar + Sheets Update</p>
-            <p className="text-[10px] text-slate-500">Bloqueo de horario y actualización de estado</p>
+            <p className="text-xs font-black text-white truncate">
+              Google Calendar + Webhook POST JSON
+            </p>
+            <p className="text-[11px] text-slate-300">
+              Sincroniza etapa, resumen IA y cita confirmada
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Security & Permissions Info */}
-      <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-        <h4 className="text-xs font-bold text-white flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          Permisos Seguros de Google Workspace
-        </h4>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          Nuestra integración solicita únicamente los alcances estrictos de Calendar (<code>calendar.events</code>) y envío de notificaciones (<code>gmail.send</code>). La información permanece encriptada en tránsito y en reposo sobre la infraestructura de Google Cloud.
+      {/* Security Info */}
+      <div className="p-4 rounded-2xl bg-[#202123] border border-[#45474A] flex items-center gap-3">
+        <ShieldCheck className="w-5 h-5 text-[#FCDD27] shrink-0" />
+        <p className="text-xs text-slate-300 leading-relaxed">
+          <strong className="text-white">Aislamiento Multi-Cliente:</strong> Las credenciales de Google Workspace, WhatsApp Cloud API y el Webhook del CRM de{' '}
+          <strong className="text-[#FCDD27]">{tenant.name}</strong> están aisladas de las demás cuentas de la plataforma.
         </p>
       </div>
 
-      {/* Google Authorization Dialog Simulator */}
+      {/* Google Authorization Modal */}
       {showAuthModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-[#202123] border border-[#45474A] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 text-white">
+            <div className="flex items-center justify-between pb-3 border-b border-[#45474A]">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-white text-slate-900 flex items-center justify-center font-bold text-sm">
+                <div className="w-8 h-8 rounded-lg bg-[#FCDD27] text-[#202123] flex items-center justify-center font-black text-sm">
                   G
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">Vincular Google Workspace</h3>
-                  <p className="text-[11px] text-slate-400">Paso 2: Permisos de Calendario y Correo</p>
+                  <h3 className="text-sm font-black text-white">Vincular Google Workspace</h3>
+                  <p className="text-[11px] text-[#B8CDDE]">Cliente: {tenant.name}</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowAuthModal(false)}
-                className="text-slate-400 hover:text-white text-xs cursor-pointer"
+                className="text-slate-400 hover:text-white text-xs font-bold cursor-pointer"
               >
-                Cerrar
+                Cerrar ✕
               </button>
             </div>
 
             <form onSubmit={handleConnect} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Correo Electrónico (Gmail o Workspace)
+                <label className="block text-xs font-bold text-slate-200 mb-1">
+                  Correo Electrónico (Gmail o Google Workspace)
                 </label>
                 <input
                   type="email"
                   required
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white focus:outline-none focus:border-[#FCDD27]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Nombre de la Agenda o Calendario
+                <label className="block text-xs font-bold text-slate-200 mb-1">
+                  Nombre de la Agenda Comercial en Google Calendar
                 </label>
                 <input
                   type="text"
                   required
                   value={calendarInput}
                   onChange={(e) => setCalendarInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white focus:outline-none focus:border-[#FCDD27]"
                 />
-              </div>
-
-              <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2 text-[11px] text-slate-300">
-                <span className="font-semibold text-white block">Permisos que otorgarás al asistente:</span>
-                <div className="space-y-1 text-slate-400">
-                  <div>✓ Ver tus bloques de horarios libres y ocupados</div>
-                  <div>✓ Crear eventos de citas con el nombre y datos del prospecto</div>
-                  <div>✓ Enviar correo de confirmación automático al prospecto</div>
-                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAuthModal(false)}
-                  className="px-3 py-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-slate-300 hover:bg-[#303133] rounded-xl cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-sm transition-colors cursor-pointer"
+                  className="px-5 py-2 text-xs font-black text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] rounded-xl shadow-md cursor-pointer"
                 >
-                  Permitir y Continuar
+                  Autorizar y Sincronizar
                 </button>
               </div>
             </form>

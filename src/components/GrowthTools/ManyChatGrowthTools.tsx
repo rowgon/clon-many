@@ -87,8 +87,8 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
   const [tools, setTools] = useState<GrowthTool[]>(INITIAL_GROWTH_TOOLS);
   const [selectedToolId, setSelectedToolId] = useState<string>('gt-1');
   const [newKeyword, setNewKeyword] = useState('');
-  const [waPhone, setWaPhone] = useState('525548901122');
-  const [waPretext, setWaPretext] = useState('Hola, quiero información sobre el sistema ManyChat + IA');
+  const [waPhone, setWaPhone] = useState('525589204410');
+  const [waPretext, setWaPretext] = useState('Hola, vi el desarrollo en redes y quiero recibir el brochure y precios');
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   const selectedTool = tools.find((t) => t.id === selectedToolId) || tools[0];
@@ -116,11 +116,11 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
       type: 'ig_comment_to_dm',
       channel: 'instagram',
       status: 'active',
-      keywords: ['INFO', 'PRECIO'],
+      keywords: ['INFO', 'PRECIO', 'BROCHURE'],
       postTitle: 'Nuevo Reel / Post de Instagram',
-      autoPublicReply: '¡Ya te envié los detalles por mensaje directo! 📩✨',
+      autoPublicReply: '¡Ya te envié el brochure y precios por mensaje directo! 📩✨',
       autoDmMessage:
-        '¡Hola {{first_name}}! Aquí tienes la información solicitada en tu comentario. ¿Agendamos una llamada rápida?',
+        '¡Hola {{first_name}}! Aquí tienes el brochure solicitado en tu comentario. ¿Agendamos una visita o llamada rápida?',
       impressions: 100,
       optIns: 42,
       conversionRate: '84.0%',
@@ -130,52 +130,52 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-950 p-6 space-y-6">
+    <div className="h-full overflow-y-auto bg-[#202123] p-6 space-y-6 text-white">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+      <div className="bg-[#303133] border border-[#45474A] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400">
+          <div className="w-11 h-11 rounded-xl bg-[#FCDD27] text-[#202123] flex items-center justify-center font-black">
             <Rocket className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-extrabold text-white">
-                ManyChat Growth Tools & Triggers
+              <h1 className="text-lg font-black text-white">
+                Captación en Redes · Comment-to-DM & Enlaces QR
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/30">
-                IG Comment-to-DM · Keywords · QR
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FCDD27]/20 text-[#FCDD27] border border-[#FCDD27]/40">
+                Instagram · Facebook · WhatsApp QR
               </span>
             </div>
-            <p className="text-xs text-slate-400">
-              Convierte comentarios en Reels, menciones en Historias y clics en enlaces QR en conversaciones automatizadas con Gemini 3.8 Flash.
+            <p className="text-xs text-[#B8CDDE]">
+              Convierte comentarios en Reels, menciones en Historias y códigos QR en prospectos dentro del ciclo de seguimiento de 35 días.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
-            onClick={() => onOpenInFlowBuilder?.('manychat-ig-comment-funnel')}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer"
+            onClick={() => onOpenInFlowBuilder?.('a4r-mexico-blueprint')}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#202123] hover:bg-black border border-[#45474A] text-xs font-bold text-[#B8CDDE] cursor-pointer"
           >
-            <GitBranch className="w-4 h-4 text-[#38BDF8]" />
-            <span>Ver Embudo en Flow Builder</span>
+            <GitBranch className="w-4 h-4 text-[#FCDD27]" />
+            <span>Ver en Flujo de Seguimiento</span>
           </button>
           <button
             onClick={handleCreateGrowthTool}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0084FF] hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-[#0084FF]/25 cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black shadow-lg cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Nuevo Growth Tool</span>
+            <span>+ Nuevo Disparador</span>
           </button>
         </div>
       </div>
 
-      {/* Main Split Grid: Growth Tools List + Interactive Comment-to-DM Configurator & Mobile Preview */}
+      {/* Main Split Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left 4 Cols: Growth Tools List & WhatsApp Link Generator */}
+        {/* Left 4 Cols */}
         <div className="lg:col-span-4 space-y-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Growth Tools Activos ({tools.length})
+          <h2 className="text-xs font-black uppercase tracking-wider text-[#FCDD27]">
+            Disparadores Activos ({tools.length})
           </h2>
 
           <div className="space-y-2.5">
@@ -187,12 +187,12 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
                   onClick={() => setSelectedToolId(tool.id)}
                   className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-2.5 ${
                     isSelected
-                      ? 'bg-[#0084FF]/15 border-[#0084FF] shadow-lg'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                      ? 'bg-[#303133] border-[#FCDD27] shadow-lg'
+                      : 'bg-[#262729] border-[#45474A] hover:border-[#B8CDDE]/50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-pink-300">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B8CDDE]">
                       {tool.channel === 'instagram' ? (
                         <Instagram className="w-3.5 h-3.5 text-pink-400" />
                       ) : tool.channel === 'whatsapp' ? (
@@ -220,7 +220,7 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         tool.status === 'active'
                           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                          : 'bg-slate-800 text-slate-400 border-slate-700'
+                          : 'bg-[#202123] text-slate-400 border-[#45474A]'
                       }`}
                     >
                       {tool.status === 'active' ? '● Activo' : 'Pausado'}
@@ -235,14 +235,14 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
                     {tool.keywords.map((kw) => (
                       <span
                         key={kw}
-                        className="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] font-mono text-sky-300"
+                        className="px-2 py-0.5 rounded bg-[#202123] border border-[#45474A] text-[10px] font-mono text-[#FCDD27]"
                       >
                         "{kw}"
                       </span>
                     ))}
                   </div>
 
-                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+                  <div className="pt-2 border-t border-[#45474A] flex items-center justify-between text-[11px] text-slate-300 tabular-nums">
                     <span>Comentarios: {tool.impressions}</span>
                     <span>DMs: {tool.optIns}</span>
                     <span className="text-emerald-400 font-bold">
@@ -255,40 +255,40 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
           </div>
 
           {/* WhatsApp Direct Link & QR Generator Card */}
-          <div className="p-4 rounded-2xl bg-slate-900 border border-emerald-500/30 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
+          <div className="p-4 rounded-2xl bg-[#303133] border border-[#45474A] space-y-3">
+            <div className="flex items-center gap-2 text-xs font-black text-[#FCDD27]">
               <QrCode className="w-4 h-4" />
-              <span>Generador de Link wa.me & QR (ManyChat Ref URL)</span>
+              <span>Generador de Enlace wa.me & QR para Desarrollos</span>
             </div>
             <div className="space-y-2 text-xs">
               <div>
-                <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">
+                <label className="block text-[10px] text-[#B8CDDE] uppercase font-bold mb-1">
                   Número WhatsApp Business
                 </label>
                 <input
                   type="text"
                   value={waPhone}
                   onChange={(e) => setWaPhone(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono text-xs"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#202123] border border-[#45474A] text-white font-mono text-xs focus:outline-none focus:border-[#FCDD27]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">
-                  Mensaje Pre-llenado (Keyword Trigger)
+                <label className="block text-[10px] text-[#B8CDDE] uppercase font-bold mb-1">
+                  Mensaje Pre-llenado (Atribución de Campaña)
                 </label>
                 <input
                   type="text"
                   value={waPretext}
                   onChange={(e) => setWaPretext(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#202123] border border-[#45474A] text-white text-xs focus:outline-none focus:border-[#FCDD27]"
                 />
               </div>
-              <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[10px] text-emerald-300 break-all">
+              <div className="p-2 rounded-lg bg-[#202123] border border-[#45474A] font-mono text-[10px] text-emerald-300 break-all">
                 {generatedWaLink}
               </div>
               <button
                 onClick={handleCopyWaLink}
-                className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedUrl ? '¡Enlace wa.me Copiado!' : 'Copiar Enlace Captador'}</span>
@@ -298,13 +298,13 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
         </div>
 
         {/* Center 5 Cols: Comment-to-DM Rule Editor */}
-        <div className="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-5">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="lg:col-span-5 bg-[#303133] border border-[#45474A] rounded-2xl p-5 space-y-5">
+          <div className="flex items-center justify-between pb-3 border-b border-[#45474A]">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-pink-400">
-                Configurador ManyChat Comment-to-DM
+              <span className="text-[10px] font-black uppercase tracking-wider text-[#FCDD27]">
+                Configurador Automático Comment-to-DM
               </span>
-              <h3 className="text-sm font-extrabold text-white mt-0.5">
+              <h3 className="text-sm font-black text-white mt-0.5">
                 {selectedTool.name}
               </h3>
             </div>
@@ -317,27 +317,27 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
           <div className="space-y-4 text-xs">
             {/* Step 1: Post / Reel Selection */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+              <label className="text-[11px] font-bold text-slate-200 uppercase tracking-wider">
                 1. Publicación o Reel Vinculado
               </label>
               <input
                 type="text"
                 value={selectedTool.postTitle || ''}
                 onChange={(e) => updateSelectedTool({ postTitle: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                className="w-full px-3 py-2 rounded-xl bg-[#202123] border border-[#45474A] text-white focus:outline-none focus:border-[#FCDD27]"
               />
             </div>
 
             {/* Step 2: Trigger Keywords */}
             <div className="space-y-2">
-              <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+              <label className="text-[11px] font-bold text-slate-200 uppercase tracking-wider">
                 2. Palabras Clave que Disparan la Automatización (Keywords)
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {selectedTool.keywords.map((kw) => (
                   <span
                     key={kw}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pink-500/15 border border-pink-500/30 text-pink-200 font-mono text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#202123] border border-[#FCDD27]/40 text-[#FCDD27] font-mono text-xs font-bold"
                   >
                     <span>"{kw}"</span>
                     <button
@@ -346,7 +346,7 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
                           keywords: selectedTool.keywords.filter((k) => k !== kw),
                         })
                       }
-                      className="text-pink-300 hover:text-white cursor-pointer"
+                      className="text-slate-400 hover:text-white cursor-pointer"
                     >
                       ✕
                     </button>
@@ -369,8 +369,8 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
                       setNewKeyword('');
                     }
                   }}
-                  placeholder="Añadir palabra clave (ej. CLASE, PDF, PRECIO)..."
-                  className="flex-1 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  placeholder="Añadir palabra clave (ej. INFO, BROCHURE, PRECIO)..."
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-[#202123] border border-[#45474A] text-white focus:outline-none focus:border-[#FCDD27]"
                 />
                 <button
                   onClick={() => {
@@ -382,7 +382,7 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
                     });
                     setNewKeyword('');
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123] font-black cursor-pointer"
                 >
                   + Añadir
                 </button>
@@ -391,31 +391,31 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
 
             {/* Step 3: Public Comment Auto-Reply */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+              <label className="text-[11px] font-bold text-slate-200 uppercase tracking-wider">
                 3. Respuesta Pública Automática en el Comentario
               </label>
               <textarea
                 rows={2}
                 value={selectedTool.autoPublicReply || ''}
                 onChange={(e) => updateSelectedTool({ autoPublicReply: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                className="w-full px-3 py-2 rounded-xl bg-[#202123] border border-[#45474A] text-white focus:outline-none focus:border-[#FCDD27]"
               />
             </div>
 
             {/* Step 4: Private DM Message */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+              <label className="text-[11px] font-bold text-slate-200 uppercase tracking-wider">
                 4. Mensaje Directo (DM) Automático en Bandeja Privada
               </label>
               <textarea
                 rows={4}
                 value={selectedTool.autoDmMessage}
                 onChange={(e) => updateSelectedTool({ autoDmMessage: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white leading-relaxed"
+                className="w-full px-3 py-2 rounded-xl bg-[#202123] border border-[#45474A] text-white leading-relaxed focus:outline-none focus:border-[#FCDD27]"
               />
-              <p className="text-[11px] text-slate-400 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
-                Al responder el prospecto, ManyChat le aplica el Tag <strong>IG_Comment_Lead</strong> y activa a Gemini 3.8 Flash.
+              <p className="text-[11px] text-[#B8CDDE] flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-[#FCDD27]" />
+                Al responder el prospecto, entra automáticamente al ciclo de 35 días y se notifica al CRM.
               </p>
             </div>
           </div>
@@ -423,37 +423,37 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
 
         {/* Right 3 Cols: Live Instagram Reel + DM Mobile Simulator Preview */}
         <div className="lg:col-span-3 flex flex-col items-center">
-          <div className="w-full max-w-[300px] rounded-[28px] bg-slate-950 border-2 border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+          <div className="w-full max-w-[300px] rounded-[28px] bg-[#202123] border-2 border-[#45474A] shadow-2xl overflow-hidden flex flex-col">
             {/* Phone Header */}
-            <div className="px-4 py-3 bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 text-white flex items-center justify-between">
+            <div className="px-4 py-3 bg-[#303133] border-b border-[#45474A] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Instagram className="w-4 h-4" />
-                <span className="text-xs font-bold">Vista Previa Instagram</span>
+                <Instagram className="w-4 h-4 text-[#FCDD27]" />
+                <span className="text-xs font-black">Vista Previa Instagram</span>
               </div>
-              <span className="text-[10px] bg-black/30 px-2 py-0.5 rounded-full font-semibold">
+              <span className="text-[10px] bg-[#FCDD27] text-[#202123] px-2 py-0.5 rounded-full font-black">
                 En Vivo
               </span>
             </div>
 
-            <div className="p-3.5 space-y-3 bg-slate-950 text-xs">
+            <div className="p-3.5 space-y-3 bg-[#202123] text-xs">
               {/* Simulated Comment Section */}
-              <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                <div className="text-[10px] font-bold uppercase text-slate-400">
+              <div className="p-3 rounded-xl bg-[#303133] border border-[#45474A] space-y-2">
+                <div className="text-[10px] font-bold uppercase text-[#B8CDDE]">
                   Comentario en el Reel
                 </div>
                 <div className="flex items-start gap-2">
-                  <div className="w-6 h-6 rounded-full bg-pink-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-[#FCDD27] text-[#202123] flex items-center justify-center text-[10px] font-black shrink-0">
                     S
                   </div>
                   <div className="flex-1">
-                    <span className="font-bold text-white">@sofia.mkt </span>
-                    <span className="text-pink-300 font-bold">
+                    <span className="font-bold text-white">@sofia.inversiones </span>
+                    <span className="text-[#FCDD27] font-bold">
                       {selectedTool.keywords[0] || 'INFO'}
                     </span>
-                    <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-2">
+                    <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-2">
                       <span>Ahora</span>
                       <span className="text-rose-400 flex items-center gap-0.5">
-                        <Heart className="w-2.5 h-2.5 fill-rose-400" /> Me gusta por Bot
+                        <Heart className="w-2.5 h-2.5 fill-rose-400" /> Me gusta por IA
                       </span>
                     </div>
                   </div>
@@ -461,28 +461,28 @@ export const ManyChatGrowthTools: React.FC<ManyChatGrowthToolsProps> = ({
 
                 {/* Bot Public Reply */}
                 {selectedTool.autoPublicReply && (
-                  <div className="ml-6 p-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-300">
-                    <span className="font-bold text-[#38BDF8]">@mktn.official: </span>
+                  <div className="ml-6 p-2 rounded-lg bg-[#202123] border border-[#45474A] text-[11px] text-slate-200">
+                    <span className="font-bold text-[#FCDD27]">@asistente.ia: </span>
                     {selectedTool.autoPublicReply}
                   </div>
                 )}
               </div>
 
               {/* Simulated Private DM Sent */}
-              <div className="p-3 rounded-xl bg-slate-900 border border-[#0084FF]/40 space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase text-[#38BDF8]">
+              <div className="p-3 rounded-xl bg-[#303133] border border-[#FCDD27]/40 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-black uppercase text-[#FCDD27]">
                   <span>DM Privado Enviado (0.4s)</span>
                   <Send className="w-3 h-3" />
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#0084FF] text-white text-[11px] leading-relaxed">
+                <div className="p-2.5 rounded-xl bg-[#FCDD27] text-[#202123] font-medium text-[11px] leading-relaxed">
                   {selectedTool.autoDmMessage.replace('{{first_name}}', 'Sofía')}
                 </div>
                 <div className="space-y-1">
-                  <div className="w-full py-1.5 rounded-lg bg-slate-950 border border-[#0084FF]/50 text-center text-[11px] font-bold text-[#38BDF8]">
-                    📅 Agendar Cita Ahora
+                  <div className="w-full py-1.5 rounded-lg bg-[#202123] border border-[#FCDD27]/50 text-center text-[11px] font-bold text-[#FCDD27]">
+                    📅 Agendar Visita al Desarrollo
                   </div>
-                  <div className="w-full py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-center text-[11px] font-semibold text-slate-300">
-                    📘 Descargar Guía IA
+                  <div className="w-full py-1.5 rounded-lg bg-[#202123] border border-[#45474A] text-center text-[11px] font-semibold text-slate-200">
+                    📘 Descargar Brochure PDF
                   </div>
                 </div>
               </div>

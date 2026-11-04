@@ -154,36 +154,36 @@ CMD ["node", "server.js"]`;
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 z-50">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl h-[560px] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-[#303133] border border-[#DEDEDE]/15 rounded-2xl w-full max-w-2xl h-[560px] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+        <div className="p-4 border-b border-[#DEDEDE]/15 flex items-center justify-between bg-[#202123]">
           <div className="flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-indigo-400" />
+            <Cloud className="w-5 h-5 text-[#FCDD27]" />
             <div>
               <h3 className="text-sm font-bold text-white">
                 Exportar Configuración de Producción
               </h3>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#B8CDDE]">
                 Lleva tus flujos, herramientas de Vertex AI y código de Cloud Run a producción.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-[#B8CDDE] hover:text-white hover:bg-[#45474A] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab Strip */}
-        <div className="flex items-center gap-1 p-2 bg-slate-950/80 border-b border-slate-800 text-xs">
+        <div className="flex items-center gap-1 p-2 bg-[#202123]/85 border-b border-[#DEDEDE]/15 text-xs">
           <button
             onClick={() => setActiveTab('tools')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
               activeTab === 'tools'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FCDD27] text-[#202123] text-white'
+                : 'text-[#B8CDDE] hover:text-white'
             }`}
           >
             Tools Schema JSON
@@ -192,8 +192,8 @@ CMD ["node", "server.js"]`;
             onClick={() => setActiveTab('terraform')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
               activeTab === 'terraform'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FCDD27] text-[#202123] text-white'
+                : 'text-[#B8CDDE] hover:text-white'
             }`}
           >
             Terraform (GCP Stack)
@@ -202,8 +202,8 @@ CMD ["node", "server.js"]`;
             onClick={() => setActiveTab('run')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
               activeTab === 'run'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FCDD27] text-[#202123] text-white'
+                : 'text-[#B8CDDE] hover:text-white'
             }`}
           >
             Dockerfile (Cloud Run)
@@ -212,8 +212,8 @@ CMD ["node", "server.js"]`;
             onClick={() => setActiveTab('flow')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
               activeTab === 'flow'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FCDD27] text-[#202123] text-white'
+                : 'text-[#B8CDDE] hover:text-white'
             }`}
           >
             Visual Flow JSON
@@ -224,17 +224,17 @@ CMD ["node", "server.js"]`;
         <div className="flex-1 p-4 overflow-y-auto">
           {activeTab === 'tools' && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-[#B8CDDE]">
                 <span>Esquema exacto para Google AI Studio & Vertex AI:</span>
                 <button
                   onClick={() => handleCopy(toolsSchema, 'tools')}
-                  className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  className="flex items-center gap-1 text-[#FCDD27] hover:text-[#FCDD27] cursor-pointer"
                 >
                   {copiedKey === 'tools' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>Copiar JSON</span>
                 </button>
               </div>
-              <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
+              <pre className="p-3 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
                 {toolsSchema}
               </pre>
             </div>
@@ -242,17 +242,17 @@ CMD ["node", "server.js"]`;
 
           {activeTab === 'terraform' && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-[#B8CDDE]">
                 <span>Despliegue de Pub/Sub, Cloud Tasks y Cloud SQL:</span>
                 <button
                   onClick={() => handleCopy(terraformConfig, 'tf')}
-                  className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  className="flex items-center gap-1 text-[#FCDD27] hover:text-[#FCDD27] cursor-pointer"
                 >
                   {copiedKey === 'tf' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>Copiar HCL</span>
                 </button>
               </div>
-              <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
+              <pre className="p-3 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
                 {terraformConfig}
               </pre>
             </div>
@@ -260,17 +260,17 @@ CMD ["node", "server.js"]`;
 
           {activeTab === 'run' && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-[#B8CDDE]">
                 <span>Contenedor Serverless para Google Cloud Run:</span>
                 <button
                   onClick={() => handleCopy(cloudRunDockerfile, 'docker')}
-                  className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  className="flex items-center gap-1 text-[#FCDD27] hover:text-[#FCDD27] cursor-pointer"
                 >
                   {copiedKey === 'docker' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>Copiar Dockerfile</span>
                 </button>
               </div>
-              <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
+              <pre className="p-3 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
                 {cloudRunDockerfile}
               </pre>
             </div>
@@ -278,12 +278,12 @@ CMD ["node", "server.js"]`;
 
           {activeTab === 'flow' && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-[#B8CDDE]">
                 <span>Configuración de Nodos y Conexiones del Canvas:</span>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleCopy(flowJson, 'flow')}
-                    className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                    className="flex items-center gap-1 text-[#FCDD27] hover:text-[#FCDD27] cursor-pointer"
                   >
                     {copiedKey === 'flow' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>Copiar</span>
@@ -297,7 +297,7 @@ CMD ["node", "server.js"]`;
                   </button>
                 </div>
               </div>
-              <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
+              <pre className="p-3 bg-[#202123] border border-[#DEDEDE]/15 rounded-xl font-mono text-[11px] text-slate-200 overflow-x-auto">
                 {flowJson}
               </pre>
             </div>

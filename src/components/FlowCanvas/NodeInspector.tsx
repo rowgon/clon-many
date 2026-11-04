@@ -96,20 +96,20 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
   };
 
   return (
-    <div className="w-96 border-l border-slate-800 bg-slate-900/95 backdrop-blur-md flex flex-col h-full z-40 shrink-0">
+    <div className="w-96 border-l border-[#DEDEDE]/15 bg-[#303133]/95 backdrop-blur-md flex flex-col h-full z-40 shrink-0">
       {/* Header */}
-      <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
+      <div className="p-4 border-b border-[#DEDEDE]/15 flex items-center justify-between bg-[#202123]/60">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-white">
-            ManyChat Step Inspector
+            Configurador de Paso A4R
           </span>
-          <span className="text-[10px] text-slate-400 font-mono bg-slate-800 px-1.5 py-0.5 rounded">
+          <span className="text-[10px] text-[#B8CDDE] font-mono bg-[#45474A] px-1.5 py-0.5 rounded">
             {node.id}
           </span>
         </div>
         <button
           onClick={onClose}
-          className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+          className="p-1 rounded-lg text-[#B8CDDE] hover:text-white hover:bg-[#45474A] transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -119,38 +119,38 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {/* Title */}
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-[#F0F0F0] mb-1">
             Nombre del Bloque (Step Name)
           </label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-[#0084ff]"
+            className="w-full px-3 py-2 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 focus:outline-none focus:border-[#FCDD27]"
           />
         </div>
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-[#F0F0F0] mb-1">
             Descripción / Vista Previa
           </label>
           <textarea
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-[#0084ff] resize-none"
+            className="w-full px-3 py-2 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 focus:outline-none focus:border-[#FCDD27] resize-none"
           />
         </div>
 
         {/* 0A. Canal de Captación (Muchos canales. Una sola operación.) */}
         {node.type === 'channel_source' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-bold text-[#e5b84b]">
               <Zap className="w-4 h-4" /> Canal de Captación · Origen Conservado
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Fuente de Adquisición (6 Canales Oficiales)
               </label>
               <select
@@ -160,7 +160,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                   setTitle(val);
                   setData({ ...data, sourceChannelName: val });
                 }}
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               >
                 <option value="Meta / Google Ads">Meta / Google Ads</option>
                 <option value="Sitio + SEO / AEO">Sitio + SEO / AEO</option>
@@ -171,7 +171,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Etiqueta de Trazabilidad hasta la Firma (Tag)
               </label>
               <input
@@ -180,7 +180,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, attributionTag: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-[#e5b84b]"
+                className="w-full px-3 py-1.5 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-[#e5b84b]"
               />
             </div>
           </div>
@@ -188,15 +188,15 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 0B. Sistema comercial impulsado por IA (Hub Central Dorado) */}
         {node.type === 'ai_commercial_hub' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-bold text-[#e5b84b]">
               <Bot className="w-4 h-4" /> Sistema Comercial Impulsado por IA
             </div>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
+            <p className="text-[11px] text-[#F0F0F0] leading-relaxed">
               Unifica CRM, agentes de IA y dashboard en una sola operación. Cada comprador conserva su origen y su historia hasta la firma.
             </p>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Módulos Activos del Hub (separados por coma)
               </label>
               <input
@@ -213,11 +213,11 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                       .filter(Boolean),
                   })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-[#e5b84b] font-semibold"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-[#e5b84b] font-semibold"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Directriz Maestra de IA (Marketing + Ventas)
               </label>
               <textarea
@@ -226,7 +226,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, systemPrompt: e.target.value })
                 }
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-200"
+                className="w-full px-3 py-2 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-200"
               />
             </div>
           </div>
@@ -234,13 +234,13 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 0C. Embudo de Cierre Comercial (Citas → Visitas / Apartados → Firmas) */}
         {node.type === 'closing_funnel' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-bold text-[#e5b84b]">
               <Database className="w-4 h-4" /> Citas → Visitas / Apartados → Firmas
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">
+                <label className="block text-[11px] text-[#F0F0F0] mb-1">
                   Citas Agendadas
                 </label>
                 <input
@@ -249,11 +249,11 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                   onChange={(e) =>
                     setData({ ...data, citasCount: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
+                  className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-white font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">
+                <label className="block text-[11px] text-[#F0F0F0] mb-1">
                   Visitas Realizadas
                 </label>
                 <input
@@ -262,11 +262,11 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                   onChange={(e) =>
                     setData({ ...data, visitasCount: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
+                  className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-white font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">
+                <label className="block text-[11px] text-[#F0F0F0] mb-1">
                   Apartados
                 </label>
                 <input
@@ -275,11 +275,11 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                   onChange={(e) =>
                     setData({ ...data, apartadosCount: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
+                  className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-white font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">
+                <label className="block text-[11px] text-[#F0F0F0] mb-1">
                   Firmas Cerradas
                 </label>
                 <input
@@ -288,7 +288,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                   onChange={(e) =>
                     setData({ ...data, firmasCount: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-emerald-400 font-mono font-bold"
+                  className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-emerald-400 font-mono font-bold"
                 />
               </div>
             </div>
@@ -297,7 +297,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 0. ManyChat Starting Step (Triggers) */}
         {node.type === 'trigger_whatsapp' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
                 <Zap className="w-4 h-4" /> Starting Step Triggers
@@ -315,7 +315,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
               {(data.triggers || []).map((t, idx) => (
                 <div
                   key={t.id}
-                  className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2"
+                  className="p-2.5 rounded-lg bg-[#202123] border border-[#DEDEDE]/15 space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
@@ -324,7 +324,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveTrigger(t.id)}
-                      className="text-slate-500 hover:text-rose-400 cursor-pointer"
+                      className="text-[#B8CDDE]/75 hover:text-rose-400 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -336,7 +336,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                       next[idx] = { ...t, channel: e.target.value as any };
                       setData({ ...data, triggers: next });
                     }}
-                    className="w-full px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded text-slate-200"
+                    className="w-full px-2.5 py-1.5 text-xs bg-[#303133] border border-[#DEDEDE]/20 rounded text-slate-200"
                   >
                     <option value="instagram">Instagram (Post/Reel Comment o Story Reply)</option>
                     <option value="whatsapp">WhatsApp (Keyword o Link wa.me)</option>
@@ -350,7 +350,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                       next[idx] = { ...t, label: e.target.value };
                       setData({ ...data, triggers: next });
                     }}
-                    className="w-full px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded text-slate-100"
+                    className="w-full px-2.5 py-1.5 text-xs bg-[#303133] border border-[#DEDEDE]/20 rounded text-slate-100"
                     placeholder="Ej. Comentario en Post con palabra INFO"
                   />
                 </div>
@@ -361,13 +361,13 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* ManyChat Action Node */}
         {node.type === 'manychat_action' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
               <Tag className="w-4 h-4" /> ManyChat Action Block
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Tipo de Acción
               </label>
               <select
@@ -375,7 +375,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, actionType: e.target.value as any })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               >
                 <option value="add_tag">Add Tag (Añadir Etiqueta)</option>
                 <option value="remove_tag">Remove Tag (Quitar Etiqueta)</option>
@@ -385,19 +385,19 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Etiqueta (Tag Name)
               </label>
               <input
                 type="text"
                 value={data.tagName || 'IG_Reel_OptIn'}
                 onChange={(e) => setData({ ...data, tagName: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-amber-300"
+                className="w-full px-3 py-1.5 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-amber-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Custom Field (Clave = Valor)
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -408,7 +408,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                     setData({ ...data, customFieldKey: e.target.value })
                   }
                   placeholder="Campo (ej. budget)"
-                  className="px-2.5 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-200"
+                  className="px-2.5 py-1.5 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-200"
                 />
                 <input
                   type="text"
@@ -417,7 +417,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                     setData({ ...data, customFieldValue: e.target.value })
                   }
                   placeholder="Valor"
-                  className="px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-200"
+                  className="px-2.5 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-200"
                 />
               </div>
             </div>
@@ -426,11 +426,11 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* ManyChat Randomizer (A/B Split Test) */}
         {node.type === 'randomizer' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-bold text-fuchsia-400">
               <Split className="w-4 h-4" /> Randomizer (A/B Split Testing)
             </div>
-            <p className="text-[11px] text-slate-300">
+            <p className="text-[11px] text-[#F0F0F0]">
               Divide aleatoriamente el tráfico de contactos para probar qué flujo convierte más citas.
             </p>
             <div>
@@ -464,12 +464,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* ManyChat Condition Block */}
         {node.type === 'router_condition' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-bold text-cyan-400">
               <GitBranch className="w-4 h-4" /> ManyChat Condition (If / Else)
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Regla a Evaluar
               </label>
               <select
@@ -477,7 +477,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, conditionType: e.target.value as any })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               >
                 <option value="appointment_booked">¿Tiene Cita Agendada en Cloud SQL?</option>
                 <option value="has_tag">Tag is (Contacto tiene Etiqueta)</option>
@@ -486,7 +486,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Valor de Condición
               </label>
               <input
@@ -495,7 +495,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, conditionValue: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-cyan-300"
+                className="w-full px-3 py-1.5 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-cyan-300"
               />
             </div>
           </div>
@@ -503,13 +503,13 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* Smart Delay */}
         {node.type === 'cloud_tasks_wait' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
               <Clock className="w-4 h-4" /> Smart Delay (Cloud Tasks)
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">Duración</label>
+                <label className="block text-[11px] text-[#F0F0F0] mb-1">Duración</label>
                 <input
                   type="number"
                   min={1}
@@ -517,17 +517,17 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                   onChange={(e) =>
                     setData({ ...data, delayValue: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white"
+                  className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-white"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">Unidad</label>
+                <label className="block text-[11px] text-[#F0F0F0] mb-1">Unidad</label>
                 <select
                   value={data.delayUnit || 'days'}
                   onChange={(e) =>
                     setData({ ...data, delayUnit: e.target.value as any })
                   }
-                  className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white"
+                  className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-white"
                 >
                   <option value="minutes">Minutos</option>
                   <option value="hours">Horas</option>
@@ -540,7 +540,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 1. Google Sheets Watch Rows Trigger (Blueprint Make) */}
         {node.type === 'trigger_google_sheets' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
               <FileSpreadsheet className="w-4 h-4" /> Google Sheets: Origen de Datos (Watch Rows)
             </div>
@@ -553,26 +553,26 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Hoja de Cálculo (Spreadsheet)
               </label>
               <input
                 type="text"
                 value={data.sheetName || 'A4R México'}
                 onChange={(e) => setData({ ...data, sheetName: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-emerald-500 font-mono"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 focus:outline-none focus:border-emerald-500 font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Google Shared Drive
               </label>
               <input
                 type="text"
                 value={data.sharedDrive || 'MARKETING & COMERCIAL'}
                 onChange={(e) => setData({ ...data, sharedDrive: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-emerald-500 font-mono text-[11px]"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 focus:outline-none focus:border-emerald-500 font-mono text-[11px]"
               />
             </div>
           </div>
@@ -580,12 +580,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 2. Basic Router Multi-channel (Make.com Router) */}
         {node.type === 'basic_router' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-cyan-400">
               <Shuffle className="w-4 h-4" /> Router Multicanal (builtin:BasicRouter)
             </div>
 
-            <p className="text-[11px] text-slate-300 leading-relaxed">
+            <p className="text-[11px] text-[#F0F0F0] leading-relaxed">
               Bifurca la atención del lead de forma simultánea en múltiples canales para maximizar la tasa de conversión y respuesta inmediata.
             </p>
           </div>
@@ -593,13 +593,13 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 3. Synthflow AI Phone Calling (Canal 1) */}
         {node.type === 'synthflow_ai_call' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-400">
               <PhoneCall className="w-4 h-4" /> Synthflow AI (makeCall)
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Model ID (Asistente de Voz en Synthflow)
               </label>
               <input
@@ -608,12 +608,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, synthflowModelId: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-1.5 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 focus:outline-none focus:border-amber-500"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Mensaje de Saludo Inicial (greeting)
               </label>
               <textarea
@@ -625,7 +625,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, synthflowGreeting: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 focus:outline-none focus:border-amber-500"
               />
             </div>
           </div>
@@ -633,9 +633,9 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 4. Gemini Agent (AI Step) */}
         {node.type === 'gemini_agent' && (
-          <div className="space-y-4 pt-3 border-t border-slate-800">
+          <div className="space-y-4 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-[#FCDD27] flex items-center gap-1.5">
                 <Bot className="w-4 h-4" /> ManyChat AI Step · Gemini 3.8 Flash
               </span>
               <span className="text-[10px] font-mono text-emerald-400">
@@ -644,19 +644,19 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#F0F0F0] mb-1">
                 Objetivo del AI Step (Goal)
               </label>
               <input
                 type="text"
                 value={data.aiGoal || 'Calificar al prospecto y agendar cita en Google Calendar'}
                 onChange={(e) => setData({ ...data, aiGoal: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#F0F0F0] mb-1">
                 System Prompt del Agente
               </label>
               <textarea
@@ -665,7 +665,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, systemPrompt: e.target.value })
                 }
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-200 focus:outline-none focus:border-[#FCDD27]"
                 placeholder="Instrucciones para el asistente..."
               />
             </div>
@@ -674,7 +674,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 5. ManyChat Send Message (WhatsApp / Instagram / Messenger) */}
         {node.type === 'whatsapp_send_message' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
                 <Send className="w-4 h-4" /> Send Message Block
@@ -684,7 +684,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, channel: e.target.value as any })
                 }
-                className="px-2 py-1 text-[11px] bg-slate-950 border border-slate-700 rounded text-slate-200"
+                className="px-2 py-1 text-[11px] bg-[#202123] border border-[#DEDEDE]/20 rounded text-slate-200"
               >
                 <option value="whatsapp">WhatsApp</option>
                 <option value="instagram">Instagram DM</option>
@@ -693,7 +693,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Texto del Mensaje
               </label>
               <textarea
@@ -702,20 +702,20 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, waMessageBody: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:border-[#0084ff]"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 focus:outline-none focus:border-[#FCDD27]"
               />
             </div>
 
             {/* Interactive Buttons Editor */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-semibold text-slate-300">
+                <label className="text-[11px] font-semibold text-[#F0F0F0]">
                   Botones Interactivos / Quick Replies
                 </label>
                 <button
                   type="button"
                   onClick={handleAddButton}
-                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#0084ff]/20 border border-[#0084ff]/40 text-[#38a1ff] text-[10px] font-semibold hover:bg-[#0084ff]/30 cursor-pointer"
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#FCDD27]/20 border border-[#FCDD27]/40 text-[#ffe347] text-[10px] font-semibold hover:bg-[#FCDD27]/30 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> Añadir Botón
                 </button>
@@ -731,12 +731,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                         next[idx] = { ...btn, label: e.target.value };
                         setData({ ...data, buttons: next });
                       }}
-                      className="flex-1 px-2.5 py-1 text-xs bg-slate-950 border border-slate-700 rounded text-slate-100"
+                      className="flex-1 px-2.5 py-1 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded text-slate-100"
                     />
                     <button
                       type="button"
                       onClick={() => handleRemoveButton(btn.id)}
-                      className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
+                      className="p-1 text-[#B8CDDE]/75 hover:text-rose-400 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -749,12 +749,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 6. Google Sheets Update Row */}
         {node.type === 'google_sheets_update' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-teal-400">
               <FileSpreadsheet className="w-4 h-4" /> Google Sheets (updateRow)
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Valor a Actualizar
               </label>
               <input
@@ -763,7 +763,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, updateStatusValue: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 font-mono text-[11px]"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100 font-mono text-[11px]"
               />
             </div>
           </div>
@@ -771,12 +771,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 7. Gmail / Workspace Email */}
         {node.type === 'workspace_email' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-rose-400">
               <Mail className="w-4 h-4" /> Google Workspace (ActionSendEmail)
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Asunto del Correo
               </label>
               <input
@@ -785,7 +785,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, emailSubject: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               />
             </div>
           </div>
@@ -793,12 +793,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 8. Google Calendar */}
         {node.type === 'google_calendar' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
               <Calendar className="w-4 h-4" /> Google Calendar (createAnEvent)
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Calendario Objetivo
               </label>
               <input
@@ -807,7 +807,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, calendarId: e.target.value })
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-1.5 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               />
             </div>
           </div>
@@ -815,13 +815,13 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 9. Meta HSM Template */}
         {node.type === 'meta_template_hsm' && (
-          <div className="space-y-4 pt-3 border-t border-slate-800">
+          <div className="space-y-4 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-purple-400">
               <MessageSquare className="w-4 h-4" /> Plantilla Meta HSM (Fuera de 24h)
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#F0F0F0] mb-1">
                 Nombre de Plantilla Meta
               </label>
               <input
@@ -830,12 +830,12 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, templateName: e.target.value })
                 }
-                className="w-full px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-2 text-xs font-mono bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#F0F0F0] mb-1">
                 Cuerpo del Mensaje (con variables)
               </label>
               <textarea
@@ -844,7 +844,7 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
                 onChange={(e) =>
                   setData({ ...data, templateBody: e.target.value })
                 }
-                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-2 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               />
             </div>
           </div>
@@ -852,19 +852,19 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
 
         {/* 10. Cloud SQL CRM */}
         {node.type === 'cloud_sql_crm' && (
-          <div className="space-y-3.5 pt-3 border-t border-slate-800">
+          <div className="space-y-3.5 pt-3 border-t border-[#DEDEDE]/15">
             <div className="flex items-center gap-2 text-xs font-semibold text-teal-400">
               <Database className="w-4 h-4" /> Cloud SQL CRM & Tagging
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#F0F0F0] mb-1">
                 Etapa del Embudo CRM
               </label>
               <input
                 type="text"
                 value={data.crmStage || 'Cita Agendada'}
                 onChange={(e) => setData({ ...data, crmStage: e.target.value })}
-                className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100"
+                className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#DEDEDE]/20 rounded-lg text-slate-100"
               />
             </div>
           </div>
@@ -872,13 +872,13 @@ export const NodeInspector: React.FC<NodeInspectorProps> = ({
       </div>
 
       {/* Footer / Save Button */}
-      <div className="p-4 border-t border-slate-800 bg-slate-950/60">
+      <div className="p-4 border-t border-[#DEDEDE]/15 bg-[#202123]/70">
         <button
           onClick={handleSave}
           className={`w-full py-2 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
             saved
               ? 'bg-emerald-600 text-white'
-              : 'bg-[#0084ff] hover:bg-[#0073e6] text-white'
+              : 'bg-[#FCDD27] hover:bg-[#0073e6] text-white'
           }`}
         >
           {saved ? (

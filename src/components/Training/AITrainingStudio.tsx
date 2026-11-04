@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import {
-  Brain,
   Save,
   Check,
   Sparkles,
-  HelpCircle,
   Plus,
   Trash2,
-  RefreshCw,
-  MessageSquare,
 } from 'lucide-react';
 import { TenantInfo, FaqItem, Appointment } from '../../types/flow';
 import { WhatsAppSimulator } from '../Simulator/WhatsAppSimulator';
@@ -29,11 +25,11 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
   const [companyName, setCompanyName] = useState(tenant.name);
   const [toneOfVoice, setToneOfVoice] = useState(
     tenant.toneOfVoice ||
-      'Conversacional, empático y persuasivo. Máximo 2 párrafos cortos, adaptadas para lectura rápida en teléfonos móviles. Usa emojis con moderación.'
+      'Consultivo, ejecutivo y cercano. Respuestas breves adaptadas para lectura rápida en WhatsApp enfocadas en calificar presupuesto y agendar visita.'
   );
   const [servicesPricing, setServicesPricing] = useState(
     tenant.servicesPricing ||
-      'Servicios de asesoría y setup integral de automatizaciones de IA y WhatsApp desde $950 USD.'
+      'Preventas residenciales y patrimoniales desde $2,850,000 MXN con planes de financiamiento directo.'
   );
 
   const [faqList, setFaqList] = useState<FaqItem[]>(
@@ -42,28 +38,21 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
       : [
           {
             id: 'f1',
-            question: '¿Qué garantía tengo con la implementación?',
-            answer: 'Configuramos validaciones automáticas y acompañamiento técnico directo.',
+            question: '¿Cómo funciona el seguimiento de 35 días?',
+            answer:
+              'Realizamos hasta 10 intentos combinando Llamada IA, WhatsApp y Correo hasta lograr respuesta o agendar visita.',
           },
           {
             id: 'f2',
-            question: '¿Cuánto dura la llamada inicial?',
-            answer: 'Es una sesión rápida de 10 minutos para diagnosticar tu caso particular.',
+            question: '¿El asistente agenda directamente en Google Calendar?',
+            answer:
+              'Sí, verifica disponibilidad en tiempo real y envía confirmación inmediata.',
           },
           {
             id: 'f3',
-            question: '¿El bot agenda directamente en mi calendario?',
-            answer: 'Sí, sincroniza en tiempo real con Google Calendar y bloquea el espacio.',
-          },
-          {
-            id: 'f4',
-            question: '¿Cumple con las políticas de Meta de 24 horas?',
-            answer: 'Totalmente, alterna entre IA conversacional y plantillas oficiales HSM.',
-          },
-          {
-            id: 'f5',
-            question: '¿Cuál es el siguiente paso para empezar?',
-            answer: 'Agendar la llamada de 10 minutos con nuestro asesor para revisar tu embudo.',
+            question: '¿Cómo se entera mi CRM de lo que hace la IA?',
+            answer:
+              'Cada llamada, mensaje, calificación o cita dispara un Webhook HTTP POST en tiempo real hacia tu CRM.',
           },
         ]
   );
@@ -90,8 +79,8 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
       ...faqList,
       {
         id: `faq-${Date.now()}`,
-        question: 'Pregunta frecuente del cliente',
-        answer: 'Respuesta que dará el asistente',
+        question: 'Pregunta frecuente del comprador',
+        answer: 'Respuesta oficial del asistente para este cliente',
       },
     ]);
   };
@@ -112,29 +101,27 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
   };
 
   return (
-    <div className="flex-1 p-6 overflow-y-auto space-y-6 max-w-7xl mx-auto w-full">
-      {/* Title & Description from Manual Paso 3 */}
-      <div className="pb-4 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-400 uppercase tracking-wider">
-              Paso 3 del Manual
-            </span>
-            <h2 className="text-xl font-bold tracking-tight text-white">
-              Entrena a tu Asistente (Base de Conocimientos)
-            </h2>
+    <div className="flex-1 p-6 overflow-y-auto space-y-6 max-w-6xl mx-auto w-full text-white">
+      {/* Header Banner */}
+      <div className="bg-[#202123] border border-[#45474A] rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FCDD27] text-[#202123] text-xs font-black uppercase tracking-wider">
+            Paso 3 · Base de Conocimientos Multi-Cliente
           </div>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Aquí es donde la magia ocurre. Le enseñamos a tu asistente cómo debe responder a tus clientes para que suene exactamente como tú quieres. Al guardar, puedes probarlo inmediatamente en la ventana de chat a la derecha.
+          <h2 className="text-2xl font-black tracking-tight text-white">
+            Entrena al Agente IA de {tenant.name}
+          </h2>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Cada cliente en la plataforma tiene su propio prompt, precios, desarrollos y preguntas frecuentes. Al guardar, pruébalo al instante en el simulador de la derecha.
           </p>
         </div>
 
         <button
           onClick={handleSaveKnowledge}
-          className={`flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg shadow-md transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-5 py-2.5 text-xs font-black rounded-xl shadow-md transition-all cursor-pointer shrink-0 ${
             saved
-              ? 'bg-emerald-600 text-white'
-              : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+              ? 'bg-emerald-500 text-[#202123]'
+              : 'bg-[#FCDD27] hover:bg-[#ffe347] text-[#202123]'
           }`}
         >
           {saved ? (
@@ -145,7 +132,7 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
           ) : (
             <>
               <Save className="w-4 h-4" />
-              <span>Guardar Conocimiento</span>
+              <span>Guardar Conocimiento del Cliente</span>
             </>
           )}
         </button>
@@ -153,68 +140,65 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
 
       {/* Two Column Grid: Form (Left) vs Real-Time Chat Tester (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Formulario de 4 campos del manual (7 columnas) */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="lg:col-span-7 space-y-4">
           {/* Campo 1: Nombre de la empresa */}
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-            <label className="block text-xs font-bold text-white">
-              1. Nombre de tu empresa o negocio
+          <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-2">
+            <label className="block text-xs font-black text-[#FCDD27] uppercase tracking-wider">
+              1. Nombre del Cliente / Desarrolladora / Inmobiliaria
             </label>
             <input
               type="text"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="Ej. Inmobiliaria Prime Homes / Clínica Dental Sonrisas"
-              className="w-full px-3.5 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500"
+              placeholder="Ej. A4R México / Grupo Inmobiliario Prime Homes"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white font-bold focus:outline-none focus:border-[#FCDD27]"
             />
-            <span className="text-[11px] text-slate-500 block">
-              El asistente usará este nombre para identificarse ante los prospectos.
+            <span className="text-[11px] text-[#B8CDDE] block">
+              El asistente usará este nombre en las llamadas de voz IA, mensajes de WhatsApp y correos.
             </span>
           </div>
 
           {/* Campo 2: Tono de voz */}
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-            <label className="block text-xs font-bold text-white">
+          <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-2">
+            <label className="block text-xs font-black text-[#FCDD27] uppercase tracking-wider">
               2. Tono de voz y estilo conversacional
             </label>
             <textarea
               rows={3}
               value={toneOfVoice}
               onChange={(e) => setToneOfVoice(e.target.value)}
-              placeholder="Ej. Profesional, amigable, usa emojis, formal, empático, adaptado a WhatsApp..."
-              className="w-full px-3.5 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500 leading-relaxed"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white focus:outline-none focus:border-[#FCDD27] leading-relaxed"
             />
-            <span className="text-[11px] text-slate-500 block">
-              Regla estricta: Respuestas breves (máximo 2 párrafos cortos) adaptadas para pantallas móviles.
+            <span className="text-[11px] text-[#B8CDDE] block">
+              Respuestas breves (máximo 2 párrafos cortos) optimizadas para WhatsApp y guiones de voz.
             </span>
           </div>
 
           {/* Campo 3: Precios y Servicios */}
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-            <label className="block text-xs font-bold text-white">
-              3. Precios y Servicios ofrecidos
+          <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-2">
+            <label className="block text-xs font-black text-[#FCDD27] uppercase tracking-wider">
+              3. Desarrollos, Precios, Enganches y Ubicaciones
             </label>
             <textarea
               rows={3}
               value={servicesPricing}
               onChange={(e) => setServicesPricing(e.target.value)}
-              placeholder="Ej. Consulta de valoración gratuita, diseño de sonrisa desde $500, planes desde $950 USD..."
-              className="w-full px-3.5 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500 leading-relaxed"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#303133] border border-[#45474A] rounded-xl text-white focus:outline-none focus:border-[#FCDD27] leading-relaxed"
             />
-            <span className="text-[11px] text-slate-500 block">
-              La IA solo responderá lo indicado aquí. Si algo es muy técnico, ofrecerá agendar la llamada.
+            <span className="text-[11px] text-[#B8CDDE] block">
+              La IA calificará a los prospectos según estos montos antes de agendar en Google Calendar.
             </span>
           </div>
 
-          {/* Campo 4: Preguntas Frecuentes (Las 5 cosas que más te preguntan) */}
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+          {/* Campo 4: Preguntas Frecuentes */}
+          <div className="p-5 rounded-2xl bg-[#202123] border border-[#45474A] space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <label className="block text-xs font-bold text-white">
-                  4. Preguntas Frecuentes (Las 5 cosas que más preguntan tus clientes)
+                <label className="block text-xs font-black text-[#FCDD27] uppercase tracking-wider">
+                  4. Preguntas Frecuentes del Cliente
                 </label>
-                <p className="text-[11px] text-slate-400">
-                  Escribe cómo responderías tú a las dudas habituales de tus prospectos.
+                <p className="text-[11px] text-[#B8CDDE]">
+                  Respuestas oficiales para objeciones y dudas habituales.
                 </p>
               </div>
 
@@ -222,7 +206,7 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
                 <button
                   type="button"
                   onClick={handleAddFaq}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1 rounded-lg bg-[#FCDD27] text-[#202123] text-[11px] font-black cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Añadir FAQ
                 </button>
@@ -233,19 +217,19 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
               {faqList.map((faq, idx) => (
                 <div
                   key={faq.id || idx}
-                  className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2"
+                  className="p-3.5 rounded-xl bg-[#303133] border border-[#45474A] space-y-2"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-indigo-300">
+                    <span className="text-[11px] font-black text-[#FCDD27]">
                       Pregunta #{idx + 1}
                     </span>
-                    {faqList.length > 2 && (
+                    {faqList.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleDeleteFaq(idx)}
-                        className="text-slate-500 hover:text-rose-400 p-0.5 transition-colors cursor-pointer"
+                        className="text-slate-400 hover:text-rose-400 p-0.5 transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
@@ -253,15 +237,15 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
                     type="text"
                     value={faq.question}
                     onChange={(e) => handleFaqChange(idx, 'question', e.target.value)}
-                    placeholder="Pregunta del cliente..."
-                    className="w-full px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded text-slate-200 focus:outline-none focus:border-indigo-500"
+                    placeholder="Pregunta del comprador..."
+                    className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#45474A] rounded-lg text-white font-bold focus:outline-none focus:border-[#FCDD27]"
                   />
                   <textarea
                     rows={2}
                     value={faq.answer}
                     onChange={(e) => handleFaqChange(idx, 'answer', e.target.value)}
                     placeholder="Respuesta que debe dar tu asistente..."
-                    className="w-full px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded text-slate-300 focus:outline-none focus:border-indigo-500 resize-none leading-relaxed"
+                    className="w-full px-3 py-1.5 text-xs bg-[#202123] border border-[#45474A] rounded-lg text-slate-200 focus:outline-none focus:border-[#FCDD27] resize-none leading-relaxed"
                   />
                 </div>
               ))}
@@ -269,15 +253,15 @@ export const AITrainingStudio: React.FC<AITrainingStudioProps> = ({
           </div>
         </div>
 
-        {/* Simulador integrado en vivo (5 columnas, como indica el manual) */}
+        {/* Simulador integrado en vivo (5 columnas) */}
         <div className="lg:col-span-5 space-y-3 sticky top-4">
-          <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              ¡Prueba tu Asistente en Vivo!
+          <div className="p-3.5 rounded-xl bg-[#202123] border border-[#45474A] flex items-center justify-between">
+            <span className="text-xs font-black text-white flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#FCDD27]" />
+              Probar Agente IA de {tenant.name}
             </span>
-            <span className="text-[10px] text-slate-400">
-              Sincronizado con tus cambios
+            <span className="text-[10px] font-bold text-[#B8CDDE]">
+              En Tiempo Real
             </span>
           </div>
 

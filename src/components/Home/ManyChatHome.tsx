@@ -23,6 +23,7 @@ import { PRESET_TEMPLATES } from '../../data/defaultFlow';
 
 interface ManyChatHomeProps {
   activeTenantId: string;
+  activeTenantName?: string;
   nodesCount: number;
   edgesCount: number;
   onNavigateTab: (tab: ManyChatTab) => void;
@@ -53,16 +54,16 @@ const MANYCHAT_QUICK_AUTOMATIONS = [
     channel: 'Omnichannel',
     sampleUserMsg: 'Hola, quiero información sobre sus servicios',
     sampleBotReply:
-      '¡Bienvenido! 🤖 Soy el asistente IA de Manychat. Selecciona qué te gustaría resolver hoy en menos de 1 minuto:',
+      '¡Bienvenido! 🤖 Soy el asistente IA de A4R. Selecciona qué te gustaría resolver hoy en menos de 1 minuto:',
     ctaButtons: ['💬 Ver Planes y Precios', '📞 Hablar con un Asesor'],
     targetTemplateId: 'manychat-ig-comment-funnel',
   },
   {
     id: 'automate-faqs',
-    title: 'Automate FAQs with Manychat AI',
+    title: 'Automate FAQs with Gemini AI',
     description:
-      'Smart replies handle FAQs instantly 24/7/365 ("How much is this?" or "Do you ship to Mars?") without sounding like a robot.',
-    useCaseTag: 'Manychat AI',
+      'Smart replies handle FAQs instantly 24/7/365 ("How much is this?" or "Do you have availability?") without sounding like a robot.',
+    useCaseTag: 'Gemini AI',
     channel: 'Instagram, WhatsApp & Messenger',
     sampleUserMsg: '¿Cuánto cuesta el servicio y tienen horarios mañana?',
     sampleBotReply:
@@ -100,6 +101,7 @@ const MANYCHAT_QUICK_AUTOMATIONS = [
 
 export const ManyChatHome: React.FC<ManyChatHomeProps> = ({
   activeTenantId,
+  activeTenantName,
   nodesCount,
   edgesCount,
   onNavigateTab,
@@ -115,11 +117,12 @@ export const ManyChatHome: React.FC<ManyChatHomeProps> = ({
     MANYCHAT_QUICK_AUTOMATIONS[0];
 
   const tenantName =
-    activeTenantId === 'a4r-mexico'
+    activeTenantName ||
+    (activeTenantId === 'a4r-mexico'
       ? 'A4R · Agency for Real Estate México'
       : activeTenantId === 'agency-mktn'
       ? 'MKTN Digital Agency'
-      : 'Inmobiliaria Prime Homes';
+      : 'Inmobiliaria Prime Homes');
 
   return (
     <div className="h-full overflow-y-auto bg-[#202123] p-6 lg:p-8 space-y-8">
