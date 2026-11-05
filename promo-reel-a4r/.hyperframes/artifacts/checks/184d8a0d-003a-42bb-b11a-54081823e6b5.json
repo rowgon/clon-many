@@ -1,0 +1,860 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 8,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "composition_file_too_large",
+        "severity": "warning",
+        "message": "This HTML composition file has 544 lines. Smaller sub-compositions are easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/var/www/html/ClonMany/promo-reel-a4r/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Split coherent scenes or layers into separate .html files under compositions/, then mount them from the parent with data-composition-src so each file stays small enough to inspect, revise, and validate independently."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "Track 0 has 5 timed elements in this HTML file. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/var/www/html/ClonMany/promo-reel-a4r/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-1\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-1",
+        "dataAttributes": {},
+        "sourceFile": "/var/www/html/ClonMany/promo-reel-a4r/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-1\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-2\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-2",
+        "dataAttributes": {},
+        "sourceFile": "/var/www/html/ClonMany/promo-reel-a4r/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-2\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-3\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-3",
+        "dataAttributes": {},
+        "sourceFile": "/var/www/html/ClonMany/promo-reel-a4r/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-3\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-4\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-4",
+        "dataAttributes": {},
+        "sourceFile": "/var/www/html/ClonMany/promo-reel-a4r/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-4\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-5\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-5",
+        "dataAttributes": {},
+        "sourceFile": "/var/www/html/ClonMany/promo-reel-a4r/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-5\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Multiple audible <audio>/<video> elements on track 3 overlap (assets/audio/sfx_whoosh.mp3 at 7.4-10.4s, assets/audio/sfx_click.mp3 at 9-9.7s). This causes layered audio playback.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Use non-overlapping time windows or different track indices."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"vo-3\" is 10.85s but its slot (data-duration) is 10.90s — the slot is shortened to the media length when rendered. Set data-duration to ~10.85s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-duration": "47.5",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 47.5,
+    "samples": [
+      2.639,
+      7.917,
+      13.194,
+      18.472,
+      23.75,
+      29.028,
+      34.306,
+      39.583,
+      44.861
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.87:1; WCAG AA requires 4.5:1.",
+        "text": "LEAD FRÍO",
+        "fg": "rgb(248,113,113)",
+        "bg": "rgb(86,53,55)",
+        "ratio": 3.87,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(249,135,135)",
+        "large": false,
+        "selector": "div > section:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 838.9375,
+          "y": 780.40625,
+          "width": 139.0625,
+          "height": 37
+        },
+        "time": 2.639,
+        "times": [
+          2.639
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      2.639,
+      13.194,
+      23.75,
+      34.306,
+      44.861
+    ],
+    "checked": 89,
+    "passed": 88
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 6,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 5.75 s (1.63–7.38 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 1.625,
+        "seconds": 5.75,
+        "floorSeconds": 3,
+        "until": 7.375
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 7.50 s (9.38–16.88 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 9.375,
+        "seconds": 7.5,
+        "floorSeconds": 3,
+        "until": 16.875
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 59 text elements stay under it for 0.5 s or more, the smallest \"1. Llamada IA < 60s\" at 16 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "1. Llamada IA < 60s",
+        "selector": "#s3-demo > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 151.72,
+          "y": 729.31,
+          "width": 179.22,
+          "height": 19
+        },
+        "time": 17,
+        "times": [
+          0,
+          0,
+          0,
+          0,
+          0.5,
+          0.5,
+          0.5,
+          0.75,
+          0.75,
+          0.75,
+          1,
+          7.5,
+          7.5,
+          7.5,
+          7.5,
+          7.5,
+          7.5,
+          7.5,
+          8.125,
+          8.25,
+          8.5,
+          8.625,
+          8.75,
+          8.875,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          18.25,
+          18.875,
+          28,
+          28,
+          28,
+          28,
+          28.75,
+          28.75,
+          28.75,
+          29,
+          29,
+          29,
+          29,
+          29.25,
+          29.25,
+          29.25,
+          29.25,
+          39.5,
+          39.5,
+          39.5,
+          40.125,
+          40.125,
+          40.375,
+          40.375,
+          40.625,
+          40.625
+        ],
+        "fontPx": 16,
+        "floorPx": 28,
+        "seconds": 11,
+        "elements": [
+          {
+            "selector": "#s3-demo > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "1. Llamada IA < 60s",
+            "fontPx": 16,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#s3-demo > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "2. WhatsApp Gemini",
+            "fontPx": 16,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#s3-demo > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2)",
+            "text": "3. Google Calendar",
+            "fontPx": 16,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "🔑 ACCESO CON USUARIO Y CONTRASEÑA",
+            "fontPx": 16,
+            "time": 28.75,
+            "seconds": 10.75
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "✓ Sesión Aislada",
+            "fontPx": 16,
+            "time": 28.75,
+            "seconds": 10.75
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "HubSpot, Tokko Broker, GHL, EasyBroker",
+            "fontPx": 16,
+            "time": 29,
+            "seconds": 10.5
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Medición directa de Agency for Real Estate",
+            "fontPx": 16,
+            "time": 29,
+            "seconds": 10.5
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Citas",
+            "fontPx": 16,
+            "time": 29.25,
+            "seconds": 10.25
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Visitas",
+            "fontPx": 16,
+            "time": 29.25,
+            "seconds": 10.25
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+            "text": "Apartados",
+            "fontPx": 16,
+            "time": 29.25,
+            "seconds": 10.25
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+            "text": "Firmas",
+            "fontPx": 16,
+            "time": 29.25,
+            "seconds": 10.25
+          },
+          {
+            "selector": "#s1-cards > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "LEAD FRÍO",
+            "fontPx": 18,
+            "time": 0.5,
+            "seconds": 7
+          },
+          {
+            "selector": "#s1-cards > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "SIN ATENDER",
+            "fontPx": 18,
+            "time": 0.75,
+            "seconds": 6.75
+          },
+          {
+            "selector": "#s2-hub > div:nth-of-type(3) > div:nth-of-type(2)",
+            "text": "⚡ Respuesta inmediata en menos de 60 segundos",
+            "fontPx": 18,
+            "time": 7.5,
+            "seconds": 9.5
+          },
+          {
+            "selector": "#s3-demo > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+            "text": "✅ Confirmar 11:00 AM",
+            "fontPx": 18,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#scene-1 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Sector Inmobiliario",
+            "fontPx": 20,
+            "time": 0,
+            "seconds": 7.5
+          },
+          {
+            "selector": "#s1-cards > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Entró hace 4 horas desde Facebook Ads",
+            "fontPx": 20,
+            "time": 0.5,
+            "seconds": 7
+          },
+          {
+            "selector": "#s1-cards > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "\"¿Tienen departamentos de 2 recámaras?\"",
+            "fontPx": 20,
+            "time": 0.75,
+            "seconds": 6.75
+          },
+          {
+            "selector": "#s1-cards > div:nth-of-type(3) > div:nth-of-type(1)",
+            "text": "El 78% de los compradores compran con quien les contesta primero",
+            "fontPx": 20,
+            "time": 1,
+            "seconds": 6.5
+          },
+          {
+            "selector": "#scene-2 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "agency4realestate.com",
+            "fontPx": 20,
+            "time": 7.5,
+            "seconds": 9.5
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Voz IA + WhatsApp + Calendar",
+            "fontPx": 20,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#s3-demo > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "🎉 Cita Confirmada y Sincronizada en Google Calendar",
+            "fontPx": 20,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#scene-4 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Destino CRM Configurable",
+            "fontPx": 20,
+            "time": 28,
+            "seconds": 11.5
+          },
+          {
+            "selector": "div.channels-grid > div:nth-of-type(2) > span:nth-of-type(2)",
+            "text": "Google Ads",
+            "fontPx": 20.4,
+            "time": 8.25,
+            "seconds": 8.75
+          },
+          {
+            "selector": "div.channels-grid > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Meta Ads (FB/IG)",
+            "fontPx": 20.66,
+            "time": 8.125,
+            "seconds": 8.875
+          },
+          {
+            "selector": "div.channels-grid > div:nth-of-type(6) > span:nth-of-type(2)",
+            "text": "WhatsApp Directo",
+            "fontPx": 20.9,
+            "time": 8.875,
+            "seconds": 8.125
+          },
+          {
+            "selector": "div.channels-grid > div:nth-of-type(5) > span:nth-of-type(2)",
+            "text": "Redes Sociales",
+            "fontPx": 21.11,
+            "time": 8.75,
+            "seconds": 8.25
+          },
+          {
+            "selector": "div.channels-grid > div:nth-of-type(4) > span:nth-of-type(2)",
+            "text": "Portales Inmob.",
+            "fontPx": 21.3,
+            "time": 8.625,
+            "seconds": 8.375
+          },
+          {
+            "selector": "div.channels-grid > div:nth-of-type(3) > span:nth-of-type(2)",
+            "text": "Sitio Web / SEO",
+            "fontPx": 21.76,
+            "time": 8.5,
+            "seconds": 8.5
+          },
+          {
+            "selector": "#scene-1 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "A4R",
+            "fontPx": 22,
+            "time": 0,
+            "seconds": 7.5
+          },
+          {
+            "selector": "#scene-2 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "A4R",
+            "fontPx": 22,
+            "time": 7.5,
+            "seconds": 9.5
+          },
+          {
+            "selector": "#s2-hub > div:nth-of-type(1)",
+            "text": "TODOS LOS CANALES ENTRAN A UN SOLO MOTOR IA",
+            "fontPx": 22,
+            "time": 7.5,
+            "seconds": 9.5
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "FLUJO 35 DÍAS",
+            "fontPx": 22,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#scene-4 > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "MULTI-CLIENTE",
+            "fontPx": 22,
+            "time": 28,
+            "seconds": 11.5
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "1. CRM Propio",
+            "fontPx": 22,
+            "time": 29,
+            "seconds": 10.5
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "2. CRM A4R Central",
+            "fontPx": 22,
+            "time": 29,
+            "seconds": 10.5
+          },
+          {
+            "selector": "#s5-pills > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "⚡ Tiempo de Respuesta Inicial",
+            "fontPx": 22,
+            "time": 40.125,
+            "seconds": 7.375
+          },
+          {
+            "selector": "#s5-pills > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "< 60 Segundos",
+            "fontPx": 22,
+            "time": 40.125,
+            "seconds": 7.375
+          },
+          {
+            "selector": "#s5-pills > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "🤖 Seguimiento Multicanal Continuo",
+            "fontPx": 22,
+            "time": 40.375,
+            "seconds": 7.125
+          },
+          {
+            "selector": "#s5-pills > div:nth-of-type(2) > span:nth-of-type(2)",
+            "text": "35 Días IA",
+            "fontPx": 22,
+            "time": 40.375,
+            "seconds": 7.125
+          },
+          {
+            "selector": "#s5-pills > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "📈 Trazabilidad Comercial",
+            "fontPx": 22,
+            "time": 40.625,
+            "seconds": 6.875
+          },
+          {
+            "selector": "#s5-pills > div:nth-of-type(3) > span:nth-of-type(2)",
+            "text": "Cita ➔ Visita ➔ Firma",
+            "fontPx": 22,
+            "time": 40.625,
+            "seconds": 6.875
+          },
+          {
+            "selector": "div.chat-bubble.bubble-user",
+            "text": "\"Hola, vi el anuncio del desarrollo en preventa. ¿Qué precios tienen?\"",
+            "fontPx": 24,
+            "time": 18.25,
+            "seconds": 9.75
+          },
+          {
+            "selector": "div.chat-bubble.bubble-ai",
+            "text": "\"¡Hola! Preventas desde $2,850,000 MXN. Mañana tenemos cupos a las 11:00 AM y 4:00 PM. ¿Te agendo la visita?\"",
+            "fontPx": 24,
+            "time": 18.875,
+            "seconds": 9.125
+          },
+          {
+            "selector": "#s4-crm > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "cliente@inmobiliaria-prime.com",
+            "fontPx": 24,
+            "time": 28.75,
+            "seconds": 10.75
+          },
+          {
+            "selector": "#scene-1 > div:nth-of-type(3)",
+            "text": "\"Nadie les contesta en los primeros y la venta se pierde.\"",
+            "fontPx": 26,
+            "time": 0,
+            "seconds": 7.5
+          },
+          {
+            "selector": "#scene-1 > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "dos minutos",
+            "fontPx": 26,
+            "time": 0,
+            "seconds": 7.5
+          },
+          {
+            "selector": "#s1-cards > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Mariana Vega · Preventa Cancún",
+            "fontPx": 26,
+            "time": 0.5,
+            "seconds": 7
+          },
+          {
+            "selector": "#s1-cards > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Carlos Méndez · WhatsApp",
+            "fontPx": 26,
+            "time": 0.75,
+            "seconds": 6.75
+          },
+          {
+            "selector": "#s2-hub > div:nth-of-type(3) > div:nth-of-type(1)",
+            "text": "➔ Núcleo Comercial Autónomo A4R",
+            "fontPx": 26,
+            "time": 7.5,
+            "seconds": 9.5
+          },
+          {
+            "selector": "#scene-2 > div:nth-of-type(3)",
+            "text": "\"Seis canales de captación conectados a una .\"",
+            "fontPx": 26,
+            "time": 7.5,
+            "seconds": 9.5
+          },
+          {
+            "selector": "#scene-2 > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "sola operación comercial con IA",
+            "fontPx": 26,
+            "time": 7.5,
+            "seconds": 9.5
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(3)",
+            "text": "\"Llamada en menos de un minuto, y cita agendada en tu calendario.\"",
+            "fontPx": 26,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "35 días de seguimiento",
+            "fontPx": 26,
+            "time": 17,
+            "seconds": 11
+          },
+          {
+            "selector": "#scene-4 > div:nth-of-type(3)",
+            "text": "\"Todo se conecta en tiempo real a .\"",
+            "fontPx": 26,
+            "time": 28,
+            "seconds": 11.5
+          },
+          {
+            "selector": "#scene-4 > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "su propio CRM o al CRM de nosotros",
+            "fontPx": 26,
+            "time": 28,
+            "seconds": 11.5
+          },
+          {
+            "selector": "#scene-5 > div:nth-of-type(1) > p:nth-of-type(1)",
+            "text": "El sistema comercial inmobiliario con IA que sí cierra ventas.",
+            "fontPx": 26,
+            "time": 39.5,
+            "seconds": 8
+          },
+          {
+            "selector": "#scene-5 > div:nth-of-type(4)",
+            "text": "\"Agenda tu demo hoy en .\"",
+            "fontPx": 26,
+            "time": 39.5,
+            "seconds": 8
+          },
+          {
+            "selector": "#scene-5 > div:nth-of-type(4) > span:nth-of-type(1)",
+            "text": "agency4realestate.com",
+            "fontPx": 26,
+            "time": 39.5,
+            "seconds": 8
+          }
+        ]
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 8.50 s (19.38–27.88 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 19.375,
+        "seconds": 8.5,
+        "floorSeconds": 3,
+        "until": 27.875
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 9.50 s (29.88–39.38 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 29.875,
+        "seconds": 9.5,
+        "floorSeconds": 3,
+        "until": 39.375
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 3.38 s (41.13–44.50 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 41.125,
+        "seconds": 3.375,
+        "floorSeconds": 3,
+        "until": 44.5
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 380
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

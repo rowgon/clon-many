@@ -169,7 +169,7 @@ export interface Appointment {
   status: 'confirmed' | 'pending' | 'cancelled' | 'completed';
   notes?: string;
   createdAt: string;
-  source: 'gemini_whatsapp' | 'manual';
+  source: 'gemini_whatsapp' | 'manual' | 'ai_agent';
 }
 
 export interface Lead {
@@ -301,6 +301,8 @@ export interface TenantInfo {
   toneOfVoice?: string;
   servicesPricing?: string;
   faqList?: FaqItem[];
+  whatsappNumber?: string;
+  businessMode?: string;
   // Client Login Credentials & Multi-Tenant Isolation
   loginEmail?: string;
   loginPassword?: string;
@@ -317,9 +319,21 @@ export interface TenantInfo {
 export interface MetaChannelsState {
   isConnected: boolean;
   facebookPageName?: string;
+  facebookPageId?: string;
+  facebookAccessToken?: string;
+  facebookConnected?: boolean;
   instagramAccount?: string;
+  instagramPageId?: string;
+  instagramConnected?: boolean;
   whatsappBusinessNumber?: string;
-  webhookStatus: 'active' | 'pending' | 'error';
+  whatsappPhoneNumberId?: string;
+  whatsappWabaId?: string;
+  whatsappAccessToken?: string;
+  whatsappMode?: 'coexistence' | 'cloud_api' | 'ycloud';
+  whatsappConnected?: boolean;
+  webhookStatus: 'active' | 'pending' | 'error' | 'ready';
+  webhookUrl?: string;
+  verifyToken?: string;
   lastSyncAt?: string;
 }
 

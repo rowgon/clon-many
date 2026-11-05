@@ -175,7 +175,7 @@ export async function initDatabase(
 
     // 3. Cargar Citas existentes
     const aptsRes = await pool.query('SELECT * FROM appointments ORDER BY created_at DESC');
-    const loadedAppointments: DbAppointment[] = aptsRes.rows.map((row) => ({
+    const loadedAppointments: DbAppointment[] = aptsRes.rows.map((row: any) => ({
       id: row.id,
       tenantId: row.tenant_id,
       fullName: row.full_name,

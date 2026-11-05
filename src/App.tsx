@@ -292,6 +292,17 @@ export default function App() {
       .catch((err) => console.warn('Could not fetch tenants:', err));
   }, []);
 
+  useEffect(() => {
+    fetch(`/api/channels/${selectedTenantId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.channel) {
+          setChannelsState(data.channel);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch channels:', err));
+  }, [selectedTenantId]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -358,28 +369,36 @@ export default function App() {
     }
   };
 
-  const handleConnectFacebook = (data: {
-    facebookPageName: string;
-    instagramAccount: string;
-    whatsappBusinessNumber: string;
-  }) => {
-    setChannelsState({
-      isConnected: true,
-      facebookPageName: data.facebookPageName,
-      instagramAccount: data.instagramAccount,
-      whatsappBusinessNumber: data.whatsappBusinessNumber,
-      webhookStatus: 'active',
-      lastSyncAt: new Date().toISOString(),
-    });
-    showToast('¡Cuentas de Meta (Facebook, Instagram y WhatsApp) conectadas!');
+  const handleConnectFacebook = async (data: Partial<MetaChannelsState>) => {
+    try {
+      const res = await fetch(`/api/channels/${selectedTenantId}/save-credentials`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const result = await res.json();
+      if (result.success && result.channel) {
+        setChannelsState(result.channel);
+        showToast('¡Canales de Meta sincronizados y guardados en el servidor!');
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const handleDisconnectFacebook = () => {
-    setChannelsState({
-      isConnected: false,
-      webhookStatus: 'pending',
-    });
-    showToast('Canales de Meta desconectados.');
+  const handleDisconnectFacebook = async () => {
+    try {
+      const res = await fetch(`/api/channels/${selectedTenantId}/disconnect`, {
+        method: 'POST',
+      });
+      const result = await res.json();
+      if (result.success && result.channel) {
+        setChannelsState(result.channel);
+        showToast('Canales de Meta desconectados del servidor.');
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const handleConnectGoogle = (data: { email: string; calendarName: string }) => {

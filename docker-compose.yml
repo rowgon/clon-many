@@ -1,0 +1,26 @@
+services:
+  chatnova:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chatnova-ia
+    restart: unless-stopped
+    ports:
+      # Mapeo de puerto en el host: 3005 (para evitar choques con puerto 3000 si está ocupado)
+      - "${HOST_PORT:-3005}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - APP_URL=${APP_URL:-http://localhost:3005}
+      - META_VERIFY_TOKEN=${META_VERIFY_TOKEN}
+      - META_ACCESS_TOKEN=${META_ACCESS_TOKEN}
+      - META_PHONE_NUMBER_ID=${META_PHONE_NUMBER_ID}
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/webhook/meta/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
