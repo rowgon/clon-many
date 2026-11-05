@@ -5,6 +5,13 @@ import type { FunctionDeclaration } from '@google/genai';
 import path from 'path';
 import fs from 'fs';
 import dotenv from 'dotenv';
+import {
+  initDatabase,
+  dbUpsertTenant,
+  dbDeleteTenant,
+  dbSaveAppointment,
+  dbUpdateAppointment,
+} from './src/db.js';
 
 dotenv.config();
 
@@ -564,6 +571,7 @@ app.post('/api/appointments', (req: Request, res: Response) => {
     source: 'manual',
   };
   appointments.push(newApt);
+  dbSaveAppointment(newApt as any);
   res.json({ success: true, appointment: newApt });
 });
 
@@ -573,6 +581,7 @@ app.delete('/api/appointments/:id', (req: Request, res: Response) => {
   const apt = appointments.find((a) => a.id === id);
   if (apt) {
     apt.status = 'cancelled';
+    dbUpdateAppointment(id, { status: 'cancelled' });
     res.json({ success: true, appointment: apt });
   } else {
     res.status(404).json({ success: false, error: 'Cita no encontrada' });
@@ -594,6 +603,7 @@ app.put('/api/tenants/:id', (req: Request, res: Response) => {
   if (servicesPricing !== undefined) tenants[id].servicesPricing = servicesPricing;
   if (faqList !== undefined) tenants[id].faqList = faqList;
 
+  dbUpsertTenant(tenants[id] as any);
   res.json({ success: true, tenant: tenants[id] });
 });
 
@@ -1016,6 +1026,7 @@ FECHA ACTUAL DEL SISTEMA: 2026-11-03 (Martes). Si el usuario pide agendar para m
               source: 'gemini_whatsapp',
             };
             appointments.push(newApt);
+            dbSaveAppointment(newApt as any);
             bookedAppointmentDetails = newApt;
             functionResult = {
               bookingId: newApt.id,
@@ -1139,6 +1150,7 @@ FECHA ACTUAL DEL SISTEMA: 2026-11-03 (Martes). Si el usuario pide agendar para m
         source: 'gemini_whatsapp',
       };
       appointments.push(newApt);
+      dbSaveAppointment(newApt as any);
       bookedAppointmentDetails = newApt;
 
       toolExecutions.push({
@@ -1241,6 +1253,14 @@ app.get('/api/production-artifacts', (_req: Request, res: Response) => {
 
 // Mount Vite or serve static assets
 async function startServer() {
+  try {
+    const dbData = await initDatabase(tenants as any, appointments as any);
+    tenants = dbData.tenants as any;
+    appointments = dbData.appointments as any;
+  } catch (err) {
+    console.error('[Startup] Error inicializando persistencia PostgreSQL:', err);
+  }
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
