@@ -14,13 +14,17 @@ import {
   Lock,
   Send,
   Building2,
+  Link2,
 } from 'lucide-react';
 import {
   GoogleIntegrationState,
   TenantInfo,
   CrmDestinationMode,
   ClientCrmPlatform,
+  FlowNode,
+  FlowEdge,
 } from '../../types/flow';
+import { ConnectionsManagerModal } from '../FlowCanvas/ConnectionsManagerModal';
 
 interface IntegrationsManagerProps {
   tenant: TenantInfo;
@@ -30,6 +34,9 @@ interface IntegrationsManagerProps {
   onDisconnect: () => void;
   onNavigateToConnections?: () => void;
   edgesCount?: number;
+  nodes?: FlowNode[];
+  edges?: FlowEdge[];
+  onUpdateEdges?: (edges: FlowEdge[]) => void;
 }
 
 export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
@@ -40,8 +47,12 @@ export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
   onDisconnect,
   onNavigateToConnections,
   edgesCount,
+  nodes = [],
+  edges = [],
+  onUpdateEdges,
 }) => {
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showConnectionsModal, setShowConnectionsModal] = useState(false);
   const [emailInput, setEmailInput] = useState(
     integrationState.connectedEmail ||
       `citas@${tenant.id.replace(/[^a-z0-9]/gi, '')}.com`
@@ -596,15 +607,24 @@ export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
             </div>
           </div>
 
-          {onNavigateToConnections && (
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={onNavigateToConnections}
-              className="flex items-center gap-2 px-4 py-2 text-xs font-black text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] rounded-xl shadow-md transition-all cursor-pointer shrink-0"
+              onClick={() => setShowConnectionsModal(true)}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-black text-[#202123] bg-[#FCDD27] hover:bg-[#ffe347] rounded-xl shadow-md transition-all cursor-pointer"
             >
-              <span>Ver Tabla de Conexiones</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Modificar Conexiones ({edges.length || edgesCount || 0})</span>
             </button>
-          )}
+            {onNavigateToConnections && (
+              <button
+                onClick={onNavigateToConnections}
+                className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#F0F0F0] bg-[#202123] hover:bg-black border border-[#DEDEDE]/20 rounded-xl transition-all cursor-pointer"
+              >
+                <span>Ver en Canvas</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#FCDD27]" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -678,6 +698,15 @@ export const IntegrationsManager: React.FC<IntegrationsManagerProps> = ({
           </div>
         </div>
       )}
+
+      {/* Direct Connections Editor Modal inside Settings / Integrations */}
+      <ConnectionsManagerModal
+        isOpen={showConnectionsModal}
+        onClose={() => setShowConnectionsModal(false)}
+        nodes={nodes}
+        edges={edges}
+        onUpdateEdges={onUpdateEdges || (() => {})}
+      />
     </div>
   );
 };

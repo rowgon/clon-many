@@ -11,7 +11,7 @@ import {
   dbDeleteTenant,
   dbSaveAppointment,
   dbUpdateAppointment,
-} from './src/db.js';
+} from './src/db.ts';
 
 dotenv.config();
 

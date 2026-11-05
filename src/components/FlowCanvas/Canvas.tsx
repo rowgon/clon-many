@@ -1165,6 +1165,16 @@ export const Canvas: React.FC<CanvasProps> = ({
             </div>
           )}
 
+          {/* Manage / Modify Connections Modal Button */}
+          <button
+            onClick={() => setShowConnectionsModal(true)}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#F0F0F0] bg-[#303133] border border-[#DEDEDE]/20 hover:border-[#FCDD27] rounded-lg shadow-md transition-colors cursor-pointer"
+            title="Abrir gestor para conectar, reconectar o desconectar nodos"
+          >
+            <Link2 className="w-3.5 h-3.5 text-[#FCDD27]" />
+            <span>Modificar Conexiones ({edges.length})</span>
+          </button>
+
           {/* Reset Clean A4R Flow */}
           <button
             onClick={() => handleLoadTemplate('una-sola-operacion-ia')}

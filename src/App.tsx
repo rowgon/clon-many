@@ -738,6 +738,9 @@ export default function App() {
                   integrationState={integrationsState}
                   onConnectGoogle={handleConnectGoogle}
                   onDisconnect={handleDisconnectGoogle}
+                  nodes={nodes}
+                  edges={edges}
+                  onUpdateEdges={setEdges}
                   edgesCount={edges.length}
                   onNavigateToConnections={() => {
                     setActiveTab('automation');
