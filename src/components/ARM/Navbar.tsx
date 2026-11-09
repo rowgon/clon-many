@@ -127,12 +127,20 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="px-4 pt-5 pb-4 border-b border-slate-200/70 dark:border-slate-800/70">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-950 shadow-sm shrink-0"
-                style={{ backgroundColor: brandColor }}
-              >
-                <Bot className="w-5 h-5 stroke-[2.2]" />
-              </div>
+              {wl?.enabled && wl.logoUrl ? (
+                <img
+                  src={wl.logoUrl}
+                  alt={displayBrandName}
+                  className="w-9 h-9 rounded-xl object-contain bg-slate-100 dark:bg-[#131B2A] p-1 border border-slate-200 dark:border-slate-800 shrink-0"
+                />
+              ) : (
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-950 shadow-sm shrink-0"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  <Bot className="w-5 h-5 stroke-[2.2]" />
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white truncate">
@@ -216,9 +224,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
+                style={isActive ? { backgroundColor: brandColor } : undefined}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'bg-amber-500 text-slate-950 shadow-xs font-bold'
+                    ? 'text-slate-950 shadow-xs font-bold'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >

@@ -26,7 +26,9 @@ export interface WhiteLabelBranding {
   enabled: boolean;
   brandName: string;
   brandSubtitle: string;
+  logoUrl?: string;
   accentColor: string;
+  secondaryColor?: string;
 }
 
 export interface TenantAccountSummary {

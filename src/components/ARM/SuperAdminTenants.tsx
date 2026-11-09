@@ -21,6 +21,8 @@ import {
   Edit3,
   HardDrive,
   RefreshCw,
+  ImagePlus,
+  Bot,
   X
 } from 'lucide-react';
 import {
@@ -106,7 +108,9 @@ const ACCENT_PRESETS = [
   { label: 'Esmeralda Salud', hex: '#10B981' },
   { label: 'Azul Corporativo', hex: '#3B82F6' },
   { label: 'Violeta SaaS', hex: '#8B5CF6' },
-  { label: 'Rosa Estudio', hex: '#EC4899' }
+  { label: 'Rosa Estudio', hex: '#EC4899' },
+  { label: 'Rojo Automotriz', hex: '#EF4444' },
+  { label: 'Cian Digital', hex: '#06B6D4' }
 ];
 
 export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
@@ -135,7 +139,9 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
   const [newWlEnabled, setNewWlEnabled] = useState(false);
   const [newWlBrandName, setNewWlBrandName] = useState('');
   const [newWlSubtitle, setNewWlSubtitle] = useState('Autonomous Relationship Management');
+  const [newWlLogoUrl, setNewWlLogoUrl] = useState('');
   const [newWlColor, setNewWlColor] = useState('#F59E0B');
+  const [newWlSecondaryColor, setNewWlSecondaryColor] = useState('#0F172A');
 
   // Edit Form State
   const [editName, setEditName] = useState('');
@@ -145,7 +151,9 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
   const [editWlEnabled, setEditWlEnabled] = useState(false);
   const [editWlBrandName, setEditWlBrandName] = useState('');
   const [editWlSubtitle, setEditWlSubtitle] = useState('');
+  const [editWlLogoUrl, setEditWlLogoUrl] = useState('');
   const [editWlColor, setEditWlColor] = useState('#F59E0B');
+  const [editWlSecondaryColor, setEditWlSecondaryColor] = useState('#0F172A');
 
   const totalLeads = tenants.reduce((acc, t) => acc + (t.leadsCount || 0), 0);
   const totalAppointments = tenants.reduce((acc, t) => acc + (t.appointmentsCount || 0), 0);
@@ -158,6 +166,24 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const handleLogoFileUpload = (
+    file: File | null,
+    setter: (dataUrl: string) => void
+  ) => {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert('El logo no debe superar los 2 MB. Te recomendamos PNG, SVG o WebP ligero.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (ev.target?.result) {
+        setter(String(ev.target.result));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleOpenEdit = (t: TenantAccountSummary) => {
     setEditingTenant(t);
     setEditName(t.name);
@@ -167,7 +193,9 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
     setEditWlEnabled(t.whiteLabel?.enabled || false);
     setEditWlBrandName(t.whiteLabel?.brandName || t.name);
     setEditWlSubtitle(t.whiteLabel?.brandSubtitle || 'Autonomous Relationship Management');
+    setEditWlLogoUrl(t.whiteLabel?.logoUrl || '');
     setEditWlColor(t.whiteLabel?.accentColor || '#F59E0B');
+    setEditWlSecondaryColor(t.whiteLabel?.secondaryColor || '#0F172A');
   };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -185,7 +213,11 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
           enabled: newWlEnabled,
           brandName: newWlBrandName.trim() || newName.trim(),
           brandSubtitle: newWlSubtitle.trim() || 'Autonomous Relationship Management',
-          accentColor: newWlColor
+          logoUrl: newWlLogoUrl.trim() || undefined,
+          accentColor: newWlColor.startsWith('#') ? newWlColor : `#${newWlColor}`,
+          secondaryColor: newWlSecondaryColor.startsWith('#')
+            ? newWlSecondaryColor
+            : `#${newWlSecondaryColor}`
         }
       });
       setIsCreateOpen(false);
@@ -194,6 +226,7 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
       setNewPassword('');
       setNewWlEnabled(false);
       setNewWlBrandName('');
+      setNewWlLogoUrl('');
     } finally {
       setIsSubmitting(false);
     }
@@ -213,7 +246,11 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
           enabled: editWlEnabled,
           brandName: editWlBrandName.trim() || editName.trim(),
           brandSubtitle: editWlSubtitle.trim() || 'Autonomous Relationship Management',
-          accentColor: editWlColor
+          logoUrl: editWlLogoUrl.trim() || undefined,
+          accentColor: editWlColor.startsWith('#') ? editWlColor : `#${editWlColor}`,
+          secondaryColor: editWlSecondaryColor.startsWith('#')
+            ? editWlSecondaryColor
+            : `#${editWlSecondaryColor}`
         }
       });
       setEditingTenant(null);
@@ -335,6 +372,7 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
           const indMeta =
             INDUSTRY_OPTIONS.find((i) => i.id === tenant.industry) || INDUSTRY_OPTIONS[0];
           const IndIcon = indMeta.icon;
+          const hasCustomLogo = tenant.whiteLabel?.enabled && tenant.whiteLabel?.logoUrl;
 
           return (
             <div
@@ -345,19 +383,27 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                   : 'border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
-              {/* Top Row: Company Info & Status */}
+              {/* Top Row: Company Info, Logo & Status */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-slate-950 font-bold shadow-sm"
-                    style={{
-                      backgroundColor: tenant.whiteLabel?.enabled
-                        ? tenant.whiteLabel.accentColor
-                        : '#F59E0B'
-                    }}
-                  >
-                    <IndIcon className="w-5 h-5" />
-                  </div>
+                  {hasCustomLogo ? (
+                    <img
+                      src={tenant.whiteLabel.logoUrl}
+                      alt={tenant.whiteLabel.brandName || tenant.name}
+                      className="w-10 h-10 rounded-xl object-contain bg-slate-100 dark:bg-[#0D131F] p-1 border border-slate-200 dark:border-slate-800 shrink-0"
+                    />
+                  ) : (
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-slate-950 font-bold shadow-sm"
+                      style={{
+                        backgroundColor: tenant.whiteLabel?.enabled
+                          ? tenant.whiteLabel.accentColor
+                          : '#F59E0B'
+                      }}
+                    >
+                      <IndIcon className="w-5 h-5" />
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">
@@ -369,9 +415,14 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                         </span>
                       )}
                       {tenant.whiteLabel?.enabled && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center gap-1">
-                          <Palette className="w-3 h-3" />
-                          <span>Marca Blanca: {tenant.whiteLabel.brandName}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center gap-1.5">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-white/20"
+                            style={{ backgroundColor: tenant.whiteLabel.accentColor }}
+                          />
+                          <span>
+                            {tenant.whiteLabel.brandName} ({tenant.whiteLabel.accentColor})
+                          </span>
                         </span>
                       )}
                     </div>
@@ -475,7 +526,7 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#161F30] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>Acceso & Marca Blanca</span>
+                    <span>Logo, Color & Acceso</span>
                   </button>
                 </div>
 
@@ -528,10 +579,10 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         })}
       </div>
 
-      {/* MODAL: CREATE NEW TENANT + INDEPENDENT DB */}
+      {/* MODAL: CREATE NEW TENANT + INDEPENDENT DB + LOGO & BRAND COLORS */}
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-2xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-[#0D131F]">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
@@ -542,13 +593,13 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                     Alta de Nuevo Cliente + Base de Datos Independiente
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Se creará un archivo de base de datos físico aislado con respaldo automático (.bak)
+                    Aprovisiona su archivo de base de datos físico aislado, accesos y Marca Blanca
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsCreateOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -653,8 +704,8 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                 </div>
               </div>
 
-              {/* White-Label Toggle */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-3">
+              {/* White-Label Customization Block (Logo + HEX Colors + Brand Name) */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Palette className="w-4 h-4 text-amber-500" />
@@ -663,7 +714,7 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                         Personalización de Marca Blanca para este Cliente
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Si lo activas, cuando el cliente inicie sesión verá su propio nombre de marca y color
+                        Sube el logo del cliente y coloca los códigos HEX de sus colores corporativos
                       </span>
                     </div>
                   </div>
@@ -671,43 +722,167 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                     type="checkbox"
                     checked={newWlEnabled}
                     onChange={(e) => setNewWlEnabled(e.target.checked)}
-                    className="w-4 h-4 accent-amber-500"
+                    className="w-4 h-4 accent-amber-500 cursor-pointer"
                   />
                 </div>
 
                 {newWlEnabled && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <div>
-                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Nombre de Marca en Sidebar
-                      </label>
-                      <input
-                        type="text"
-                        value={newWlBrandName}
-                        onChange={(e) => setNewWlBrandName(e.target.value)}
-                        placeholder={newName || 'Ej: Mayan Luxury CRM'}
-                        className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
-                      />
+                  <div className="space-y-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    {/* Row 1: Brand Name & Subtitle */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Nombre de Marca en Sidebar
+                        </label>
+                        <input
+                          type="text"
+                          value={newWlBrandName}
+                          onChange={(e) => setNewWlBrandName(e.target.value)}
+                          placeholder={newName || 'Ej: Mayan Luxury CRM'}
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Subtítulo / Eslogan Corporativo
+                        </label>
+                        <input
+                          type="text"
+                          value={newWlSubtitle}
+                          onChange={(e) => setNewWlSubtitle(e.target.value)}
+                          placeholder="Ej: Portal Exclusivo de Clientes"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Color de Acento
+
+                    {/* Row 2: Client Logo Upload + URL */}
+                    <div className="p-3 rounded-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                        Logo del Cliente (Archivo de imagen o URL directa)
                       </label>
-                      <div className="flex items-center gap-2">
-                        {ACCENT_PRESETS.map((p) => (
-                          <button
-                            type="button"
-                            key={p.hex}
-                            onClick={() => setNewWlColor(p.hex)}
-                            className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                              newWlColor === p.hex
-                                ? 'scale-110 border-white ring-2 ring-amber-500'
-                                : 'border-transparent'
-                            }`}
-                            style={{ backgroundColor: p.hex }}
-                            title={p.label}
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                        {newWlLogoUrl ? (
+                          <div className="relative group shrink-0">
+                            <img
+                              src={newWlLogoUrl}
+                              alt="Vista previa logo"
+                              className="w-12 h-12 rounded-xl object-contain bg-slate-100 dark:bg-[#0D131F] p-1 border border-slate-200 dark:border-slate-700"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setNewWlLogoUrl('')}
+                              title="Quitar logo"
+                              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px] shadow cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div
+                            className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-slate-950 font-bold"
+                            style={{ backgroundColor: newWlColor }}
+                          >
+                            <Bot className="w-6 h-6" />
+                          </div>
+                        )}
+
+                        <div className="flex-1 w-full space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold text-xs transition-colors cursor-pointer">
+                              <ImagePlus className="w-3.5 h-3.5" />
+                              <span>Subir Logo (PNG / SVG / JPG)</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleLogoFileUpload(e.target.files?.[0] || null, setNewWlLogoUrl)
+                                }
+                              />
+                            </label>
+                            <span className="text-[10px] text-slate-400">
+                              o pega la URL del logo abajo:
+                            </span>
+                          </div>
+                          <input
+                            type="text"
+                            value={newWlLogoUrl.startsWith('data:') ? '' : newWlLogoUrl}
+                            onChange={(e) => setNewWlLogoUrl(e.target.value)}
+                            placeholder="https://empresa-cliente.com/logo.png"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono text-[11px]"
                           />
-                        ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Row 3: Brand HEX Color Codes (Primary & Secondary) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-2">
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                          Código de Color Principal (HEX)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={newWlColor.startsWith('#') && newWlColor.length === 7 ? newWlColor : '#F59E0B'}
+                            onChange={(e) => setNewWlColor(e.target.value.toUpperCase())}
+                            className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent p-0.5 shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={newWlColor}
+                            onChange={(e) => setNewWlColor(e.target.value.toUpperCase())}
+                            placeholder="#F59E0B"
+                            maxLength={7}
+                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono font-bold uppercase"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5 pt-1 flex-wrap">
+                          {ACCENT_PRESETS.map((p) => (
+                            <button
+                              type="button"
+                              key={p.hex}
+                              onClick={() => setNewWlColor(p.hex)}
+                              className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
+                                newWlColor.toUpperCase() === p.hex
+                                  ? 'scale-115 border-white ring-2 ring-amber-500'
+                                  : 'border-transparent opacity-80 hover:opacity-100'
+                              }`}
+                              style={{ backgroundColor: p.hex }}
+                              title={`${p.label} (${p.hex})`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-2">
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                          Código de Color Secundario (HEX)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={
+                              newWlSecondaryColor.startsWith('#') && newWlSecondaryColor.length === 7
+                                ? newWlSecondaryColor
+                                : '#0F172A'
+                            }
+                            onChange={(e) => setNewWlSecondaryColor(e.target.value.toUpperCase())}
+                            className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent p-0.5 shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={newWlSecondaryColor}
+                            onChange={(e) => setNewWlSecondaryColor(e.target.value.toUpperCase())}
+                            placeholder="#0F172A"
+                            maxLength={7}
+                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono font-bold uppercase"
+                          />
+                        </div>
+                        <span className="text-[10px] text-slate-400 block pt-1">
+                          Usado en encabezados del widget web y acentos secundarios.
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -718,7 +893,7 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold"
+                  className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -736,23 +911,23 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         </div>
       )}
 
-      {/* MODAL: EDIT TENANT CREDENTIALS & WHITE-LABEL */}
+      {/* MODAL: EDIT TENANT CREDENTIALS, LOGO & WHITE-LABEL HEX COLORS */}
       {editingTenant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+          <div className="w-full max-w-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-[#0D131F]">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                Editar Accesos & Marca Blanca · {editingTenant.name}
+                Configurar Accesos, Logo & Colores · {editingTenant.name}
               </h3>
               <button
                 onClick={() => setEditingTenant(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleEditSubmit} className="p-6 overflow-y-auto space-y-4 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                   Nombre de la Empresa
@@ -793,61 +968,178 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    Activar Marca Blanca Propia del Cliente
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-amber-500" />
+                    <div>
+                      <span className="font-bold text-slate-900 dark:text-white block">
+                        Personalización de Marca Blanca para este Cliente
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Logo propio del cliente y códigos HEX de sus colores de marca
+                      </span>
+                    </div>
+                  </div>
                   <input
                     type="checkbox"
                     checked={editWlEnabled}
                     onChange={(e) => setEditWlEnabled(e.target.checked)}
-                    className="w-4 h-4 accent-amber-500"
+                    className="w-4 h-4 accent-amber-500 cursor-pointer"
                   />
                 </div>
 
                 {editWlEnabled && (
-                  <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <div>
-                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Nombre de Marca Visible
-                      </label>
-                      <input
-                        type="text"
-                        value={editWlBrandName}
-                        onChange={(e) => setEditWlBrandName(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
-                      />
+                  <div className="space-y-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Nombre de Marca en Sidebar
+                        </label>
+                        <input
+                          type="text"
+                          value={editWlBrandName}
+                          onChange={(e) => setEditWlBrandName(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Subtítulo de Marca
+                        </label>
+                        <input
+                          type="text"
+                          value={editWlSubtitle}
+                          onChange={(e) => setEditWlSubtitle(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Subtítulo de Marca
+
+                    {/* Client Logo Upload + URL */}
+                    <div className="p-3 rounded-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                        Logo del Cliente (Subir imagen o pegar URL)
                       </label>
-                      <input
-                        type="text"
-                        value={editWlSubtitle}
-                        onChange={(e) => setEditWlSubtitle(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Color Principal
-                      </label>
-                      <div className="flex items-center gap-2">
-                        {ACCENT_PRESETS.map((p) => (
-                          <button
-                            type="button"
-                            key={p.hex}
-                            onClick={() => setEditWlColor(p.hex)}
-                            className={`w-6 h-6 rounded-full border-2 ${
-                              editWlColor === p.hex
-                                ? 'scale-110 border-white ring-2 ring-amber-500'
-                                : 'border-transparent'
-                            }`}
-                            style={{ backgroundColor: p.hex }}
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                        {editWlLogoUrl ? (
+                          <div className="relative shrink-0">
+                            <img
+                              src={editWlLogoUrl}
+                              alt="Logo del cliente"
+                              className="w-12 h-12 rounded-xl object-contain bg-slate-100 dark:bg-[#0D131F] p-1 border border-slate-200 dark:border-slate-700"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEditWlLogoUrl('')}
+                              title="Eliminar logo"
+                              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px] shadow cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div
+                            className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-slate-950 font-bold"
+                            style={{ backgroundColor: editWlColor }}
+                          >
+                            <Bot className="w-6 h-6" />
+                          </div>
+                        )}
+
+                        <div className="flex-1 w-full space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold text-xs transition-colors cursor-pointer">
+                              <ImagePlus className="w-3.5 h-3.5" />
+                              <span>Subir Logo desde mi Equipo</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleLogoFileUpload(e.target.files?.[0] || null, setEditWlLogoUrl)
+                                }
+                              />
+                            </label>
+                          </div>
+                          <input
+                            type="text"
+                            value={editWlLogoUrl.startsWith('data:') ? '' : editWlLogoUrl}
+                            onChange={(e) => setEditWlLogoUrl(e.target.value)}
+                            placeholder="O pega aquí la URL del logo (https://...)"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono text-[11px]"
                           />
-                        ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Brand HEX Color Codes */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-2">
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                          Código de Color Principal (HEX)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={editWlColor.startsWith('#') && editWlColor.length === 7 ? editWlColor : '#F59E0B'}
+                            onChange={(e) => setEditWlColor(e.target.value.toUpperCase())}
+                            className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent p-0.5 shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={editWlColor}
+                            onChange={(e) => setEditWlColor(e.target.value.toUpperCase())}
+                            placeholder="#F59E0B"
+                            maxLength={7}
+                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono font-bold uppercase"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5 pt-1 flex-wrap">
+                          {ACCENT_PRESETS.map((p) => (
+                            <button
+                              type="button"
+                              key={p.hex}
+                              onClick={() => setEditWlColor(p.hex)}
+                              className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
+                                editWlColor.toUpperCase() === p.hex
+                                  ? 'scale-115 border-white ring-2 ring-amber-500'
+                                  : 'border-transparent opacity-80 hover:opacity-100'
+                              }`}
+                              style={{ backgroundColor: p.hex }}
+                              title={`${p.label} (${p.hex})`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-2">
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                          Código de Color Secundario (HEX)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={
+                              editWlSecondaryColor.startsWith('#') && editWlSecondaryColor.length === 7
+                                ? editWlSecondaryColor
+                                : '#0F172A'
+                            }
+                            onChange={(e) => setEditWlSecondaryColor(e.target.value.toUpperCase())}
+                            className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent p-0.5 shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={editWlSecondaryColor}
+                            onChange={(e) => setEditWlSecondaryColor(e.target.value.toUpperCase())}
+                            placeholder="#0F172A"
+                            maxLength={7}
+                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono font-bold uppercase"
+                          />
+                        </div>
+                        <span className="text-[10px] text-slate-400 block pt-1">
+                          Color complementario de la marca del cliente.
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -858,7 +1150,7 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingTenant(null)}
-                  className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold"
+                  className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                 >
                   Cancelar
                 </button>
