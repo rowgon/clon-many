@@ -196,7 +196,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
 
             <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-              <span className="truncate">data/tenants/{settings.id}.db.json</span>
+              <span className="truncate">
+                {isSuperAdmin ? `data/tenants/${settings.id}.db.json` : 'Base de Datos Dedicada'}
+              </span>
               <span className="text-emerald-500 font-semibold shrink-0">Aislada</span>
             </div>
           </div>

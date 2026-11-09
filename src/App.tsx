@@ -851,7 +851,11 @@ export function App() {
           <div className="flex items-center gap-2.5 shrink-0">
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>BD: {session.activeTenantId}.db.json</span>
+              <span>
+                {session.role === 'super_admin'
+                  ? `BD: ${session.activeTenantId}.db.json`
+                  : 'Entorno Dedicado Activo'}
+              </span>
             </div>
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
@@ -939,6 +943,7 @@ export function App() {
       <LoginModal
         isOpen={isLoginOpen}
         onClose={() => setIsLoginOpen(false)}
+        session={session}
         tenants={tenants}
         onLogin={handleLogin}
       />
