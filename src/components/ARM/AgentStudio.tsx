@@ -16,6 +16,72 @@ import {
 } from 'lucide-react';
 import { AgentTraining, TenantSettings } from '../../types/arm';
 
+const PLAYBOOKS = [
+  {
+    id: 'real_estate',
+    name: '🏢 Inmobiliaria / Bienes Raíces',
+    agentName: 'Sofía',
+    businessName: 'Inmobiliaria A4R',
+    tone: 'consultivo' as const,
+    catalogPricing: `• Asesoría de Adquisición Inmobiliaria: Sin costo inicial.
+• Departamentos Residenciales: Unidades desde $150,000 USD con alta plusvalía.
+• Locales y Oficinas Corporativas: Renta y venta en zonas prime.
+• Agendamiento: Sesiones de 30 minutos vía Google Meet con un asesor senior.`,
+    qualificationQuestions: [
+      '¿Qué rango de presupuesto tienes contemplado para tu inversión?',
+      '¿Buscas una propiedad para habitar o como inversión de renta?',
+      '¿En qué plazo estimas tomar la decisión de compra?'
+    ]
+  },
+  {
+    id: 'dental_clinic',
+    name: '🏥 Clínica / Salud / Dental',
+    agentName: 'Valentina',
+    businessName: 'Clínica Dental & Estética',
+    tone: 'amable' as const,
+    catalogPricing: `• Valoración Dental Integral: $25 USD (o gratis con tratamiento).
+• Ortodoncia Invisible e Implantes: Planes desde $45 USD/mes con facilidades.
+• Estética Dental: Blanqueamiento láser y carillas de porcelana.
+• Agendamiento: Citas de valoración presenciales de 30 minutos.`,
+    qualificationQuestions: [
+      '¿Qué molestia o tratamiento dental deseas atender principalmente?',
+      '¿Cuentas con seguro médico o prefieres plan de pagos directos?',
+      '¿Prefieres tu cita en horario matutino o vespertino?'
+    ]
+  },
+  {
+    id: 'b2b_agency',
+    name: '💼 Servicios B2B / SaaS',
+    agentName: 'Mateo',
+    businessName: 'Nova Growth Agencia B2B',
+    tone: 'profesional' as const,
+    catalogPricing: `• Setup de Agente IA & ARM Omnicanal: $850 USD (pago único de onboarding).
+• Mensualidad de Mantenimiento y Soporte: $250 USD/mes.
+• Integración a Odoo / Perfex CRM: Incluida en el plan pro.
+• Agendamiento: Llamada de diagnóstico comercial de 20 minutos.`,
+    qualificationQuestions: [
+      '¿Cuántos prospectos o mensajes reciben mensualmente en promedio?',
+      '¿Qué CRM o software de ventas utilizan actualmente?',
+      '¿Cuál es el principal reto que buscan resolver con IA en este momento?'
+    ]
+  },
+  {
+    id: 'automotive',
+    name: '🚗 Concesionario Autos',
+    agentName: 'Diego',
+    businessName: 'Prime Motors',
+    tone: 'persuasivo' as const,
+    catalogPricing: `• Seminuevos Certificados: Garantía de 1 año y financiamiento desde 15% de enganche.
+• Modelos Nuevos 2026: Entrega inmediata con bonos de descuento.
+• Pruebas de Manejo (Test Drive): A domicilio o en sucursal sin costo.`,
+    qualificationQuestions: [
+      '¿Buscas un vehículo sedán, SUV familiar o camioneta de trabajo?',
+      '¿Te gustaría dejar un auto a cuenta como parte del enganche?',
+      '¿Deseas que te agendemos la prueba de manejo para mañana?'
+    ]
+  }
+];
+
 interface AgentStudioProps {
   settings: TenantSettings;
   onSaveAgent: (agent: AgentTraining, apiKey?: string) => Promise<void>;
@@ -31,6 +97,26 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
   const [apiKey, setApiKey] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [activePlaybookId, setActivePlaybookId] = useState<string | null>('real_estate');
+
+  const applyPlaybook = (pb: typeof PLAYBOOKS[0]) => {
+    setActivePlaybookId(pb.id);
+    const updated: AgentTraining = {
+      ...agentForm,
+      agentName: pb.agentName,
+      businessName: pb.businessName,
+      tone: pb.tone,
+      catalogPricing: pb.catalogPricing,
+      qualificationQuestions: [...pb.qualificationQuestions]
+    };
+    setAgentForm(updated);
+    setSandboxMessages([
+      {
+        role: 'assistant',
+        text: `¡Plantilla "${pb.name}" cargada! Soy ${pb.agentName} de ${pb.businessName}. Estoy listo para cualificar prospectos y agendar citas.`
+      }
+    ]);
+  };
 
   // Interactive Sandbox Chat State
   const [sandboxMessages, setSandboxMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string; tool?: any }>>([
@@ -121,6 +207,32 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
         
         {/* Left Form: Training Cards (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
+
+          {/* 1-Click Industry Playbooks Selector */}
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
+              Plantillas de Industria en 1-Clic (Marca Blanca):
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {PLAYBOOKS.map((pb) => (
+                <button
+                  type="button"
+                  key={pb.id}
+                  onClick={() => applyPlaybook(pb)}
+                  className={`p-2.5 rounded-xl text-xs font-bold border text-left transition-all ${
+                    activePlaybookId === pb.id
+                      ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300 shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'
+                  }`}
+                >
+                  <span className="block truncate">{pb.name}</span>
+                  <span className="text-[10px] text-slate-400 font-normal block mt-0.5">
+                    {pb.agentName} · {pb.tone}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
           
           {/* Block 1: Identity & Tone */}
           <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
