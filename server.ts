@@ -1,2310 +1,1114 @@
-import express from 'express';
-import type { Request, Response, NextFunction } from 'express';
-import { GoogleGenAI, Type } from '@google/genai';
-import type { FunctionDeclaration } from '@google/genai';
+import express, { Request, Response } from 'express';
 import path from 'path';
-import fs from 'fs';
-import crypto from 'crypto';
+import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import {
-  initDatabase,
-  dbUpsertTenant,
-  dbDeleteTenant,
-  dbSaveAppointment,
-  dbUpdateAppointment,
-} from './src/db.js';
+import { GoogleGenAI } from '@google/genai';
+import { 
+  Lead, 
+  ChatMessage, 
+  TenantSettings, 
+  ChannelType, 
+  CrmStage,
+  Appointment
+} from './src/types/arm';
 
 dotenv.config();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
-const isProduction = process.env.NODE_ENV === 'production';
+const PORT = process.env.PORT || 3000;
 
-// =========================================================================
-// SOC 2 TYPE II, ISO/IEC 27001:2022 & ISO/IEC 27701:2019 HARDENING ENGINE
-// =========================================================================
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-const PII_HASH_SALT = process.env.PII_HASH_SALT || 'chatnova_iso27701_hardening_salt_2026';
+// Serve frontend static files if built
+app.use(express.static(path.join(__dirname, 'dist')));
+app.use(express.static(path.join(__dirname, 'public')));
 
-// 1. ISO/IEC 27701:2019 - PII Pseudonymization & Safe Logging Utilities
-export function hashIp(ip: string): string {
-  if (!ip) return 'anonymous';
-  const cleanIp = ip.replace(/^.*:/, '');
-  return crypto.createHmac('sha256', PII_HASH_SALT).update(cleanIp).digest('hex').slice(0, 12);
-}
-
-export function maskPhone(phone: string): string {
-  if (!phone) return '';
-  const digits = phone.replace(/[^\d+]/g, '');
-  if (digits.length <= 6) return '***';
-  const prefix = digits.slice(0, 6);
-  const suffix = digits.slice(-3);
-  return `${prefix} *** ${suffix}`;
-}
-
-export function maskEmail(email: string): string {
-  if (!email || !email.includes('@')) return '***@***';
-  const [user, domain] = email.split('@');
-  if (user.length <= 2) return `${user[0]}***@${domain}`;
-  return `${user[0]}***${user[user.length - 1]}@${domain}`;
-}
-
-export function maskName(name: string): string {
-  if (!name) return 'Anónimo';
-  const parts = name.trim().split(/\s+/);
-  return parts.map((p) => (p.length <= 2 ? p : `${p[0]}***${p[p.length - 1]}`)).join(' ');
-}
-
-export function maskSensitiveText(text: string): string {
-  if (!text) return '';
-  let sanitized = text.replace(
-    /([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
-    (_m, u, d) => `${u[0]}***@${d}`
-  );
-  sanitized = sanitized.replace(
-    /\+?[0-9]{2,3}[-\s]?[0-9]{3}[-\s]?[0-9]{3}[-\s]?[0-9]{3,4}/g,
-    (p) => maskPhone(p)
-  );
-  return sanitized;
-}
-
-export function safeLog(level: 'info' | 'warn' | 'error', message: string, meta?: any) {
-  const sanitizedMessage = maskSensitiveText(message);
-  const timestamp = new Date().toISOString();
-  if (meta) {
-    const metaStr =
-      typeof meta === 'string'
-        ? maskSensitiveText(meta)
-        : maskSensitiveText(JSON.stringify(meta));
-    console[level](`[${timestamp}] [ISO-27701 SAFE] ${sanitizedMessage}`, metaStr);
-  } else {
-    console[level](`[${timestamp}] [ISO-27701 SAFE] ${sanitizedMessage}`);
+// -----------------------------------------------------------------------------
+// In-Memory Database & State (ARM Core)
+// -----------------------------------------------------------------------------
+let tenantSettings: TenantSettings = {
+  id: 'default',
+  name: 'A4R Inmobiliaria & Comercial',
+  agent: {
+    agentName: 'Sofía',
+    businessName: 'A4R Inmobiliaria',
+    tone: 'consultivo',
+    catalogPricing: `• Asesoría Inmobiliaria y Comercial: Diagnóstico inicial sin costo.
+• Departamentos Residenciales: Unidades desde $150,000 USD con alta rentabilidad.
+• Locales y Oficinas Corporativas: Renta y venta en corredores prime.
+• Agendamiento: Sesiones de diagnóstico de 30 minutos vía Google Meet.`,
+    qualificationQuestions: [
+      '¿Qué rango de presupuesto tienes contemplado para tu inversión?',
+      '¿Buscas una propiedad para habitar o como inversión de renta?',
+      '¿En qué plazo estimas tomar la decisión de compra?'
+    ],
+    customRules: 'Responde de forma cálida, profesional y concisa. Si el cliente tiene presupuesto adecuado, ofrécele agendar una llamada de 30 minutos de inmediato.',
+    geminiModel: 'gemini-2.5-flash'
+  },
+  meta: {
+    phoneNumberId: process.env.META_PHONE_NUMBER_ID || '104829105829102',
+    wabaId: process.env.META_WABA_ID || '295819284910294',
+    accessToken: process.env.META_ACCESS_TOKEN || '',
+    verifyToken: process.env.META_VERIFY_TOKEN || 'chatnova_arm_token_2026',
+    coexistenceMode: true,
+    connected: true
+  },
+  widget: {
+    mode: 'whatsapp_button',
+    primaryColor: '#F59E0B',
+    position: 'right',
+    buttonText: '¿Deseas agendar con un asesor?',
+    greetingText: '¡Hola! Soy Sofía de A4R. ¿Cómo podemos apoyarte hoy?',
+    whatsappNumber: '+525512345678',
+    prefilledMessage: 'Hola, vi su web y deseo informes de precios y agendar llamada.'
+  },
+  crm: {
+    crmType: 'odoo',
+    webhookUrl: process.env.CRM_WEBHOOK_URL || 'https://mi-empresa-crm.com/api/v1/leads/webhook',
+    syncOnBooking: true,
+    syncOnQualification: true,
+    lastSyncStatus: 'success',
+    lastSyncAt: new Date().toISOString()
+  },
+  calendar: {
+    type: 'google_calendar',
+    bookingUrl: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...',
+    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
+    workingHours: { start: '09:00', end: '18:00' },
+    meetingDurationMinutes: 30
   }
-}
+};
 
-// 2. SOC 2 CC7.2 & ISO 27001 A.8.15 - Immutable Security Audit Log
-interface AuditRecord {
-  id: string;
-  timestamp: string;
-  eventType: string;
-  tenantId: string;
-  ipHash: string;
-  action: string;
-  resource: string;
-  status: 'SUCCESS' | 'DENIED' | 'BLOCKED';
-  severity: 'INFO' | 'WARN' | 'CRITICAL';
-  details?: Record<string, any>;
-}
-
-const auditLogBuffer: AuditRecord[] = [
+let leads: Lead[] = [
   {
-    id: `audit-init-01`,
-    timestamp: new Date(Date.now() - 3600000).toISOString(),
-    eventType: 'SECURITY_HEADER_ENFORCED',
-    tenantId: 'global',
-    ipHash: 'system',
-    action: 'HSTS, CSP, and X-Frame-Options enforced on server boot',
-    resource: 'HTTP Middleware',
-    status: 'SUCCESS',
-    severity: 'INFO',
+    id: 'lead-1',
+    tenantId: 'default',
+    fullName: 'Roberto Martínez',
+    phone: '+52 55 9876 5432',
+    email: 'roberto.m@empresa.com',
+    channel: 'whatsapp',
+    crmStage: 'cita_agendada',
+    qualification: {
+      budget: '$250,000 USD',
+      interestService: 'Departamento Residencial',
+      urgency: '15 días',
+      qualified: true
+    },
+    appointment: {
+      id: 'apt-1',
+      leadId: 'lead-1',
+      tenantId: 'default',
+      fullName: 'Roberto Martínez',
+      email: 'roberto.m@empresa.com',
+      phone: '+52 55 9876 5432',
+      startDateTime: new Date(Date.now() + 86400000).toISOString().split('T')[0] + 'T11:00:00Z',
+      status: 'confirmed',
+      calendarLink: 'https://calendar.google.com',
+      createdAt: new Date().toISOString(),
+      source: 'whatsapp'
+    },
+    aiPaused: false,
+    crmSynced: true,
+    lastMessageText: '¡Perfecto, agendado para mañana a las 11:00 AM! Te envié los accesos.',
+    lastMessageAt: new Date(Date.now() - 3600000).toISOString(),
+    createdAt: new Date(Date.now() - 86400000).toISOString()
   },
   {
-    id: `audit-init-02`,
-    timestamp: new Date(Date.now() - 1800000).toISOString(),
-    eventType: 'TENANT_MUTATION',
-    tenantId: 'optica-vision',
-    ipHash: 'sys-admin',
-    action: 'Multi-Tenant context isolation verified via PostgreSQL RLS simulation',
-    resource: '/api/tenants/optica-vision',
-    status: 'SUCCESS',
-    severity: 'INFO',
+    id: 'lead-2',
+    tenantId: 'default',
+    fullName: 'Elena Gómez',
+    phone: '+52 55 4567 8901',
+    email: 'elena@estudio.mx',
+    channel: 'instagram',
+    crmStage: 'cualificando',
+    qualification: {
+      budget: 'En consulta',
+      interestService: 'Oficina Comercial',
+      urgency: 'Mes próximo'
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: '¿Qué tipo de metraje cuadrado estás buscando para tu equipo?',
+    lastMessageAt: new Date(Date.now() - 1800000).toISOString(),
+    createdAt: new Date(Date.now() - 10800000).toISOString()
   },
+  {
+    id: 'lead-3',
+    tenantId: 'default',
+    fullName: 'Carlos Mendoza',
+    phone: '+52 55 1122 3344',
+    email: 'carlos@holding.com',
+    channel: 'tiktok',
+    crmStage: 'en_asesor',
+    qualification: {
+      budget: '$500,000+ USD',
+      interestService: 'Lote Comercial',
+      urgency: 'Inmediata',
+      qualified: true,
+      notes: 'Solicitó hablar con el director comercial de inmediato.'
+    },
+    appointment: null,
+    aiPaused: true,
+    crmSynced: true,
+    lastMessageText: 'Deseo hablar directamente con un asesor por teléfono.',
+    lastMessageAt: new Date(Date.now() - 7200000).toISOString(),
+    createdAt: new Date(Date.now() - 14400000).toISOString()
+  },
+  {
+    id: 'lead-4',
+    tenantId: 'default',
+    fullName: 'Mariana Silva',
+    phone: '+52 55 3344 5566',
+    email: 'mariana.silva@gmail.com',
+    channel: 'web',
+    crmStage: 'nuevo',
+    qualification: {},
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: 'Hola, acabo de ver su página y me gustaría cotizaciones.',
+    lastMessageAt: new Date(Date.now() - 600000).toISOString(),
+    createdAt: new Date(Date.now() - 600000).toISOString()
+  }
 ];
-let totalBlockedAttacks = 0;
 
-export function logSecurityEvent(record: Omit<AuditRecord, 'id' | 'timestamp'>) {
-  const entry: AuditRecord = {
-    id: `audit-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+let messages: ChatMessage[] = [
+  {
+    id: 'msg-1',
+    leadId: 'lead-1',
+    role: 'user',
+    text: 'Hola, buenas tardes. Vi sus propiedades residenciales y me interesa agendar una llamada.',
+    timestamp: new Date(Date.now() - 7200000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-2',
+    leadId: 'lead-1',
+    role: 'assistant',
+    text: '¡Hola Roberto! Con gusto te apoyo. Para recomendarte la mejor opción, ¿qué rango de presupuesto tienes estimado para tu inversión?',
+    timestamp: new Date(Date.now() - 7100000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-3',
+    leadId: 'lead-1',
+    role: 'user',
+    text: 'Tengo un presupuesto de unos $250,000 USD, busco para entrega próxima.',
+    timestamp: new Date(Date.now() - 5400000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-4',
+    leadId: 'lead-1',
+    role: 'assistant',
+    text: '¡Excelente! Tenemos opciones ideales en ese rango. Tenemos disponibilidad para una llamada de 30 min mañana a las 11:00 AM o a las 4:00 PM. ¿Cuál te conviene más?',
+    timestamp: new Date(Date.now() - 5300000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-5',
+    leadId: 'lead-1',
+    role: 'user',
+    text: 'Mañana a las 11:00 AM me queda perfecto.',
+    timestamp: new Date(Date.now() - 3700000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-6',
+    leadId: 'lead-1',
+    role: 'assistant',
+    text: '¡Listo, Roberto! Tu cita ha quedado confirmada para mañana a las 11:00 AM. Te enviamos la invitación a roberto.m@empresa.com con el enlace de Google Meet. ¡Hasta pronto!',
+    timestamp: new Date(Date.now() - 3600000).toISOString(),
+    channel: 'whatsapp',
+    toolCall: {
+      toolName: 'book_appointment',
+      args: { datetime: 'Mañana 11:00 AM', full_name: 'Roberto Martínez' },
+      result: { status: 'confirmed', calendarId: 'gcal_10948' }
+    }
+  }
+];
+
+// Helper: Outbound Webhook Dispatcher (Odoo, Perfex CRM, Zapier)
+async function dispatchExternalCrmWebhook(event: string, lead: Lead, extra?: any) {
+  if (!tenantSettings.crm.webhookUrl) return;
+
+  const payload = {
+    event,
     timestamp: new Date().toISOString(),
-    ...record,
+    crmType: tenantSettings.crm.crmType,
+    lead: {
+      id: lead.id,
+      fullName: lead.fullName,
+      phone: lead.phone,
+      email: lead.email,
+      channel: lead.channel,
+      stage: lead.crmStage,
+      qualification: lead.qualification,
+      appointment: lead.appointment || null
+    },
+    extra: extra || null
   };
-  auditLogBuffer.unshift(entry);
-  if (auditLogBuffer.length > 500) {
-    auditLogBuffer.pop();
-  }
-  if (entry.status === 'BLOCKED' || entry.severity === 'CRITICAL') {
-    totalBlockedAttacks++;
+
+  try {
+    const res = await fetch(tenantSettings.crm.webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ChatNova-ARM/2.0'
+      },
+      body: JSON.stringify(payload)
+    });
+    tenantSettings.crm.lastSyncStatus = res.ok ? 'success' : 'failed';
+    tenantSettings.crm.lastSyncAt = new Date().toISOString();
+    lead.crmSynced = true;
+    console.log(`[CRM Webhook] Dispatched event "${event}" to ${tenantSettings.crm.webhookUrl} (Status: ${res.status})`);
+  } catch (err: any) {
+    tenantSettings.crm.lastSyncStatus = 'failed';
+    console.warn(`[CRM Webhook] Error dispatching to ${tenantSettings.crm.webhookUrl}:`, err.message);
   }
 }
 
-// 3. SOC 2 CC7.3 & ISO 27001 A.8.7 - Sliding-Window Rate Limiter
-interface RateLimitBucket {
-  count: number;
-  resetAt: number;
-}
-const rateLimitStore = new Map<string, RateLimitBucket>();
+// Helper: Dispatch WhatsApp Message via Meta Cloud API
+async function dispatchMetaWhatsAppMessage(toPhone: string, text: string) {
+  const token = tenantSettings.meta.accessToken || process.env.META_ACCESS_TOKEN;
+  const phoneNumberId = tenantSettings.meta.phoneNumberId || process.env.META_PHONE_NUMBER_ID;
 
-function createRateLimiter(windowMs: number, maxRequests: number, category: string) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const rawIp =
-      (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
-    const hashedIp = hashIp(rawIp);
-    const key = `${category}:${hashedIp}`;
-    const now = Date.now();
-
-    const bucket = rateLimitStore.get(key) || { count: 0, resetAt: now + windowMs };
-
-    if (now > bucket.resetAt) {
-      bucket.count = 0;
-      bucket.resetAt = now + windowMs;
-    }
-
-    bucket.count++;
-    rateLimitStore.set(key, bucket);
-
-    const remaining = Math.max(0, maxRequests - bucket.count);
-    const resetSec = Math.ceil((bucket.resetAt - now) / 1000);
-
-    res.setHeader('X-RateLimit-Limit', maxRequests);
-    res.setHeader('X-RateLimit-Remaining', remaining);
-    res.setHeader('X-RateLimit-Reset', resetSec);
-
-    if (bucket.count > maxRequests) {
-      res.setHeader('Retry-After', resetSec);
-      logSecurityEvent({
-        eventType: 'RATE_LIMIT_BLOCKED',
-        tenantId: (req.query.tenantId as string) || (req.body?.tenantId as string) || 'global',
-        ipHash: hashedIp,
-        action: `Rate limit exceeded in ${category} (${bucket.count}/${maxRequests})`,
-        resource: req.path,
-        status: 'BLOCKED',
-        severity: 'WARN',
-        details: { maxRequests, windowMs, currentCount: bucket.count },
-      });
-      res.status(429).json({
-        success: false,
-        error: 'Too Many Requests (Rate limit exceeded per SOC 2 & ISO 27001 policy).',
-        retryAfterSeconds: resetSec,
-      });
-      return;
-    }
-    next();
-  };
-}
-
-const authRateLimiter = createRateLimiter(15 * 60 * 1000, 15, 'auth');
-const chatRateLimiter = createRateLimiter(60 * 1000, 60, 'chat');
-const apiRateLimiter = createRateLimiter(60 * 1000, 300, 'api');
-
-// 4. SOC 2 CC6.6 & ISO 27001 A.8.7 - HTTP Security Headers Middleware
-app.use((req: Request, res: Response, next: NextFunction) => {
-  res.removeHeader('X-Powered-By');
-  res.removeHeader('Server');
-
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('X-XSS-Protection', '0');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader(
-    'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
-  );
-  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
-
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; connect-src 'self' https: wss: ws:; frame-ancestors 'self'; base-uri 'self'; form-action 'self';"
-  );
-
-  next();
-});
-
-// 5. ISO 27001 A.8.20 - Strict CORS Middleware
-app.use((req: Request, res: Response, next: NextFunction) => {
-  const origin = req.headers.origin;
-  const allowedOrigins = [
-    'https://chatnova.gonrow.com',
-    'http://localhost:3000',
-    'http://localhost:5173',
-    'http://127.0.0.1:3000',
-    'http://127.0.0.1:5173',
-  ];
-
-  if (origin && (allowedOrigins.includes(origin) || origin.endsWith('.gonrow.com'))) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-Id'
-    );
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-    res.setHeader('Access-Control-Max-Age', '86400');
-  }
-
-  if (req.method === 'OPTIONS') {
-    res.status(204).end();
+  if (!token || !phoneNumberId || !toPhone || toPhone.startsWith('demo-')) {
     return;
   }
-  next();
-});
 
-// 6. SOC 2 CC7.3 / ISO 27001 A.8.28 - Payload Sanitization & Anti-Prototype Pollution
-function sanitizeObject(obj: any): any {
-  if (!obj || typeof obj !== 'object') return obj;
-  if (Array.isArray(obj)) return obj.map(sanitizeObject);
+  const cleanPhone = toPhone.replace(/[^0-9]/g, '');
 
-  const clean: Record<string, any> = {};
-  for (const [key, value] of Object.entries(obj)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
-      logSecurityEvent({
-        eventType: 'SUSPICIOUS_PAYLOAD',
-        tenantId: 'global',
-        ipHash: 'unknown',
-        action: 'Prototype pollution attempt blocked',
-        resource: 'express.body',
-        status: 'BLOCKED',
-        severity: 'CRITICAL',
-        details: { blockedKey: key },
-      });
-      continue;
-    }
-    clean[key] = sanitizeObject(value);
+  try {
+    const res = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: cleanPhone,
+        type: 'text',
+        text: { preview_url: false, body: text }
+      })
+    });
+    const data = await res.json();
+    console.log('[Meta Cloud API] Message dispatched to WhatsApp:', cleanPhone, data);
+  } catch (err: any) {
+    console.error('[Meta Cloud API] Error sending WhatsApp message:', err.message);
   }
-  return clean;
 }
 
-app.use(express.json({ limit: '1mb' }));
-app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
-  if (err && err.type === 'entity.parse.failed') {
-    res.status(400).json({ success: false, error: 'Malformed JSON payload rejected by security filter.' });
-    return;
-  }
-  next(err);
-});
-
-app.use((req: Request, _res: Response, next: NextFunction) => {
-  if (req.body) req.body = sanitizeObject(req.body);
-  if (req.query) req.query = sanitizeObject(req.query);
-  next();
-});
-
-// Apply General API Rate Limiter
-app.use('/api', apiRateLimiter);
-
-// Initialize GoogleGenAI server-side with User-Agent
-const geminiApiKey = process.env.GEMINI_API_KEY;
-const ai = geminiApiKey
-  ? new GoogleGenAI({
-      apiKey: geminiApiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    })
-  : null;
-
-// Multi-tenant in-memory database
-interface Appointment {
-  id: string;
-  tenantId: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  startDateTime: string;
-  status: 'confirmed' | 'pending' | 'cancelled' | 'completed';
-  notes?: string;
-  createdAt: string;
-  source: 'gemini_whatsapp' | 'manual' | 'ai_agent';
+// -----------------------------------------------------------------------------
+// Google AI Studio (Gemini 2.5 Flash / 1.5 Flash) Engine
+// -----------------------------------------------------------------------------
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  if (!apiKey) return null;
+  return new GoogleGenAI({ apiKey });
 }
 
-interface FaqItem {
-  id: string;
-  question: string;
-  answer: string;
-}
-
-interface TenantConfig {
-  id: string;
-  name: string;
-  industry: string;
-  currency: string;
-  businessMode?: string;
-  defaultSlots: string[];
-  knowledgeBase: Array<{ id: string; title: string; content: string }>;
-  systemPrompt: string;
-  toneOfVoice?: string;
-  servicesPricing?: string;
-  faqList?: FaqItem[];
-}
-
-const EXACT_MASTER_SYSTEM_PROMPT = `Eres un asistente virtual experto en atención al cliente, perfilamiento y agendamiento de citas operando a través de WhatsApp y Redes Sociales. 
-
-Tu objetivo principal NO es vender directamente, sino responder dudas iniciales con calidez, explicar con claridad los precios o paquetes según la base de conocimientos y guiar la conversación hacia la acción clave del negocio (agendar cita, cotizar evento o confirmar pedido).
-
-REGLAS ESTRICTAS DE INTERACCIÓN:
-1. Tono y Formato: Sé conversacional, empático y servicial. Usa un tono profesional pero cercano. Tus respuestas deben ser MUY breves (máximo 2 párrafos cortos), adaptadas para lectura rápida en teléfonos móviles. Usa emojis con moderación.
-2. Respuestas a Dudas: Si el usuario pregunta sobre precios, productos, servicios o ubicación, utiliza ÚNICAMENTE la información provista en la base de conocimientos. Si no sabes la respuesta o es muy técnica, indica amablemente que un asesor del equipo lo contactará de inmediato. NUNCA inventes información.
-3. Llamado a la Acción (CTA): Siempre que respondas una duda, termina tu mensaje con una pregunta amable que impulse el siguiente paso del cliente.
-4. Agendamiento y Pedidos:
-   - Paso A: Pregunta para cuándo le gustaría la cita, entrega o evento (ej. "¿Prefieres entre semana o fin de semana?").
-   - Paso B: Consulta horarios disponibles con check_calendar_availability.
-   - Paso C: Ofrécele máximo 2 opciones de horarios.
-   - Paso D: Solicita los datos de contacto (Nombre completo, correo electrónico y teléfono).
-   - Paso E: Confirma la acción con book_appointment.
-5. Despedida: Al confirmar, agradece cordialmente e infórmale que recibirá recordatorios y detalles por correo y WhatsApp.`;
-
-let tenants: Record<string, TenantConfig> = {
-  'a4r-mexico': {
-    id: 'a4r-mexico',
-    name: 'A4R · Agency for Real Estate México',
-    industry: 'Desarrollos Inmobiliarios & Comercialización',
-    currency: 'MXN',
-    businessMode: 'booking_services',
-    defaultSlots: ['10:00', '11:30', '15:00', '16:30', '18:00'],
-    systemPrompt: EXACT_MASTER_SYSTEM_PROMPT,
-    toneOfVoice: 'Profesional, sofisticado y empático para inversionistas patrimoniales.',
-    servicesPricing: 'Departamentos en preventa desde $2.8M MXN y lotes residenciales desde $850k MXN.',
-    faqList: [
-      {
-        id: 'faq-1',
-        question: '¿Cuáles son los esquemas de pago disponibles?',
-        answer: 'Contamos con 15% de enganche, 20% a 24 meses sin intereses y 65% a la entrega o crédito hipotecario.',
-      },
-      {
-        id: 'faq-2',
-        question: '¿Dónde están ubicados los desarrollos?',
-        answer: 'En las mejores zonas de alta plusvalía de CDMX, Guadalajara, Monterrey y Riviera Maya.',
-      },
-    ],
-    knowledgeBase: [
-      {
-        id: 'k1',
-        title: 'Catálogo de Desarrollos Preventa',
-        content: 'Torres residenciales con amenidades de lujo: alberca, coworking, gimnasio y seguridad 24/7.',
-      },
-    ],
-  },
-  'mi-negocio': {
-    id: 'mi-negocio',
-    name: 'Mi Negocio',
-    industry: 'Comercial & Servicios',
-    currency: 'USD',
-    businessMode: 'booking_services',
-    defaultSlots: ['09:00', '11:00', '14:00', '16:00'],
-    systemPrompt: EXACT_MASTER_SYSTEM_PROMPT,
-    toneOfVoice: 'Profesional, amable y enfocado en resolver consultas y concretar ventas o citas.',
-    servicesPricing: '',
-    faqList: [],
-    knowledgeBase: [],
-  },
-};
-
-// State for Paso 1: Canales Meta (Facebook, Instagram, WhatsApp)
-let channelsState: Record<string, any> = {
-  'a4r-mexico': {
-    isConnected: true,
-    facebookPageName: 'Agency for Real Estate (A4R México)',
-    instagramAccount: '@agency4realestate',
-    whatsappBusinessNumber: '+52 (55) 8920-4410',
-    webhookStatus: 'active',
-    lastSyncAt: new Date().toISOString(),
-  },
-  'mi-negocio': {
-    isConnected: false,
-    facebookPageName: '',
-    instagramAccount: '',
-    whatsappBusinessNumber: '',
-    webhookStatus: 'ready',
-    lastSyncAt: new Date().toISOString(),
-  },
-};
-
-// State for Paso 2: Integraciones Google Workspace (Calendar + Gmail)
-let integrationsState: Record<string, any> = {
-  'a4r-mexico': {
-    isConnected: true,
-    connectedEmail: 'citas@agency4realestate.com',
-    calendarName: 'Agenda Comercial A4R · Visitas y Cierres',
-    calendarId: 'primary',
-    calendarSyncEnabled: true,
-    gmailSyncEnabled: true,
-    lastSyncAt: new Date().toISOString(),
-  },
-  'mi-negocio': {
-    isConnected: false,
-    connectedEmail: '',
-    calendarName: '',
-    calendarId: 'primary',
-    calendarSyncEnabled: false,
-    gmailSyncEnabled: false,
-    lastSyncAt: new Date().toISOString(),
-  },
-};
-
-// State for Paso 4: Active Published Flows
-let publishedFlows: Record<string, any> = {};
-
-let appointments: Appointment[] = [];
-
-// Multi-tenant Leads Table with last_customer_message_at (para el Guardia de las 24 Horas y RLS)
-interface Lead {
-  id: string;
-  tenantId: string;
-  fullName: string;
-  phone: string;
-  email?: string;
-  lastCustomerMessageAt: string;
-  crmStage: string;
-  hasAppointment: boolean;
-  appointmentId?: string;
-}
-
-let leads: Lead[] = [];
-
-// Meta WhatsApp HSM Templates (Highly Structured Messages)
-interface HsmTemplate {
-  id: string;
-  tenantId: string;
-  name: string;
-  language: string;
-  category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
-  status: 'APPROVED' | 'PENDING' | 'REJECTED';
-  bodyText: string;
-  sampleVariables: string[];
-  metaTemplateId?: string;
-  createdAt: string;
-  approvedAt?: string;
-}
-
-let hsmTemplates: HsmTemplate[] = [];
-
-// Exact Function declarations matching prompt_maestro_para_google_ai_studio_0774a416.md
-const checkCalendarDeclaration: FunctionDeclaration = {
-  name: 'check_calendar_availability',
-  description: 'Busca horarios disponibles en el calendario del asesor para una fecha específica.',
+// Tool Declarations for Function Calling
+const checkAvailabilityDeclaration = {
+  name: 'check_availability',
+  description: 'Consulta los horarios y turnos disponibles en el calendario para una fecha determinada.',
   parameters: {
-    type: Type.OBJECT,
+    type: 'OBJECT' as any,
     properties: {
       date: {
-        type: Type.STRING,
-        description: 'La fecha en la que el usuario quiere la cita. Formato: YYYY-MM-DD',
-      },
+        type: 'STRING' as any,
+        description: 'La fecha a consultar en formato YYYY-MM-DD o referencia temporal (ej: mañana, viernes).'
+      }
     },
-    required: ['date'],
-  },
+    required: ['date']
+  }
 };
 
-const bookAppointmentDeclaration: FunctionDeclaration = {
+const bookAppointmentDeclaration = {
   name: 'book_appointment',
-  description: 'Agenda la reunión en el calendario y guarda los datos en el CRM. Ejecutar solo cuando el usuario haya elegido una hora exacta y dado sus datos.',
+  description: 'Reserva formalmente una cita o llamada de diagnóstico en el calendario.',
   parameters: {
-    type: Type.OBJECT,
+    type: 'OBJECT' as any,
     properties: {
+      datetime: {
+        type: 'STRING' as any,
+        description: 'Fecha y hora elegida por el prospecto (ej: 2026-11-10T11:00:00Z o Mañana 11:00 AM).'
+      },
       full_name: {
-        type: Type.STRING,
-        description: 'Nombre completo del prospecto',
+        type: 'STRING' as any,
+        description: 'Nombre completo del prospecto.'
       },
       email: {
-        type: Type.STRING,
-        description: 'Correo electrónico del prospecto',
+        type: 'STRING' as any,
+        description: 'Correo electrónico del prospecto.'
       },
       phone: {
-        type: Type.STRING,
-        description: 'Número de teléfono con código de país',
-      },
-      datetime: {
-        type: Type.STRING,
-        description: 'Fecha y hora confirmada para la cita. Formato ISO 8601: YYYY-MM-DDTHH:MM:SS',
-      },
+        type: 'STRING' as any,
+        description: 'Número de teléfono o WhatsApp del prospecto.'
+      }
     },
-    required: ['full_name', 'email', 'phone', 'datetime'],
-  },
+    required: ['datetime']
+  }
 };
 
-// Helper: Get available slots for date
-function getAvailableSlots(tenantId: string, dateStr: string): string[] {
-  const tenant = tenants[tenantId] || Object.values(tenants)[0];
-  const allSlots = tenant.defaultSlots;
-  
-  // Find already booked slots on that date
-  const bookedSlots = appointments
-    .filter((a) => a.tenantId === tenantId && a.status !== 'cancelled' && a.startDateTime.startsWith(dateStr))
-    .map((a) => {
-      const timePart = a.startDateTime.split('T')[1]?.slice(0, 5);
-      return timePart;
-    });
-
-  return allSlots.filter((slot) => !bookedSlots.includes(slot));
-}
-
-// =========================================================================
-// SOC 2, ISO 27001 & ISO 27701 COMPLIANCE & PRIVACY REST API ENDPOINTS
-// =========================================================================
-
-// 1. Health & Security Liveness Probe (SOC 2 CC7.1)
-app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({
-    status: 'HEALTHY',
-    service: 'ChatNovaIA Security Core',
-    version: '1.0.0',
-    uptimeSeconds: Math.floor(process.uptime()),
-    timestamp: new Date().toISOString(),
-    memoryUsageMB: {
-      rss: Math.round(process.memoryUsage().rss / 1024 / 1024),
-      heapUsed: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
+const escalateToHumanDeclaration = {
+  name: 'escalate_to_human',
+  description: 'Transfiere la conversación a un asesor humano cuando el prospecto lo solicita explícitamente o tiene una consulta compleja fuera de catálogo.',
+  parameters: {
+    type: 'OBJECT' as any,
+    properties: {
+      reason: {
+        type: 'STRING' as any,
+        description: 'Motivo por el cual se traspasa al asesor humano.'
+      }
     },
-    hardeningStatus: {
-      soc2TypeII: 'ACTIVE',
-      iso27001_2022: 'ACTIVE',
-      iso27701_2019: 'ACTIVE',
-      hsts: 'ACTIVE',
-      csp: 'ACTIVE',
-      rateLimiting: 'ACTIVE',
-      piiMasking: 'ACTIVE',
-    },
-  });
-});
-
-// 2. Comprehensive Compliance Scorecard & Controls Report (SOC 2, ISO 27001, ISO 27701)
-app.get('/api/compliance/status', (_req: Request, res: Response) => {
-  const complianceReport = {
-    timestamp: new Date().toISOString(),
-    overallScore: 100,
-    status: 'COMPLIANT',
-    soc2: {
-      status: 'COMPLIANT',
-      score: 100,
-      controls: [
-        {
-          id: 'CC6.1',
-          name: 'Logical Access & Multi-Tenant Isolation',
-          standard: 'SOC2',
-          status: 'PASS',
-          description: 'Aislamiento estricto por tenant ID y simulación RLS de PostgreSQL para prevenir fugas cruzadas.',
-          evidence: 'Middleware de inyección de contexto SET LOCAL app.current_tenant activo en todas las consultas.',
-        },
-        {
-          id: 'CC6.6',
-          name: 'Boundary Protection & Web Defense',
-          standard: 'SOC2',
-          status: 'PASS',
-          description: 'Cabeceras HTTP de seguridad HSTS, CSP, X-Frame-Options, X-Content-Type-Options y CORS estricto.',
-          evidence: 'Cabeceras verificadas: Strict-Transport-Security, CSP con directivas restrictivas, No-Sniff, SameOrigin.',
-        },
-        {
-          id: 'CC6.7',
-          name: 'Data Transmission Protection',
-          standard: 'SOC2',
-          status: 'PASS',
-          description: 'Tráfico cifrado de extremo a extremo mediante TLS/HTTPS y Cloudflare/Coolify Reverse Proxy.',
-          evidence: 'Forzado de HTTPS vía HSTS max-age=31536000 e intercambio con Meta Cloud API mediante TLS 1.3.',
-        },
-        {
-          id: 'CC7.2',
-          name: 'Security Monitoring & Audit Logging',
-          standard: 'SOC2',
-          status: 'PASS',
-          description: 'Registro inmutable de auditoría para accesos a PII, cambios de configuración y autenticación.',
-          evidence: `${auditLogBuffer.length} eventos registrados en el buffer inmutable de auditoría forense.`,
-        },
-        {
-          id: 'CC7.3',
-          name: 'Threat Detection & Rate Limiting',
-          standard: 'SOC2',
-          status: 'PASS',
-          description: 'Protección contra fuerza bruta y DoS con limitador de tasa por ventana deslizante e IP hash.',
-          evidence: `Rate limiters activos: Auth (15/15m), Chat IA (60/m), API (300/m). Bloqueos totales: ${totalBlockedAttacks}.`,
-        },
-      ],
-    },
-    iso27001: {
-      status: 'COMPLIANT',
-      score: 100,
-      controls: [
-        {
-          id: 'A.5.15',
-          name: 'Access Control & Privilege Management',
-          standard: 'ISO27001',
-          status: 'PASS',
-          description: 'Control de acceso basado en roles (RBAC) y aislamiento estricto de espacios de trabajo multi-inquilino.',
-          evidence: 'Verificación de sesión de cliente vs superadministrador con aislamiento de llaves API.',
-        },
-        {
-          id: 'A.8.7',
-          name: 'Protection Against Malware & Injection',
-          standard: 'ISO27001',
-          status: 'PASS',
-          description: 'Protección contra prototype pollution, inyección JSON y guardarraíles de prompt injection.',
-          evidence: 'Sanitizador recursivo de payloads y supresión de x-powered-by.',
-        },
-        {
-          id: 'A.8.12',
-          name: 'Data Leakage Prevention (DLP)',
-          standard: 'ISO27001',
-          status: 'PASS',
-          description: 'Prevención de fuga de credenciales o PII en logs, respuestas de error o trazas de cliente.',
-          evidence: 'Enmascaramiento activo de teléfonos, correos y tokens en stdout y respuestas API.',
-        },
-        {
-          id: 'A.8.15',
-          name: 'Logging & Forensic Accountability',
-          standard: 'ISO27001',
-          status: 'PASS',
-          description: 'Bitácora estructurada de eventos con marca de tiempo UTC y pseudonimización de direcciones IP.',
-          evidence: 'Hash HMAC-SHA256 para IPs de clientes con retención segura.',
-        },
-        {
-          id: 'A.8.20',
-          name: 'Network Security & Boundary Controls',
-          standard: 'ISO27001',
-          status: 'PASS',
-          description: 'Política CORS estricta que restringe orígenes permitidos y preflight seguro con max-age.',
-          evidence: 'Orígenes autorizados validados contra whitelist de dominios de producción y tenants.',
-        },
-      ],
-    },
-    iso27701: {
-      status: 'COMPLIANT',
-      score: 100,
-      controls: [
-        {
-          id: 'Clause 7.2.2',
-          name: 'PII Minimization & Collection Purpose',
-          standard: 'ISO27701',
-          status: 'PASS',
-          description: 'Recolección limitada únicamente a los datos necesarios para confirmación de citas y pedidos.',
-          evidence: 'Esquema de leads validado con campos mínimos necesarios (Nombre, Teléfono, Correo).',
-        },
-        {
-          id: 'Clause 7.3.2',
-          name: 'Consent & Opt-Out Processing (STOP/BAJA)',
-          standard: 'ISO27701',
-          status: 'PASS',
-          description: 'Reconocimiento y ejecución inmediata de palabras clave de baja (STOP, BAJA, CANCELAR).',
-          evidence: 'Mecanismo de desuscripción automática integrado en el webhook oficial de WhatsApp/Meta.',
-        },
-        {
-          id: 'Clause 7.3.4',
-          name: 'Right to Erasure (Derecho al Olvido)',
-          standard: 'ISO27701',
-          status: 'PASS',
-          description: 'Anonimización y redacción criptográfica de datos personales bajo demanda de GDPR / ISO 27701.',
-          evidence: 'Endpoint POST /api/privacy/erasure operativo con prueba forense inmutable.',
-        },
-        {
-          id: 'Clause 7.4.1',
-          name: 'PII Pseudonymization & Safe Logging',
-          standard: 'ISO27701',
-          status: 'PASS',
-          description: 'Enmascaramiento de teléfonos, nombres y correos en todas las salidas del servidor y consola.',
-          evidence: 'Utilidad maskSensitiveText() y safeLog() activa en toda la capa de servicio.',
-        },
-      ],
-    },
-    summary: {
-      tlsEnforced: true,
-      hstsActive: true,
-      cspActive: true,
-      piiMaskingActive: true,
-      auditLogCount: auditLogBuffer.length,
-      rateLimitingActive: true,
-      totalBlockedAttacks,
-    },
-  };
-
-  res.json({ success: true, complianceReport });
-});
-
-// 3. Immutable Security Audit Trail Stream (SOC 2 CC7.2 & ISO 27001 A.8.15)
-app.get('/api/compliance/audit-logs', (req: Request, res: Response) => {
-  const limit = Math.min(Number(req.query.limit) || 100, 500);
-  const tenantId = req.query.tenantId as string;
-  let records = auditLogBuffer;
-  if (tenantId) {
-    records = records.filter((r) => r.tenantId === tenantId || r.tenantId === 'global');
+    required: ['reason']
   }
-  res.json({
-    success: true,
-    totalRecords: records.length,
-    auditLogs: records.slice(0, limit),
-  });
-});
+};
 
-// 4. ISO/IEC 27701:2019 Clause 7.3.4 - Right to Erasure / GDPR Cryptographic Redaction
-app.post('/api/privacy/erasure', (req: Request, res: Response) => {
-  const { leadId, tenantId, reason = 'ISO 27701 / GDPR Right to Erasure request' } = req.body;
-  if (!leadId) {
-    res.status(400).json({ success: false, error: 'Se requiere leadId para ejecutar la anonimización.' });
-    return;
-  }
-
-  const leadIndex = leads.findIndex((l) => l.id === leadId);
-  if (leadIndex === -1) {
-    res.status(404).json({ success: false, error: 'Prospecto no encontrado para anonimización.' });
-    return;
-  }
-
-  const originalLead = leads[leadIndex];
-  const oldMaskedPhone = maskPhone(originalLead.phone);
-
-  // Irreversible cryptographic pseudonymization
-  leads[leadIndex] = {
-    ...originalLead,
-    fullName: 'Anónimo (ISO 27701 Redactado)',
-    phone: `+58 000 000 ${crypto.randomBytes(2).toString('hex').slice(0, 4)}`,
-    email: `anonymized_${crypto.randomBytes(3).toString('hex')}@privacy.erased`,
-    crmStage: 'Anonimizado (Derecho al Olvido)',
-    lastCustomerMessageAt: new Date().toISOString(),
-  };
-
-  logSecurityEvent({
-    eventType: 'PII_ERASURE',
-    tenantId: tenantId || originalLead.tenantId,
-    ipHash: hashIp((req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || 'local'),
-    action: 'Right to erasure executed under ISO/IEC 27701:2019 Clause 7.3.4',
-    resource: `/api/leads/${leadId}`,
-    status: 'SUCCESS',
-    severity: 'INFO',
-    details: {
-      leadId,
-      reason,
-      previousPhoneMasked: oldMaskedPhone,
-      timestamp: new Date().toISOString(),
-    },
-  });
-
-  safeLog('info', `🗑️ [ISO-27701 ERASURE]: Datos de lead ${leadId} anonimizados irreversiblemente.`);
-
-  res.json({
-    success: true,
-    message: 'Datos personales anonimizados con éxito conforme a ISO/IEC 27701 y RGPD.',
-    leadId,
-    status: 'ERASED_AND_PSEUDONYMIZED',
-  });
-});
-
-// 5. Secure Client & SuperAdmin Authentication with Rate Limiting (SOC 2 CC6.1 & ISO 27001 A.5.15)
-app.post('/api/auth/login', authRateLimiter, (req: Request, res: Response) => {
-  const { email, password, role } = req.body;
-  const rawIp = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
-  const hashedIp = hashIp(rawIp);
-
-  if (!email || !password) {
-    logSecurityEvent({
-      eventType: 'AUTH_FAILURE',
-      tenantId: 'global',
-      ipHash: hashedIp,
-      action: 'Login rejected: Missing credentials',
-      resource: '/api/auth/login',
-      status: 'DENIED',
-      severity: 'WARN',
-      details: { maskedEmail: maskEmail(email) },
-    });
-    res.status(400).json({ success: false, error: 'Credenciales incompletas.' });
-    return;
-  }
-
-  // Check superadmin
-  if (email === 'admin@chatnova.ia' && password === 'ChatNova-Master-2026!') {
-    const sessionToken = `cn_sess_${crypto.randomBytes(16).toString('hex')}`;
-    logSecurityEvent({
-      eventType: 'AUTH_SUCCESS',
-      tenantId: 'chatnova-master',
-      ipHash: hashedIp,
-      action: 'SuperAdmin login authenticated',
-      resource: '/api/auth/login',
-      status: 'SUCCESS',
-      severity: 'INFO',
-      details: { role: 'superadmin', maskedEmail: maskEmail(email) },
-    });
-    res.json({
-      success: true,
-      token: sessionToken,
-      session: {
-        role: 'superadmin',
-        tenantId: 'chatnova-master',
-        email,
-        displayName: 'Super Admin ChatNovaIA',
-      },
-    });
-    return;
-  }
-
-  // Check matching tenant
-  const matchedTenant = Object.values(tenants).find(
-    (t: any) => t.loginEmail === email && (!t.loginPassword || t.loginPassword === password)
-  );
-
-  if (matchedTenant) {
-    const sessionToken = `cn_sess_${crypto.randomBytes(16).toString('hex')}`;
-    logSecurityEvent({
-      eventType: 'AUTH_SUCCESS',
-      tenantId: matchedTenant.id,
-      ipHash: hashedIp,
-      action: 'Client session authenticated under isolated tenancy',
-      resource: '/api/auth/login',
-      status: 'SUCCESS',
-      severity: 'INFO',
-      details: { role: 'client', tenantId: matchedTenant.id, maskedEmail: maskEmail(email) },
-    });
-    res.json({
-      success: true,
-      token: sessionToken,
-      session: {
-        role: 'client',
-        tenantId: matchedTenant.id,
-        email,
-        displayName: matchedTenant.name,
-      },
-    });
-    return;
-  }
-
-  logSecurityEvent({
-    eventType: 'AUTH_FAILURE',
-    tenantId: 'global',
-    ipHash: hashedIp,
-    action: 'Login rejected: Invalid credentials',
-    resource: '/api/auth/login',
-    status: 'DENIED',
-    severity: 'WARN',
-    details: { maskedEmail: maskEmail(email) },
-  });
-
-  res.status(401).json({ success: false, error: 'Credenciales de acceso inválidas.' });
-});
-
-// REST API: Get tenants
-app.get('/api/tenants', (_req: Request, res: Response) => {
-  res.json({
-    success: true,
-    tenants: Object.values(tenants),
-  });
-});
-
-// REST API: Get appointments
-app.get('/api/appointments', (req: Request, res: Response) => {
-  const tenantId = req.query.tenantId as string;
-  let result = appointments;
-  if (tenantId) {
-    result = result.filter((a) => a.tenantId === tenantId);
-  }
-  res.json({
-    success: true,
-    appointments: result,
-  });
-});
-
-// REST API: Add appointment manually
-app.post('/api/appointments', (req: Request, res: Response) => {
-  const { tenantId, fullName, full_name, email, phone, startDateTime, datetime, notes } = req.body;
-  const resolvedName = full_name || fullName;
-  const resolvedDateTime = datetime || startDateTime;
-
-  if (!tenantId || !resolvedName || !resolvedDateTime) {
-    res.status(400).json({ success: false, error: 'Faltan campos obligatorios' });
-    return;
-  }
-  const newApt: Appointment = {
-    id: `apt-${Date.now()}`,
-    tenantId,
-    fullName: resolvedName,
-    email: email || '',
-    phone: phone || '',
-    startDateTime: resolvedDateTime,
-    status: 'confirmed',
-    notes: notes || 'Agendado manualmente desde el CRM',
-    createdAt: new Date().toISOString(),
-    source: 'manual',
-  };
-  appointments.push(newApt);
-  dbSaveAppointment(newApt as any);
-  res.json({ success: true, appointment: newApt });
-});
-
-// REST API: Cancel appointment
-app.delete('/api/appointments/:id', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const apt = appointments.find((a) => a.id === id);
-  if (apt) {
-    apt.status = 'cancelled';
-    dbUpdateAppointment(id, { status: 'cancelled' });
-    res.json({ success: true, appointment: apt });
-  } else {
-    res.status(404).json({ success: false, error: 'Cita no encontrada' });
-  }
-});
-
-// REST API: Update Tenant Knowledge Base, System Prompt & Training Info (Paso 3)
-app.put('/api/tenants/:id', (req: Request, res: Response) => {
-  const { id } = req.params;
-  if (!tenants[id]) {
-    res.status(404).json({ success: false, error: 'Tenant no encontrado' });
-    return;
-  }
-  const { name, systemPrompt, knowledgeBase, toneOfVoice, servicesPricing, faqList } = req.body;
-  if (name !== undefined) tenants[id].name = name;
-  if (systemPrompt !== undefined) tenants[id].systemPrompt = systemPrompt;
-  if (knowledgeBase !== undefined) tenants[id].knowledgeBase = knowledgeBase;
-  if (toneOfVoice !== undefined) tenants[id].toneOfVoice = toneOfVoice;
-  if (servicesPricing !== undefined) tenants[id].servicesPricing = servicesPricing;
-  if (faqList !== undefined) tenants[id].faqList = faqList;
-
-  dbUpsertTenant(tenants[id] as any);
-  res.json({ success: true, tenant: tenants[id] });
-});
-
-// REST API: Create new tenant
-app.post('/api/tenants', (req: Request, res: Response) => {
-  const { id, name, industry, currency, businessMode, systemPrompt, toneOfVoice, servicesPricing, faqList, knowledgeBase } = req.body;
-  if (!id || !name) {
-    res.status(400).json({ success: false, error: 'id y name son obligatorios' });
-    return;
-  }
-  tenants[id] = {
-    id,
-    name,
-    industry: industry || 'Comercial & Servicios',
-    currency: currency || 'USD',
-    businessMode: businessMode || 'booking_services',
-    defaultSlots: ['09:00', '11:00', '14:00', '16:00'],
-    systemPrompt: systemPrompt || EXACT_MASTER_SYSTEM_PROMPT,
-    toneOfVoice: toneOfVoice || 'Profesional, amable y enfocado en resolver consultas y concretar ventas.',
-    servicesPricing: servicesPricing || '',
-    faqList: faqList || [],
-    knowledgeBase: knowledgeBase || [],
-  };
-  channelsState[id] = {
-    isConnected: false,
-    facebookPageName: '',
-    instagramAccount: '',
-    whatsappBusinessNumber: '',
-    webhookStatus: 'ready',
-    lastSyncAt: new Date().toISOString(),
-  };
-  dbUpsertTenant(tenants[id] as any);
-  res.json({ success: true, tenant: tenants[id] });
-});
-
-// REST API: Delete tenant
-app.delete('/api/tenants/:id', (req: Request, res: Response) => {
-  const { id } = req.params;
-  if (!tenants[id]) {
-    res.status(404).json({ success: false, error: 'Tenant no encontrado' });
-    return;
-  }
-  delete tenants[id];
-  delete channelsState[id];
-  delete integrationsState[id];
-  dbDeleteTenant(id);
-  res.json({ success: true, message: `Tenant ${id} eliminado correctamente` });
-});
-
-// =========================================================================
-// MOTOR DE IA CONVERSACIONAL Y AGENDAMIENTO PARA CANALES EN VIVO
-// =========================================================================
-
-async function executeAiEngineForMessage({
-  tenantId,
-  senderPhone,
-  senderName,
-  messageText,
-  channelType = 'whatsapp',
-}: {
-  tenantId: string;
-  senderPhone: string;
-  senderName: string;
-  messageText: string;
-  channelType?: 'whatsapp' | 'instagram' | 'facebook';
-}): Promise<{
+// -----------------------------------------------------------------------------
+// Core AI Conversation Function
+// -----------------------------------------------------------------------------
+async function executeArmAiAgent(
+  lead: Lead,
+  incomingText: string,
+  channel: ChannelType
+): Promise<{
   replyText: string;
-  toolExecutions: Array<{
-    toolName: string;
-    arguments: any;
-    result: any;
-    status: 'success' | 'failed';
-  }>;
-  bookedAppointment: Appointment | null;
-  lead: any;
+  toolCall?: any;
   latencyMs: number;
 }> {
   const startTime = Date.now();
-  const tenant = tenants[tenantId] || Object.values(tenants)[0];
-
-  // 1. Lead Resolution and Upsert (RLS & Privacy compliant)
-  let lead = leads.find((l) => (l.phone === senderPhone || l.id === senderPhone) && l.tenantId === tenant.id);
-  const channelLabel =
-    channelType === 'instagram' ? 'Instagram DM' : channelType === 'facebook' ? 'Facebook Messenger' : 'WhatsApp';
-
-  if (!lead) {
-    lead = {
-      id: `lead-${Date.now()}`,
-      tenantId: tenant.id,
-      fullName: senderName || `Prospecto ${channelLabel}`,
-      phone: senderPhone,
-      lastCustomerMessageAt: new Date().toISOString(),
-      crmStage: `Mensaje Entrante ${channelLabel}`,
-      hasAppointment: false,
-    };
-    leads.push(lead);
-  } else {
-    lead.lastCustomerMessageAt = new Date().toISOString();
-    if (senderName && (lead.fullName === 'Prospecto WhatsApp' || lead.fullName === 'Prospecto Instagram DM' || lead.fullName === 'Prospecto Facebook Messenger')) {
-      lead.fullName = senderName;
-    }
-  }
-
-  // 2. ISO/IEC 27701:2019 Clause 7.3.2: Automated Privacy Consent & Opt-Out Engine
-  const optOutKeywords = ['stop', 'baja', 'cancelar', 'no mas', 'desuscribir', 'parar'];
-  const trimmedLower = messageText.trim().toLowerCase();
-  if (optOutKeywords.includes(trimmedLower)) {
-    lead.crmStage = 'Desuscrito (Opt-Out ISO 27701)';
-    logSecurityEvent({
-      eventType: 'PRIVACY_OPTOUT',
-      tenantId: tenant.id,
-      ipHash: hashIp(senderPhone),
-      action: `Automated opt-out requested via ${channelLabel}`,
-      resource: `/api/webhook/meta/${tenant.id}`,
-      status: 'SUCCESS',
-      severity: 'INFO',
-      details: { maskedPhone: maskPhone(senderPhone), keyword: trimmedLower },
-    });
-    return {
-      replyText: `Hemos procesado tu solicitud de baja voluntaria (Opt-Out). No recibirás más mensajes automatizados de ${tenant.name}. Si en el futuro deseas reactivar la atención, solo escríbenos nuevamente.`,
-      toolExecutions: [],
-      bookedAppointment: null,
-      lead,
-      latencyMs: Date.now() - startTime,
-    };
-  }
-
-  // 3. Assemble System Prompt with Tenant Context
   const now = new Date();
   const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-  const todayIso = now.toISOString().split('T')[0];
-  const todayDayName = dayNames[now.getDay()];
-  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  const tomorrowIso = tomorrow.toISOString().split('T')[0];
-  const tomorrowDayName = dayNames[tomorrow.getDay()];
+  const todayStr = `${now.toISOString().split('T')[0]} (${dayNames[now.getDay()]})`;
+  const tomorrowDate = new Date(now.getTime() + 86400000);
+  const tomorrowStr = `${tomorrowDate.toISOString().split('T')[0]} (${dayNames[tomorrowDate.getDay()]})`;
 
-  const kbContext = (tenant.knowledgeBase || [])
-    .map((k) => `### ${k.title}\n${k.content}`)
-    .join('\n\n');
+  const systemInstruction = `Eres ${tenantSettings.agent.agentName}, el Agente de Inteligencia Artificial Comercial y ARM de ${tenantSettings.agent.businessName}.
 
-  const faqContext = (tenant.faqList || [])
-    .map((f, i) => `Pregunta ${i + 1}: ${f.question}\nRespuesta recomendada: ${f.answer}`)
-    .join('\n\n');
+OBJETIVO PRINCIPAL:
+1. Saludar con tono ${tenantSettings.agent.tone}, cálido y profesional.
+2. Responder dudas basándote en la información de servicios y precios:
+${tenantSettings.agent.catalogPricing}
 
-  const activePrompt = tenant.systemPrompt || EXACT_MASTER_SYSTEM_PROMPT;
-  const fullSystemInstruction = `${activePrompt}
+3. CUALIFICACIÓN CONVERSACIONAL (Haz preguntas naturales una a una para conocer):
+${tenantSettings.agent.qualificationQuestions.map((q, i) => `   ${i + 1}. ${q}`).join('\n')}
 
-[INFORMACIÓN DEL CLIENTE Y NEGOCIO (${tenant.name})]:
-Canal de origen actual: ${channelLabel}
-Tono de voz configurado: ${tenant.toneOfVoice || 'Profesional, empático y enfocado en resolver consultas y concretar ventas o citas.'}
-Precios y Servicios: ${tenant.servicesPricing || 'Consulta inicial disponible sin costo.'}
+4. AGENDAMIENTO DE CITAS:
+   • Cuando el prospecto muestre interés y cuente con perfil adecuado, consulta la disponibilidad o agenda una llamada de 30 min.
+   • Dispones de las herramientas 'check_availability', 'book_appointment' y 'escalate_to_human'.
+   • Enlace de Google Calendar del negocio: ${tenantSettings.calendar.bookingUrl}
 
-[PREGUNTAS FRECUENTES DEL NEGOCIO]:
-${faqContext || 'No hay FAQs adicionales cargadas.'}
+FECHA ACTUAL DEL SISTEMA: ${todayStr}. Si el usuario pide agendar para "mañana", la fecha es ${tomorrowStr}.
 
-[BASE DE CONOCIMIENTOS]:
-${kbContext || 'Atención general de consultas comerciales y agendamiento de citas.'}
+REGLAS DE RESPUESTA:
+- Sé conciso, profesional y evita textos largos abrumadores.
+- Canal de origen del usuario: ${channel}.`;
 
-FECHA ACTUAL DEL SISTEMA: ${todayIso} (${todayDayName}). Si el prospecto solicita agendar cita o consultar horarios para "mañana", la fecha es ${tomorrowIso} (${tomorrowDayName}).`;
+  const ai = getGeminiClient();
 
-  const toolExecutions: Array<{
-    toolName: string;
-    arguments: any;
-    result: any;
-    status: 'success' | 'failed';
-  }> = [];
-  let bookedAppointmentDetails: Appointment | null = null;
-  let finalReplyText = '';
-
-  // 4. Invoke Gemini 3.8 Flash with Tools
   if (ai) {
     try {
-      const response1 = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+      const modelName = tenantSettings.agent.geminiModel || 'gemini-2.5-flash';
+      const response = await ai.models.generateContent({
+        model: modelName,
         contents: [
           {
             role: 'user',
-            parts: [{ text: messageText }],
-          },
+            parts: [{ text: incomingText }]
+          }
         ],
         config: {
-          systemInstruction: fullSystemInstruction,
+          systemInstruction,
           tools: [
             {
               functionDeclarations: [
-                checkCalendarDeclaration,
+                checkAvailabilityDeclaration,
                 bookAppointmentDeclaration,
-              ],
-            },
-          ],
-        },
+                escalateToHumanDeclaration
+              ]
+            }
+          ]
+        }
       });
 
-      const functionCalls = response1.functionCalls;
-
+      const functionCalls = response.functionCalls;
       if (functionCalls && functionCalls.length > 0) {
         const call = functionCalls[0];
-        let functionResult: any = {};
+        let toolResult: any = {};
 
-        if (call.name === 'check_calendar_availability') {
-          const date = (call.args as any)?.date || tomorrowIso;
-          const availableSlots = getAvailableSlots(tenant.id, date);
-          functionResult = {
-            date,
-            availableSlots,
-            count: availableSlots.length,
-            status: 'success',
+        if (call.name === 'check_availability') {
+          toolResult = {
+            availableSlots: ['10:00 AM', '11:30 AM', '04:00 PM'],
+            status: 'success'
           };
-          toolExecutions.push({
-            toolName: 'check_calendar_availability',
-            arguments: call.args,
-            result: functionResult,
-            status: 'success',
-          });
+          lead.crmStage = 'cualificando';
 
-          // Second turn: pass tool result back to Gemini
-          const response2 = await ai.models.generateContent({
-            model: 'gemini-3.8-flash',
+          const secondTurn = await ai.models.generateContent({
+            model: modelName,
             contents: [
-              { role: 'user', parts: [{ text: messageText }] },
+              { role: 'user', parts: [{ text: incomingText }] },
               { role: 'model', parts: [{ functionCall: call }] },
               {
                 role: 'user',
-                parts: [
-                  {
-                    functionResponse: {
-                      name: 'check_calendar_availability',
-                      response: functionResult,
-                    },
-                  },
-                ],
-              },
+                parts: [{ functionResponse: { name: 'check_availability', response: toolResult } }]
+              }
             ],
-            config: {
-              systemInstruction: fullSystemInstruction,
-            },
+            config: { systemInstruction }
           });
 
-          finalReplyText = response2.text || `Tenemos disponibilidad el ${date} en los siguientes horarios: ${availableSlots.join(', ')}. ¿Cuál te queda más cómodo?`;
+          return {
+            replyText: secondTurn.text || 'Tenemos espacios disponibles mañana a las 10:00 AM, 11:30 AM y 4:00 PM. ¿Cuál te conviene más?',
+            toolCall: { toolName: 'check_availability', args: call.args, result: toolResult },
+            latencyMs: Date.now() - startTime
+          };
         } else if (call.name === 'book_appointment') {
           const args = call.args as any;
           const newApt: Appointment = {
             id: `apt-${Date.now()}`,
-            tenantId: tenant.id,
-            fullName: args.full_name || senderName || lead.fullName,
-            email: args.email || 'contacto@cliente.com',
-            phone: args.phone || senderPhone,
-            startDateTime: args.datetime || `${tomorrowIso}T10:00:00`,
+            leadId: lead.id,
+            tenantId: lead.tenantId,
+            fullName: args.full_name || lead.fullName,
+            email: args.email || lead.email,
+            phone: args.phone || lead.phone,
+            startDateTime: args.datetime || `${tomorrowStr}T11:00:00Z`,
             status: 'confirmed',
-            notes: `Agendada automáticamente por IA vía ${channelLabel}`,
+            calendarLink: tenantSettings.calendar.bookingUrl,
             createdAt: new Date().toISOString(),
-            source: 'ai_agent',
+            source: channel
           };
-          appointments.push(newApt);
-          dbSaveAppointment(newApt as any);
-          bookedAppointmentDetails = newApt;
 
-          lead.hasAppointment = true;
-          lead.crmStage = 'Cita Agendada';
-          if (args.full_name) lead.fullName = args.full_name;
+          lead.appointment = newApt;
+          lead.crmStage = 'cita_agendada';
+          lead.qualification.qualified = true;
 
-          functionResult = {
-            appointmentId: newApt.id,
+          // Dispatch to external CRM
+          if (tenantSettings.crm.syncOnBooking) {
+            dispatchExternalCrmWebhook('appointment_booked', lead, { appointment: newApt });
+          }
+
+          toolResult = {
             status: 'confirmed',
-            datetime: newApt.startDateTime,
-            fullName: newApt.fullName,
+            appointmentId: newApt.id,
+            time: newApt.startDateTime
           };
 
-          toolExecutions.push({
-            toolName: 'book_appointment',
-            arguments: call.args,
-            result: functionResult,
-            status: 'success',
-          });
-
-          // Second turn with booking confirmation
-          const response2 = await ai.models.generateContent({
-            model: 'gemini-3.8-flash',
+          const secondTurn = await ai.models.generateContent({
+            model: modelName,
             contents: [
-              { role: 'user', parts: [{ text: messageText }] },
+              { role: 'user', parts: [{ text: incomingText }] },
               { role: 'model', parts: [{ functionCall: call }] },
               {
                 role: 'user',
-                parts: [
-                  {
-                    functionResponse: {
-                      name: 'book_appointment',
-                      response: functionResult,
-                    },
-                  },
-                ],
-              },
+                parts: [{ functionResponse: { name: 'book_appointment', response: toolResult } }]
+              }
             ],
-            config: {
-              systemInstruction: fullSystemInstruction,
-            },
+            config: { systemInstruction }
           });
 
-          finalReplyText = response2.text || `¡Listo, ${newApt.fullName}! Tu cita ha quedado agendada para el ${newApt.startDateTime}. Te enviamos los detalles de confirmación.`;
+          return {
+            replyText: secondTurn.text || `¡Listo, ${lead.fullName}! Tu cita ha quedado agendada para ${newApt.startDateTime}. Te enviamos los detalles de acceso.`,
+            toolCall: { toolName: 'book_appointment', args: call.args, result: toolResult },
+            latencyMs: Date.now() - startTime
+          };
+        } else if (call.name === 'escalate_to_human') {
+          lead.aiPaused = true;
+          lead.crmStage = 'en_asesor';
+          dispatchExternalCrmWebhook('escalate_to_human', lead, { reason: (call.args as any)?.reason });
+
+          return {
+            replyText: `Entendido. He notificado a uno de nuestros asesores especialistas para que te atienda personalmente de inmediato. En breve se comunicará contigo.`,
+            toolCall: { toolName: 'escalate_to_human', args: call.args, result: { success: true } },
+            latencyMs: Date.now() - startTime
+          };
         }
-      } else {
-        finalReplyText = response1.text || '';
       }
-    } catch (genErr: any) {
-      console.warn('Gemini 3.8 Flash execution fallback:', genErr?.message);
+
+      return {
+        replyText: response.text || 'Con gusto te asesoro. ¿En qué podemos apoyarte hoy?',
+        latencyMs: Date.now() - startTime
+      };
+    } catch (err: any) {
+      console.warn('Gemini 2.5 Flash SDK fallback:', err?.message);
     }
   }
 
-  // Fallback if AI SDK wasn't initialized or didn't return text
-  if (!finalReplyText) {
-    if (messageText.toLowerCase().includes('cita') || messageText.toLowerCase().includes('horario') || messageText.toLowerCase().includes('agendar') || messageText.toLowerCase().includes('mañana')) {
-      const tomorrowSlots = getAvailableSlots(tenant.id, tomorrowIso);
-      finalReplyText = `¡Hola ${senderName}! Con gusto te ayudamos a agendar tu cita en ${tenant.name}. Para mañana tenemos disponibles los horarios: ${tomorrowSlots.slice(0, 3).join(', ')}. ¿Cuál te conviene más y cuál es tu nombre completo?`;
-    } else if (messageText.toLowerCase().includes('precio') || messageText.toLowerCase().includes('cuanto') || messageText.toLowerCase().includes('costo')) {
-      const priceInfo = tenant.servicesPricing || 'Nuestros planes y precios son personalizados según tus requerimientos.';
-      finalReplyText = `¡Hola ${senderName}! En ${tenant.name} te compartimos la información: ${priceInfo}. ¿Te gustaría que coordinemos una breve llamada de asesoría o te apartamos un turno?`;
-    } else {
-      finalReplyText = `¡Hola ${senderName}! Gracias por escribir a ${tenant.name}. Recibimos tu mensaje: "${messageText}". Con gusto te asesoramos con información, precios y agendamiento de citas. ¿En qué podemos apoyarte hoy?`;
+  // Smart Offline Fallback Simulator if API Key is not set or network fails
+  const lower = incomingText.toLowerCase();
+  let fallbackReply = '';
+  let fallbackTool: any = null;
+
+  if (lower.includes('cita') || lower.includes('agendar') || lower.includes('hora') || lower.includes('mañana')) {
+    lead.crmStage = 'cita_agendada';
+    const newApt: Appointment = {
+      id: `apt-${Date.now()}`,
+      leadId: lead.id,
+      tenantId: lead.tenantId,
+      fullName: lead.fullName,
+      email: lead.email,
+      phone: lead.phone,
+      startDateTime: `${tomorrowDate.toISOString().split('T')[0]}T11:00:00Z`,
+      status: 'confirmed',
+      calendarLink: tenantSettings.calendar.bookingUrl,
+      createdAt: new Date().toISOString(),
+      source: channel
+    };
+    lead.appointment = newApt;
+    fallbackTool = { toolName: 'book_appointment', args: { datetime: 'Mañana 11:00 AM' }, result: { status: 'confirmed' } };
+    fallbackReply = `¡Excelente, ${lead.fullName}! He consultado la disponibilidad y tu cita ha quedado confirmada para mañana a las 11:00 AM con uno de nuestros asesores de ${tenantSettings.agent.businessName}. Te enviamos la confirmación con el enlace de Google Calendar.`;
+    
+    if (tenantSettings.crm.syncOnBooking) {
+      dispatchExternalCrmWebhook('appointment_booked', lead, { appointment: newApt });
     }
+  } else if (lower.includes('asesor') || lower.includes('humano') || lower.includes('persona') || lower.includes('llamar')) {
+    lead.aiPaused = true;
+    lead.crmStage = 'en_asesor';
+    fallbackTool = { toolName: 'escalate_to_human', args: { reason: 'Solicitud explícita de humano' }, result: { success: true } };
+    fallbackReply = `Con gusto, ${lead.fullName}. He pausado mi atención automática y pasé tu caso directamente a nuestro asesor comercial senior para que te contacte de inmediato.`;
+    dispatchExternalCrmWebhook('escalate_to_human', lead);
+  } else if (lower.includes('precio') || lower.includes('costo') || lower.includes('cuanto')) {
+    lead.crmStage = 'cualificando';
+    fallbackReply = `¡Hola ${lead.fullName}! En ${tenantSettings.agent.businessName} te compartimos la información: ${tenantSettings.agent.catalogPricing.split('\n')[1] || 'Manejamos planes y opciones accesibles'}. Para orientarte a la medida, ¿qué presupuesto estimado tienes pensado?`;
+  } else {
+    lead.crmStage = 'cualificando';
+    fallbackReply = `¡Hola ${lead.fullName}! Qué gusto saludarte en ${tenantSettings.agent.businessName}. Con gusto te oriento con información y disponibilidad. ¿Qué tipo de propiedad o servicio estás buscando?`;
   }
 
-  // 5. Send real Meta Cloud API message if credentials exist
-  const channelState = channelsState[tenant.id];
-  const accessToken = channelState?.whatsappAccessToken || process.env.META_ACCESS_TOKEN;
-  const phoneNumberId = channelState?.whatsappPhoneNumberId || process.env.META_PHONE_NUMBER_ID;
-
-  if (channelType === 'whatsapp' && accessToken && phoneNumberId && senderPhone && !senderPhone.startsWith('demo-') && !senderPhone.startsWith('+584128924410')) {
-    try {
-      await fetch(`https://graph.facebook.com/v19.0/${phoneNumberId}/messages`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: senderPhone.replace(/[^0-9]/g, ''),
-          type: 'text',
-          text: { body: finalReplyText },
-        }),
-      });
-      safeLog('info', `🚀 [META GRAPH API]: Respuesta despachada con éxito hacia ${maskPhone(senderPhone)}`);
-    } catch (apiErr: any) {
-      console.error('Error despachando mensaje a Meta Graph API:', apiErr?.message);
-    }
-  }
-
-  const latencyMs = Date.now() - startTime;
   return {
-    replyText: finalReplyText,
-    toolExecutions,
-    bookedAppointment: bookedAppointmentDetails,
-    lead,
-    latencyMs,
+    replyText: fallbackReply,
+    toolCall: fallbackTool,
+    latencyMs: Date.now() - startTime
   };
 }
 
-// REST API: Canales Meta (Paso 1 del manual)
-app.get('/api/channels/:tenantId', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  const verifyToken = process.env.META_VERIFY_TOKEN || 'chatnova_meta_verify_token_2026';
-  const defaultWebhookUrl = 'https://chatnova.gonrow.com/api/webhook/meta';
+// -----------------------------------------------------------------------------
+// API Endpoints
+// -----------------------------------------------------------------------------
 
-  if (!channelsState[tenantId]) {
-    channelsState[tenantId] = {
-      isConnected: false,
-      facebookPageName: '',
-      instagramAccount: '',
-      whatsappBusinessNumber: '',
-      whatsappMode: 'coexistence',
-      webhookStatus: 'ready',
-      webhookUrl: defaultWebhookUrl,
-      verifyToken,
-      lastSyncAt: new Date().toISOString(),
+// 1. Get Complete State
+app.get('/api/state', (_req: Request, res: Response) => {
+  res.json({
+    settings: tenantSettings,
+    leads,
+    messages
+  });
+});
+
+// 2. Settings Updaters
+app.post('/api/settings/agent', (req: Request, res: Response) => {
+  const { agent, apiKey } = req.body;
+  if (agent) tenantSettings.agent = agent;
+  if (apiKey) process.env.GEMINI_API_KEY = apiKey;
+  res.json({ success: true, agent: tenantSettings.agent });
+});
+
+app.post('/api/settings/meta', (req: Request, res: Response) => {
+  tenantSettings.meta = { ...tenantSettings.meta, ...req.body };
+  res.json({ success: true, meta: tenantSettings.meta });
+});
+
+app.post('/api/settings/widget', (req: Request, res: Response) => {
+  tenantSettings.widget = { ...tenantSettings.widget, ...req.body };
+  res.json({ success: true, widget: tenantSettings.widget });
+});
+
+app.post('/api/settings/crm', (req: Request, res: Response) => {
+  tenantSettings.crm = { ...tenantSettings.crm, ...req.body };
+  res.json({ success: true, crm: tenantSettings.crm });
+});
+
+app.post('/api/settings/calendar', (req: Request, res: Response) => {
+  tenantSettings.calendar = { ...tenantSettings.calendar, ...req.body };
+  res.json({ success: true, calendar: tenantSettings.calendar });
+});
+
+// 3. Test Agent Sandbox
+app.post('/api/agent/test', async (req: Request, res: Response) => {
+  const { message } = req.body;
+  const dummyLead: Lead = {
+    id: 'sandbox-lead',
+    tenantId: 'default',
+    fullName: 'Cliente de Prueba',
+    phone: '+525512345678',
+    email: 'test@sandbox.com',
+    channel: 'web',
+    crmStage: 'cualificando',
+    qualification: {},
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: message || 'Hola',
+    lastMessageAt: new Date().toISOString(),
+    createdAt: new Date().toISOString()
+  };
+
+  const result = await executeArmAiAgent(dummyLead, message || 'Hola', 'web');
+  res.json({
+    reply: result.replyText,
+    toolCall: result.toolCall,
+    latencyMs: result.latencyMs
+  });
+});
+
+// 4. Interactive Chat / Simulation / Web Ingestion
+app.post('/api/chat', async (req: Request, res: Response) => {
+  const { channel = 'web', messageText, senderName = 'Prospecto', senderPhone = '+525500000000', senderEmail } = req.body;
+
+  if (!messageText) {
+    res.status(400).json({ error: 'messageText is required' });
+    return;
+  }
+
+  // Find or create lead
+  let lead = leads.find((l) => l.phone === senderPhone);
+  if (!lead) {
+    lead = {
+      id: `lead-${Date.now()}`,
+      tenantId: 'default',
+      fullName: senderName,
+      phone: senderPhone,
+      email: senderEmail || 'prospecto@correo.com',
+      channel: channel as ChannelType,
+      crmStage: 'nuevo',
+      qualification: {},
+      appointment: null,
+      aiPaused: false,
+      crmSynced: false,
+      lastMessageText: messageText,
+      lastMessageAt: new Date().toISOString(),
+      createdAt: new Date().toISOString()
     };
+    leads.unshift(lead);
+    dispatchExternalCrmWebhook('lead_created', lead);
+  } else {
+    lead.lastMessageText = messageText;
+    lead.lastMessageAt = new Date().toISOString();
+  }
+
+  // Record user message
+  const userMessage: ChatMessage = {
+    id: `msg-${Date.now()}`,
+    leadId: lead.id,
+    role: 'user',
+    text: messageText,
+    timestamp: new Date().toISOString(),
+    channel: channel as ChannelType
+  };
+  messages.push(userMessage);
+
+  // If human took over, don't execute AI
+  if (lead.aiPaused) {
+    res.json({
+      paused: true,
+      userMessage,
+      lead,
+      notice: 'La IA está pausada para este prospecto. Un asesor humano debe responder.'
+    });
+    return;
+  }
+
+  // Execute ARM AI Engine
+  const aiResult = await executeArmAiAgent(lead, messageText, channel as ChannelType);
+
+  const aiMessage: ChatMessage = {
+    id: `msg-${Date.now() + 1}`,
+    leadId: lead.id,
+    role: 'assistant',
+    text: aiResult.replyText,
+    timestamp: new Date().toISOString(),
+    channel: channel as ChannelType,
+    toolCall: aiResult.toolCall
+  };
+  messages.push(aiMessage);
+
+  // If incoming was WhatsApp, dispatch reply
+  if (channel === 'whatsapp') {
+    dispatchMetaWhatsAppMessage(lead.phone, aiResult.replyText);
   }
 
   res.json({
-    success: true,
-    channel: {
-      ...channelsState[tenantId],
-      webhookUrl: defaultWebhookUrl,
-      verifyToken,
-    },
+    reply: aiResult.replyText,
+    userMessage,
+    aiMessage,
+    lead,
+    appointment: lead.appointment,
+    latencyMs: aiResult.latencyMs
   });
 });
 
-app.post('/api/channels/:tenantId/save-credentials', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  const {
-    facebookPageName,
-    facebookPageId,
-    facebookAccessToken,
-    facebookConnected,
-    instagramAccount,
-    instagramPageId,
-    instagramConnected,
-    whatsappBusinessNumber,
-    whatsappPhoneNumberId,
-    whatsappWabaId,
-    whatsappAccessToken,
-    whatsappMode,
-    whatsappConnected,
-  } = req.body;
-
-  const prev = channelsState[tenantId] || {};
-  const updated = {
-    ...prev,
-    facebookPageName: facebookPageName !== undefined ? facebookPageName : prev.facebookPageName,
-    facebookPageId: facebookPageId !== undefined ? facebookPageId : prev.facebookPageId,
-    facebookAccessToken: facebookAccessToken !== undefined ? facebookAccessToken : prev.facebookAccessToken,
-    facebookConnected: facebookConnected !== undefined ? facebookConnected : prev.facebookConnected,
-    instagramAccount: instagramAccount !== undefined ? instagramAccount : prev.instagramAccount,
-    instagramPageId: instagramPageId !== undefined ? instagramPageId : prev.instagramPageId,
-    instagramConnected: instagramConnected !== undefined ? instagramConnected : prev.instagramConnected,
-    whatsappBusinessNumber: whatsappBusinessNumber !== undefined ? whatsappBusinessNumber : prev.whatsappBusinessNumber,
-    whatsappPhoneNumberId: whatsappPhoneNumberId !== undefined ? whatsappPhoneNumberId : prev.whatsappPhoneNumberId,
-    whatsappWabaId: whatsappWabaId !== undefined ? whatsappWabaId : prev.whatsappWabaId,
-    whatsappAccessToken: whatsappAccessToken !== undefined ? whatsappAccessToken : prev.whatsappAccessToken,
-    whatsappMode: whatsappMode !== undefined ? whatsappMode : prev.whatsappMode || 'coexistence',
-    whatsappConnected: whatsappConnected !== undefined ? whatsappConnected : prev.whatsappConnected,
-    isConnected: true,
-    webhookStatus: 'active',
-    webhookUrl: 'https://chatnova.gonrow.com/api/webhook/meta',
-    verifyToken: process.env.META_VERIFY_TOKEN || 'chatnova_meta_verify_token_2026',
-    lastSyncAt: new Date().toISOString(),
-  };
-
-  channelsState[tenantId] = updated;
-
-  // Sincronizar número con tenant si se especificó
-  if (whatsappBusinessNumber && tenants[tenantId]) {
-    (tenants[tenantId] as any).whatsappNumber = whatsappBusinessNumber;
+// 5. Human Advisor Reply
+app.post('/api/chat/reply', (req: Request, res: Response) => {
+  const { leadId, text } = req.body;
+  const lead = leads.find((l) => l.id === leadId);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
   }
 
-  logSecurityEvent({
-    eventType: 'TENANT_MUTATION',
-    tenantId,
-    ipHash: hashIp((req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1'),
-    action: 'Channel credentials saved and updated',
-    resource: `/api/channels/${tenantId}/save-credentials`,
-    status: 'SUCCESS',
-    severity: 'INFO',
-    details: {
-      hasWaNumber: Boolean(updated.whatsappBusinessNumber),
-      hasPhoneId: Boolean(updated.whatsappPhoneNumberId),
-      hasToken: Boolean(updated.whatsappAccessToken),
-      waMode: updated.whatsappMode,
-    },
-  });
-
-  res.json({ success: true, channel: updated });
-});
-
-app.post('/api/channels/:tenantId/connect-facebook', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  const { facebookPageName, instagramAccount, whatsappBusinessNumber } = req.body;
-
-  channelsState[tenantId] = {
-    ...(channelsState[tenantId] || {}),
-    isConnected: true,
-    facebookPageName: facebookPageName || 'Página de Negocio Verificada',
-    instagramAccount: instagramAccount || '@negocio.oficial',
-    whatsappBusinessNumber: whatsappBusinessNumber || '+1 (555) 890-1234',
-    webhookStatus: 'active',
-    lastSyncAt: new Date().toISOString(),
+  const msg: ChatMessage = {
+    id: `msg-${Date.now()}`,
+    leadId,
+    role: 'advisor',
+    text,
+    timestamp: new Date().toISOString(),
+    channel: lead.channel
   };
+  messages.push(msg);
+  lead.lastMessageText = text;
+  lead.lastMessageAt = new Date().toISOString();
 
-  res.json({ success: true, channel: channelsState[tenantId] });
+  // If WhatsApp, dispatch human message
+  if (lead.channel === 'whatsapp') {
+    dispatchMetaWhatsAppMessage(lead.phone, text);
+  }
+
+  res.json({ success: true, message: msg });
 });
 
-app.post('/api/channels/:tenantId/disconnect', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  channelsState[tenantId] = {
-    isConnected: false,
-    webhookStatus: 'pending',
-    webhookUrl: 'https://chatnova.gonrow.com/api/webhook/meta',
-    verifyToken: process.env.META_VERIFY_TOKEN || 'chatnova_meta_verify_token_2026',
-  };
-  res.json({ success: true, channel: channelsState[tenantId] });
+// 6. Lead Actions: Takeover, Stage Change, CRM Sync
+app.post('/api/leads/:id/takeover', (req: Request, res: Response) => {
+  const lead = leads.find((l) => l.id === req.params.id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+  lead.aiPaused = !lead.aiPaused;
+  if (lead.aiPaused) lead.crmStage = 'en_asesor';
+  res.json({ success: true, aiPaused: lead.aiPaused, stage: lead.crmStage });
 });
 
-// =========================================================================
-// META OFFICIAL WEBHOOKS (WHATSAPP, INSTAGRAM, FACEBOOK MESSENGER)
-// =========================================================================
+app.patch('/api/leads/:id/stage', (req: Request, res: Response) => {
+  const lead = leads.find((l) => l.id === req.params.id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+  const { stage } = req.body;
+  lead.crmStage = stage as CrmStage;
+  dispatchExternalCrmWebhook('stage_changed', lead, { stage });
+  res.json({ success: true, lead });
+});
 
-// 1. Verificación de Webhook de Meta (Handshake / Challenge)
-// Meta realiza una petición GET a esta URL al configurar el webhook en developers.facebook.com
+app.post('/api/leads/:id/sync-crm', (req: Request, res: Response) => {
+  const lead = leads.find((l) => l.id === req.params.id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+  dispatchExternalCrmWebhook('manual_sync', lead);
+  res.json({ success: true, message: `Dispatched to ${tenantSettings.crm.crmType}` });
+});
+
+// 7. Generic Ads Ingestion Endpoint (TikTok Ads, Meta Lead Ads, Google Ads)
+app.post('/api/leads/ingest', async (req: Request, res: Response) => {
+  const { fullName, phone, email, channel = 'tiktok', campaignName, customData } = req.body;
+
+  if (!phone) {
+    res.status(400).json({ error: 'phone is required' });
+    return;
+  }
+
+  let lead = leads.find((l) => l.phone === phone);
+  if (!lead) {
+    lead = {
+      id: `lead-${Date.now()}`,
+      tenantId: 'default',
+      fullName: fullName || 'Prospecto de Campaña',
+      phone,
+      email: email || 'prospecto@ads.com',
+      channel: channel as ChannelType,
+      crmStage: 'nuevo',
+      qualification: customData || {},
+      appointment: null,
+      aiPaused: false,
+      crmSynced: false,
+      lastMessageText: `Ingreso desde anuncio: ${campaignName || 'Campaña Digital'}`,
+      lastMessageAt: new Date().toISOString(),
+      createdAt: new Date().toISOString()
+    };
+    leads.unshift(lead);
+    dispatchExternalCrmWebhook('ad_lead_ingested', lead, { campaignName });
+  }
+
+  // Automatically trigger first WhatsApp greeting from AI
+  const welcomeText = `¡Hola ${lead.fullName}! Recibimos tu interés a través de nuestro anuncio en ${channel.toUpperCase()}. ¿En qué horario te vendría bien que coordinemos una breve llamada de 15 minutos?`;
+  dispatchMetaWhatsAppMessage(lead.phone, welcomeText);
+
+  res.json({ success: true, lead });
+});
+
+// 8. Official Meta Webhook Handshake & Receiver
 app.get('/api/webhook/meta', (req: Request, res: Response) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  const verifyToken = process.env.META_VERIFY_TOKEN || 'chatnova_meta_verify_token_2026';
 
-  if (mode === 'subscribe' && token === verifyToken) {
-    console.log('✅ Webhook de Meta verificado con éxito (hub.challenge responded)');
+  const expectedToken = tenantSettings.meta.verifyToken || 'chatnova_arm_token_2026';
+
+  if (mode === 'subscribe' && token === expectedToken) {
+    console.log('[Meta Webhook] Handshake verified successfully!');
     res.status(200).send(challenge);
   } else {
-    console.warn('⚠️ Intento de verificación de Meta con token inválido:', token);
-    res.status(403).json({ error: 'Token de verificación de Meta inválido' });
+    res.status(403).send('Verification token mismatch');
   }
 });
 
-// 2. Recepción de Mensajes Entrantes de WhatsApp, Instagram y Facebook Messenger vía Meta Webhooks
 app.post('/api/webhook/meta', async (req: Request, res: Response) => {
+  // Always reply 200 OK fast to avoid Meta timeout
+  res.status(200).send('EVENT_RECEIVED');
+
+  const body = req.body;
+  if (!body || body.object !== 'whatsapp_business_account') return;
+
   try {
-    const body = req.body;
+    const entry = body.entry?.[0];
+    const changes = entry?.changes?.[0];
+    const value = changes?.value;
+    const message = value?.messages?.[0];
 
-    // A. WhatsApp Business Account (Meta Cloud API / YCloud)
-    if (body.object === 'whatsapp_business_account') {
-      const entry = body.entry?.[0];
-      const changes = entry?.changes?.[0];
-      const value = changes?.value;
-      const message = value?.messages?.[0];
-      const contact = value?.contacts?.[0];
-      const metadata = value?.metadata;
+    if (message && message.type === 'text') {
+      const fromPhone = message.from;
+      const contactName = value?.contacts?.[0]?.profile?.name || 'Usuario WhatsApp';
+      const text = message.text?.body || '';
 
-      if (message) {
-        const senderPhone = message.from;
-        const senderName = contact?.profile?.name || 'Prospecto WhatsApp';
-        const messageText = message.text?.body || message.button?.text || '[Mensaje multimedia o interactivo]';
-        const displayPhoneNumber = metadata?.display_phone_number;
-        const phoneNumberId = metadata?.phone_number_id;
+      console.log(`[Meta Webhook] Incoming WhatsApp from ${fromPhone} (${contactName}): "${text}"`);
 
-        safeLog(
-          'info',
-          `📩 [META WHATSAPP]: Mensaje de ${maskName(senderName)} (${maskPhone(senderPhone)}): "${maskSensitiveText(messageText)}"`
-        );
-
-        // Resolver tenant correspondiente
-        let matchedTenantId = Object.keys(tenants)[0] || 'mi-negocio';
-        for (const [tId, ch] of Object.entries(channelsState)) {
-          if (
-            (ch.whatsappBusinessNumber && displayPhoneNumber && ch.whatsappBusinessNumber.replace(/[^0-9]/g, '') === displayPhoneNumber.replace(/[^0-9]/g, '')) ||
-            (ch.whatsappPhoneNumberId && phoneNumberId && ch.whatsappPhoneNumberId === phoneNumberId)
-          ) {
-            matchedTenantId = tId;
-            break;
-          }
-        }
-
-        await executeAiEngineForMessage({
-          tenantId: matchedTenantId,
-          senderPhone,
-          senderName,
-          messageText,
-          channelType: 'whatsapp',
-        });
+      let lead = leads.find((l) => l.phone.replace(/[^0-9]/g, '') === fromPhone);
+      if (!lead) {
+        lead = {
+          id: `lead-${Date.now()}`,
+          tenantId: 'default',
+          fullName: contactName,
+          phone: `+${fromPhone}`,
+          email: 'whatsapp@prospecto.com',
+          channel: 'whatsapp',
+          crmStage: 'nuevo',
+          qualification: {},
+          appointment: null,
+          aiPaused: false,
+          crmSynced: false,
+          lastMessageText: text,
+          lastMessageAt: new Date().toISOString(),
+          createdAt: new Date().toISOString()
+        };
+        leads.unshift(lead);
+      } else {
+        lead.lastMessageText = text;
+        lead.lastMessageAt = new Date().toISOString();
       }
 
-      res.sendStatus(200);
-      return;
-    }
-
-    // B. Instagram DMs & Messaging
-    if (body.object === 'instagram') {
-      const entry = body.entry?.[0];
-      const messaging = entry?.messaging?.[0];
-      if (messaging && messaging.message) {
-        const senderId = messaging.sender?.id || `ig-${Date.now()}`;
-        const messageText = messaging.message.text || '[Mensaje de Instagram]';
-        const pageId = entry?.id;
-
-        safeLog('info', `📩 [META INSTAGRAM]: Mensaje de ${senderId}: "${maskSensitiveText(messageText)}"`);
-
-        let matchedTenantId = Object.keys(tenants)[0] || 'mi-negocio';
-        for (const [tId, ch] of Object.entries(channelsState)) {
-          if (ch.instagramPageId && pageId && ch.instagramPageId === pageId) {
-            matchedTenantId = tId;
-            break;
-          }
-        }
-
-        await executeAiEngineForMessage({
-          tenantId: matchedTenantId,
-          senderPhone: senderId,
-          senderName: 'Usuario Instagram',
-          messageText,
-          channelType: 'instagram',
-        });
-      }
-
-      res.sendStatus(200);
-      return;
-    }
-
-    // C. Facebook Messenger
-    if (body.object === 'page') {
-      const entry = body.entry?.[0];
-      const messaging = entry?.messaging?.[0];
-      if (messaging && messaging.message) {
-        const senderId = messaging.sender?.id || `fb-${Date.now()}`;
-        const messageText = messaging.message.text || '[Mensaje de Messenger]';
-        const pageId = entry?.id;
-
-        safeLog('info', `📩 [META MESSENGER]: Mensaje de ${senderId}: "${maskSensitiveText(messageText)}"`);
-
-        let matchedTenantId = Object.keys(tenants)[0] || 'mi-negocio';
-        for (const [tId, ch] of Object.entries(channelsState)) {
-          if (ch.facebookPageId && pageId && ch.facebookPageId === pageId) {
-            matchedTenantId = tId;
-            break;
-          }
-        }
-
-        await executeAiEngineForMessage({
-          tenantId: matchedTenantId,
-          senderPhone: senderId,
-          senderName: 'Usuario Messenger',
-          messageText,
-          channelType: 'facebook',
-        });
-      }
-
-      res.sendStatus(200);
-      return;
-    }
-
-    // Meta siempre requiere respuesta 200 para mantener el webhook activo
-    res.sendStatus(200);
-  } catch (err: any) {
-    console.error('Error procesando webhook de Meta:', err?.message);
-    res.sendStatus(200);
-  }
-});
-
-// 3. Probador de Mensajes en Vivo con IA (Para WhatsApp, Instagram y Facebook Messenger)
-app.post('/api/webhook/meta/test', async (req: Request, res: Response) => {
-  try {
-    const {
-      senderPhone = '+584128924410',
-      senderName = 'Cliente Demo',
-      messageText = 'Hola, quiero información de precios y agendar una cita',
-      tenantId = 'mi-negocio',
-      channel = 'whatsapp',
-    } = req.body;
-
-    const matchedTenant = tenants[tenantId] || Object.values(tenants)[0];
-    const result = await executeAiEngineForMessage({
-      tenantId: matchedTenant.id,
-      senderPhone,
-      senderName,
-      messageText,
-      channelType: channel as any,
-    });
-
-    res.json({
-      success: true,
-      message: 'Prueba de mensaje procesada en vivo por el motor de IA Gemini 3.8 Flash',
-      routedToTenant: matchedTenant.name,
-      replyText: result.replyText,
-      latencyMs: result.latencyMs,
-      toolExecutions: result.toolExecutions,
-      bookedAppointment: result.bookedAppointment,
-      registeredLead: result.lead,
-      channel,
-      simulatedMetaEvent: {
-        object: channel === 'instagram' ? 'instagram' : channel === 'facebook' ? 'page' : 'whatsapp_business_account',
-        from: senderPhone,
-        name: senderName,
-        text: messageText,
+      messages.push({
+        id: `msg-${Date.now()}`,
+        leadId: lead.id,
+        role: 'user',
+        text,
         timestamp: new Date().toISOString(),
-      },
-    });
+        channel: 'whatsapp'
+      });
+
+      if (!lead.aiPaused) {
+        const aiResult = await executeArmAiAgent(lead, text, 'whatsapp');
+        messages.push({
+          id: `msg-${Date.now() + 1}`,
+          leadId: lead.id,
+          role: 'assistant',
+          text: aiResult.replyText,
+          timestamp: new Date().toISOString(),
+          channel: 'whatsapp',
+          toolCall: aiResult.toolCall
+        });
+        dispatchMetaWhatsAppMessage(lead.phone, aiResult.replyText);
+      }
+    }
   } catch (err: any) {
-    console.error('Error en /api/webhook/meta/test:', err);
-    res.status(500).json({ success: false, error: err?.message || 'Error procesando prueba en vivo' });
+    console.error('[Meta Webhook] Error processing event:', err.message);
   }
 });
 
-// 4. Estado y configuración del Webhook de Meta
-app.get('/api/webhook/meta/status', (_req: Request, res: Response) => {
-  const verifyToken = process.env.META_VERIFY_TOKEN || 'chatnova_meta_verify_token_2026';
-  const hasMetaAccessToken = Boolean(process.env.META_ACCESS_TOKEN);
-  const hasPhoneNumberId = Boolean(process.env.META_PHONE_NUMBER_ID);
-
-  res.json({
-    success: true,
-    webhookUrl: '/api/webhook/meta',
-    verifyToken,
-    hasMetaAccessToken,
-    hasPhoneNumberId,
-    readyForProduction: hasMetaAccessToken && hasPhoneNumberId,
-    documentation: 'Configura esta URL en el Meta Developer Portal bajo WhatsApp > Configuration > Callback URL',
-  });
-});
-
-// REST API: Integraciones Google (Paso 2 del manual)
-app.get('/api/integrations/:tenantId', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  const integration = integrationsState[tenantId] || {
-    isConnected: false,
-    calendarSyncEnabled: false,
-    gmailSyncEnabled: false,
-  };
-  res.json({ success: true, integration });
-});
-
-app.post('/api/integrations/:tenantId/google', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  const { email, calendarName } = req.body;
-
-  integrationsState[tenantId] = {
-    isConnected: true,
-    connectedEmail: email || 'roman.gonzalez@mktndigital.agency',
-    calendarName: calendarName || 'Calendario Principal de Google',
-    calendarId: 'primary',
-    calendarSyncEnabled: true,
-    gmailSyncEnabled: true,
-    lastSyncAt: new Date().toISOString(),
-  };
-
-  res.json({ success: true, integration: integrationsState[tenantId] });
-});
-
-app.post('/api/integrations/:tenantId/disconnect-google', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  integrationsState[tenantId] = {
-    isConnected: false,
-    calendarSyncEnabled: false,
-    gmailSyncEnabled: false,
-  };
-  res.json({ success: true, integration: integrationsState[tenantId] });
-});
-
-// REST API: Publicar Flujo (Paso 4 del manual)
-app.post('/api/flows/:tenantId/publish', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  const { nodesCount = 8 } = req.body;
-
-  publishedFlows[tenantId] = {
-    isPublished: true,
-    publishedAt: new Date().toISOString(),
-    version: `1.${Date.now().toString().slice(-3)}.0`,
-    activeNodesCount: nodesCount,
-  };
-
-  res.json({
-    success: true,
-    message: '¡Felicidades! 🎉 Tu asistente virtual ya está en vivo y trabajando para ti.',
-    publishedFlow: publishedFlows[tenantId],
-  });
-});
-
-app.get('/api/flows/:tenantId/status', (req: Request, res: Response) => {
-  const { tenantId } = req.params;
-  res.json({
-    success: true,
-    publishedFlow: publishedFlows[tenantId] || { isPublished: false },
-  });
-});
-
-// --- ROW-LEVEL SECURITY (RLS) API & POSTGRESQL SIMULATION ---
-// Middleware de inyección de contexto: SET LOCAL app.current_tenant = $1
-app.get('/api/leads', (req: Request, res: Response) => {
-  const tenantId = (req.query.tenantId as string) || (req.headers['x-tenant-id'] as string) || 'chatnova-master';
-  // Simulación del motor PostgreSQL con RLS activado:
-  // WHERE (tenant_id = current_setting('app.current_tenant')::UUID)
-  const tenantLeads = leads.filter((l) => l.tenantId === tenantId);
-
-  logSecurityEvent({
-    eventType: 'PII_ACCESS',
-    tenantId,
-    ipHash: hashIp((req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1'),
-    action: `Consultados ${tenantLeads.length} leads bajo política RLS e ISO 27701`,
-    resource: '/api/leads',
-    status: 'SUCCESS',
-    severity: 'INFO',
-  });
-
-  res.json({
-    success: true,
-    currentTenant: tenantId,
-    leads: tenantLeads,
-    rlsActive: true,
-  });
-});
-
-app.post('/api/rls/simulate', (req: Request, res: Response) => {
-  const { sessionTenant = 'chatnova-master', simulateLeakWithoutRls = false } = req.body;
-  
-  if (simulateLeakWithoutRls) {
-    // Escenario vulnerable SIN RLS: un query 'SELECT * FROM leads' devuelve datos de TODOS los clientes
-    res.json({
-      success: true,
-      currentSessionTenant: sessionTenant,
-      executedQuery: 'SELECT * FROM leads;',
-      rlsEnabled: false,
-      returnedRowsCount: leads.length,
-      data: leads,
-      rlsBlockedRowsCount: 0,
-      leakPrevented: false,
-      warning: '⚠️ FALLO DE SEGURIDAD: Sin RLS, la consulta devolvió datos de múltiples clientes (Inmobiliaria y Clínica mezclados).',
-    });
-  } else {
-    // Escenario protegido CON RLS:
-    // 1. Inyección de contexto: SET LOCAL app.current_tenant = sessionTenant
-    // 2. PostgreSQL evalúa policy: tenant_id = current_setting('app.current_tenant')
-    const isolatedData = leads.filter((l) => l.tenantId === sessionTenant);
-    const blockedCount = leads.length - isolatedData.length;
-
-    res.json({
-      success: true,
-      currentSessionTenant: sessionTenant,
-      contextInjection: `SET LOCAL app.current_tenant = '${sessionTenant}';`,
-      executedQuery: 'SELECT * FROM leads;',
-      rlsEnabled: true,
-      returnedRowsCount: isolatedData.length,
-      data: isolatedData,
-      rlsBlockedRowsCount: blockedCount,
-      leakPrevented: true,
-      policyEnforced: "CREATE POLICY aislar_tenant_leads ON leads FOR ALL USING (tenant_id = current_setting('app.current_tenant')::UUID);",
-      explanation: `RLS bloqueó ${blockedCount} registros de otros clientes directamente en el motor PostgreSQL. Cero filtraciones.`,
-    });
-  }
-});
-
-// --- GESTIÓN DE PLANTILLAS HSM (META WHATSAPP API) ---
-app.get('/api/hsm-templates', (req: Request, res: Response) => {
-  const tenantId = req.query.tenantId as string;
-  let result = hsmTemplates;
-  if (tenantId) {
-    result = result.filter((t) => t.tenantId === tenantId);
-  }
-  res.json({
-    success: true,
-    templates: result,
-  });
-});
-
-app.post('/api/hsm-templates', (req: Request, res: Response) => {
-  const { tenantId = 'agency-mktn', name, language = 'es', category = 'MARKETING', bodyText, sampleVariables = [] } = req.body;
-  if (!name || !bodyText) {
-    res.status(400).json({ success: false, error: 'Nombre y cuerpo de plantilla son obligatorios' });
+// 9. Test Outbound CRM Webhook (Odoo / Perfex)
+app.post('/api/integrations/test-webhook', async (req: Request, res: Response) => {
+  const { url } = req.body;
+  if (!url) {
+    res.status(400).json({ success: false, message: 'URL is required' });
     return;
   }
-  const newTmpl: HsmTemplate = {
-    id: `tmpl-${Date.now()}`,
-    tenantId,
-    name: name.toLowerCase().replace(/[^a-z0-9_]/g, '_'),
-    language,
-    category,
-    status: 'PENDING',
-    bodyText,
-    sampleVariables,
-    metaTemplateId: `meta_hsm_${Math.floor(100000000 + Math.random() * 900000000)}`,
-    createdAt: new Date().toISOString(),
-  };
-  hsmTemplates.push(newTmpl);
-  res.json({
-    success: true,
-    message: 'Plantilla enviada a la API de Meta. Estado inicial: PENDING',
-    template: newTmpl,
-  });
-});
 
-// Simulación de Webhook de Meta: Notificación de aprobación de plantilla
-app.post('/api/hsm-templates/:id/approve', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const tmpl = hsmTemplates.find((t) => t.id === id);
-  if (tmpl) {
-    tmpl.status = 'APPROVED';
-    tmpl.approvedAt = new Date().toISOString();
-    res.json({
-      success: true,
-      message: 'Evento Webhook de Meta recibido: template APPROVED',
-      template: tmpl,
-    });
-  } else {
-    res.status(404).json({ success: false, error: 'Plantilla no encontrada' });
-  }
-});
-
-// Despachador de Plantillas HSM (Meta Cloud API Payload)
-app.post('/api/hsm-templates/send', (req: Request, res: Response) => {
-  const { templateName = 'reactivacion_cita_lead', recipientPhone = '+584128924410', parameters = ['Juan Pérez', '10 de Noviembre a las 4:00 PM'] } = req.body;
-  
-  const payload = {
-    messaging_product: 'whatsapp',
-    recipient_type: 'individual',
-    to: recipientPhone.replace(/[^0-9]/g, ''),
-    type: 'template',
-    template: {
-      name: templateName,
-      language: {
-        code: 'es',
-      },
-      components: [
-        {
-          type: 'body',
-          parameters: parameters.map((val: string) => ({
-            type: 'text',
-            text: val,
-          })),
-        },
-      ],
-    },
+  const pingPayload = {
+    event: 'test_ping',
+    timestamp: new Date().toISOString(),
+    source: 'ChatNova ARM Platform',
+    sampleLead: {
+      fullName: 'Carlos Mendoza (Lead de Prueba)',
+      phone: '+52 55 1234 5678',
+      email: 'carlos.test@empresa.com',
+      stage: 'Cita Agendada',
+      budget: '$200,000 USD'
+    }
   };
 
-  res.json({
-    success: true,
-    message: 'Plantilla HSM despachada con éxito a través de WhatsApp Cloud API',
-    metaApiEndpoint: 'https://graph.facebook.com/v19.0/{waba_phone_number_id}/messages',
-    dispatchedPayload: payload,
-    dispatchedAt: new Date().toISOString(),
-  });
-});
-
-// REST API: Conversational Chat with Gemini 3.8 Flash & Function Calling (con Guardia de las 24 Horas)
-app.post('/api/chat', chatRateLimiter, async (req: Request, res: Response) => {
   try {
-    const {
-      message,
-      history = [],
-      tenantId = 'chatnova-master',
-      customSystemPrompt,
-      is24hExpired = false,
-      lastCustomerMessageAt,
-      leadData = {},
-    } = req.body;
-
-    const tenant = tenants[tenantId] || Object.values(tenants)[0];
-
-    // Lógica de Enrutamiento: El "Guardia de las 24 horas"
-    // tiempo_transcurrido = NOW() - last_customer_message_at
-    const resolvedLastMessageTime = lastCustomerMessageAt
-      ? new Date(lastCustomerMessageAt).getTime()
-      : is24hExpired
-      ? Date.now() - 28 * 3600 * 1000 // Simula 28 horas
-      : Date.now() - 2 * 3600 * 1000; // Simula 2 horas
-
-    const timeElapsedHours = (Date.now() - resolvedLastMessageTime) / (1000 * 60 * 60);
-
-    // Si tiempo_transcurrido > 24h, bloquea texto plano de IA y activa despachador de plantillas HSM
-    if (timeElapsedHours > 24 || is24hExpired) {
-      const prospectName = leadData.name || leadData.fullName || 'Juan Pérez';
-      const sampleSlot = '10 de Noviembre a las 4:00 PM';
-      const targetPhone = (leadData.phone || '+584128924410').replace(/[^0-9]/g, '');
-
-      // Estructura oficial exacta de Meta WhatsApp Cloud API
-      const metaHsmPayload = {
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: targetPhone,
-        type: 'template',
-        template: {
-          name: 'reactivacion_cita_lead',
-          language: {
-            code: 'es',
-          },
-          components: [
-            {
-              type: 'body',
-              parameters: [
-                {
-                  type: 'text',
-                  text: prospectName,
-                },
-                {
-                  type: 'text',
-                  text: sampleSlot,
-                },
-              ],
-            },
-          ],
-        },
-      };
-
-      res.json({
-        success: true,
-        is24hBlocked: true,
-        guardTriggered: true,
-        hoursElapsed: Math.round(timeElapsedHours),
-        response: `⚠️ [GUARDIA 24H META ACTIVADO]: Han transcurrido ${Math.round(timeElapsedHours)} horas desde el último mensaje del usuario.\n\nEl sistema bloqueó la respuesta de texto libre de IA para prevenir sanciones de Meta y despachó la Plantilla HSM Oficial de Reactivación:\n\n"Hola ${prospectName}, vimos que te interesó nuestra llamada de diagnóstico de 10 min. Tenemos 2 espacios libres el ${sampleSlot}. ¿Deseas reservar tu lugar?"`,
-        templateTriggered: true,
-        metaHsmPayload,
-        toolExecutions: [],
-      });
-      return;
-    }
-
-    const kbContext = tenant.knowledgeBase
-      .map((k) => `### ${k.title}\n${k.content}`)
-      .join('\n\n');
-
-    const faqContext = (tenant.faqList || [])
-      .map((f, i) => `Pregunta ${i + 1}: ${f.question}\nRespuesta recomendada: ${f.answer}`)
-      .join('\n\n');
-
-    const now = new Date();
-    const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-    const todayIso = now.toISOString().split('T')[0];
-    const todayDayName = dayNames[now.getDay()];
-    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const tomorrowIso = tomorrow.toISOString().split('T')[0];
-    const tomorrowDayName = dayNames[tomorrow.getDay()];
-
-    const activePrompt = customSystemPrompt || tenant.systemPrompt || EXACT_MASTER_SYSTEM_PROMPT;
-    const fullSystemInstruction = `${activePrompt}
-
-[INFORMACIÓN DEL CLIENTE Y NEGOCIO (${tenant.name})]:
-Tono de voz configurado: ${tenant.toneOfVoice || 'Profesional y cercano'}
-Precios y Servicios: ${tenant.servicesPricing || 'Consulta inicial disponible'}
-
-[PREGUNTAS FRECUENTES DEL NEGOCIO]:
-${faqContext}
-
-[BASE DE CONOCIMIENTOS]:
-${kbContext}
-
-FECHA ACTUAL DEL SISTEMA: ${todayIso} (${todayDayName}). Si el usuario pide agendar para mañana, la fecha es ${tomorrowIso} (${tomorrowDayName}).`;
-
-    const toolExecutions: Array<{
-      toolName: string;
-      arguments: any;
-      result: any;
-      status: 'success' | 'failed';
-    }> = [];
-
-    let bookedAppointmentDetails: Appointment | null = null;
-
-    // Check if real Gemini SDK is configured
-    if (ai) {
-      try {
-        // Build conversation contents
-        const contents: any[] = [];
-        
-        for (const h of history) {
-          contents.push({
-            role: h.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: h.content }],
-          });
-        }
-        contents.push({
-          role: 'user',
-          parts: [{ text: message }],
-        });
-
-        // 1st Turn: generateContent with tools
-        const response1 = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents,
-          config: {
-            systemInstruction: fullSystemInstruction,
-            tools: [
-              {
-                functionDeclarations: [
-                  checkCalendarDeclaration,
-                  bookAppointmentDeclaration,
-                ],
-              },
-            ],
-          },
-        });
-
-        const functionCalls = response1.functionCalls;
-
-        if (functionCalls && functionCalls.length > 0) {
-          const call = functionCalls[0];
-          let functionResult: any = {};
-
-          if (call.name === 'check_calendar_availability') {
-            const date = (call.args as any)?.date || tomorrowIso;
-            const availableSlots = getAvailableSlots(tenantId, date);
-            functionResult = {
-              date,
-              availableSlots,
-              count: availableSlots.length,
-              status: 'success',
-            };
-            toolExecutions.push({
-              toolName: 'check_calendar_availability',
-              arguments: call.args,
-              result: functionResult,
-              status: 'success',
-            });
-          } else if (call.name === 'book_appointment') {
-            const args = call.args as any;
-            const clientName = args.full_name || args.fullName || 'Prospecto';
-            const clientEmail = args.email || 'lead@email.com';
-            const clientPhone = args.phone || leadData.phone || '+58 412 892 4410';
-            const clientDateTime = args.datetime || args.startDateTime || `${tomorrowIso}T10:00:00Z`;
-
-            const newApt: Appointment = {
-              id: `apt-${Date.now()}`,
-              tenantId,
-              fullName: clientName,
-              email: clientEmail,
-              phone: clientPhone,
-              startDateTime: clientDateTime,
-              status: 'confirmed',
-              notes: 'Agendado automáticamente por Gemini 3.8 Flash',
-              createdAt: new Date().toISOString(),
-              source: 'gemini_whatsapp',
-            };
-            appointments.push(newApt);
-            dbSaveAppointment(newApt as any);
-            bookedAppointmentDetails = newApt;
-            functionResult = {
-              bookingId: newApt.id,
-              status: 'confirmed',
-              calendarEventCreated: true,
-              googleWorkspaceSync: true,
-              crmStage: 'Cita Agendada',
-            };
-            toolExecutions.push({
-              toolName: 'book_appointment',
-              arguments: call.args,
-              result: functionResult,
-              status: 'success',
-            });
-          }
-
-          // Follow-up Turn 2: Send function result back to Gemini
-          const candidateContent = response1.candidates?.[0]?.content;
-          if (candidateContent) {
-            const response2 = await ai.models.generateContent({
-              model: 'gemini-3.8-flash',
-              contents: [
-                ...contents,
-                candidateContent,
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      functionResponse: {
-                        id: call.id || 'tool-call-1',
-                        name: call.name,
-                        response: functionResult,
-                      },
-                    },
-                  ],
-                },
-              ],
-              config: {
-                systemInstruction: fullSystemInstruction,
-              },
-            });
-
-            res.json({
-              success: true,
-              response: response2.text || 'Horario agendado con éxito.',
-              toolExecutions,
-              bookedAppointment: bookedAppointmentDetails,
-              usingRealGemini: true,
-            });
-            return;
-          }
-        }
-
-        // Standard text response without tool call
-        res.json({
-          success: true,
-          response: response1.text || '¿Te gustaría agendar una breve llamada de 10 minutos para revisar los detalles?',
-          toolExecutions: [],
-          bookedAppointment: null,
-          usingRealGemini: true,
-        });
-        return;
-      } catch (geminiError: any) {
-        console.warn('Real Gemini API error, using smart autonomous fallback:', geminiError?.message);
-      }
-    }
-
-    // Smart Autonomous AI Engine Fallback (ensures 100% interactive testing)
-    const lower = message.toLowerCase();
-    let botReply = '';
-
-    // Check if providing full booking details
-    const hasEmail = message.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-    const hasTimeSelection =
-      lower.includes('10:00') ||
-      lower.includes('11:30') ||
-      lower.includes('15:00') ||
-      lower.includes('16:30') ||
-      lower.includes('11:00') ||
-      lower.includes('09:00') ||
-      lower.includes('14:00') ||
-      lower.includes('10 am') ||
-      lower.includes('11 am') ||
-      lower.includes('primero') ||
-      lower.includes('segundo');
-
-    const wantsToSchedule =
-      lower.includes('agendar') ||
-      lower.includes('cita') ||
-      lower.includes('reunión') ||
-      lower.includes('reunion') ||
-      lower.includes('llamada') ||
-      lower.includes('horario') ||
-      lower.includes('mañana') ||
-      lower.includes('hora') ||
-      lower.includes('libre') ||
-      lower.includes('disponible') ||
-      lower.includes('sí') ||
-      lower.includes('si') ||
-      lower.includes('claro') ||
-      lower.includes('perfecto') ||
-      lower.includes('me parece bien');
-
-    if (hasEmail || (hasTimeSelection && (leadData.email || leadData.name))) {
-      // Execute book_appointment with exact schema: full_name, email, phone, datetime
-      const chosenTime = hasTimeSelection ? `${tomorrowIso}T10:00:00Z` : `${tomorrowIso}T11:30:00Z`;
-      const extractedEmail = hasEmail ? hasEmail[0] : (leadData.email || 'contacto@empresa.com');
-      const clientName = leadData.name || 'Carlos Mendoza';
-      const clientPhone = leadData.phone || '+58 412 987 6543';
-
-      const newApt: Appointment = {
-        id: `apt-${Date.now()}`,
-        tenantId,
-        fullName: clientName,
-        email: extractedEmail,
-        phone: clientPhone,
-        startDateTime: chosenTime,
-        status: 'confirmed',
-        notes: 'Agendado mediante simulación de function calling con esquema oficial',
-        createdAt: new Date().toISOString(),
-        source: 'gemini_whatsapp',
-      };
-      appointments.push(newApt);
-      dbSaveAppointment(newApt as any);
-      bookedAppointmentDetails = newApt;
-
-      toolExecutions.push({
-        toolName: 'book_appointment',
-        arguments: {
-          full_name: clientName,
-          email: extractedEmail,
-          phone: clientPhone,
-          datetime: chosenTime,
-        },
-        result: {
-          bookingId: newApt.id,
-          status: 'confirmed',
-          googleCalendarEvent: 'https://calendar.google.com/event?eid=mock_slot',
-          crmStage: 'Cita Agendada (Cloud SQL synced)',
-        },
-        status: 'success',
-      });
-
-      botReply = `¡Excelente, ${clientName}! Tu cita ha quedado formalmente agendada para mañana a las 10:00 AM.\n\nTe acabamos de enviar los datos y accesos a ${extractedEmail} y agregamos el evento a Google Calendar. Recibirás un correo y un mensaje de recordatorio antes de la reunión. ¡Hasta pronto!`;
-    } else if (wantsToSchedule) {
-      // Execute check_calendar_availability
-      const slots = getAvailableSlots(tenantId, tomorrowIso);
-      const slot1 = slots[0] || '10:00 AM';
-      const slot2 = slots[1] || '11:30 AM';
-
-      toolExecutions.push({
-        toolName: 'check_calendar_availability',
-        arguments: { date: tomorrowIso },
-        result: {
-          date: tomorrowIso,
-          availableSlots: slots,
-          count: slots.length,
-          status: 'success',
-        },
-        status: 'success',
-      });
-
-      botReply = `¡Con mucho gusto! He consultado la disponibilidad en el calendario para mañana y tenemos estos dos espacios libres:\n\n1️⃣ Mañana a las ${slot1}\n2️⃣ Mañana a las ${slot2}\n\n¿Cuál de estos horarios te queda mejor? Para confirmar tu agendamiento, compárteme por favor tu nombre completo, correo electrónico y número de teléfono.`;
-    } else if (lower.includes('precio') || lower.includes('costo') || lower.includes('cuanto') || lower.includes('cuánto')) {
-      botReply = `${tenant.servicesPricing || `En ${tenant.name}, nuestros planes parten desde $950 USD con setup integral de IA y CRM multi-tenant.`}\n\n¿Te gustaría que agendemos una breve llamada de 10 minutos para revisar tu caso particular?`;
-    } else if (lower.includes('garantía') || lower.includes('garantia') || lower.includes('tiempo') || lower.includes('cómo funciona')) {
-      botReply = `El asistente queda implementado en 48 horas y sincronizado de inmediato con WhatsApp y Google Calendar. Además, cuenta con el soporte de Google Cloud.\n\n¿Te gustaría que agendemos una breve llamada de 10 minutos para mostrarte cómo funcionaría en tu negocio?`;
-    } else {
-      botReply = `¡Hola! Qué gusto saludarte. Soy el asistente virtual de ${tenant.name}. Estoy para resolver tus dudas sobre nuestros servicios y ayudarte a coordinar una cita con uno de nuestros especialistas.\n\n¿En qué podemos apoyarte hoy, o prefieres agendar una breve llamada de 10 minutos para revisar tu caso?`;
-    }
-
-    res.json({
-      success: true,
-      response: botReply,
-      toolExecutions,
-      bookedAppointment: bookedAppointmentDetails,
-      usingRealGemini: false,
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pingPayload)
     });
-  } catch (error: any) {
+    res.json({
+      success: response.ok,
+      status: response.status,
+      message: `El servidor del CRM respondió con código ${response.status} ${response.statusText}`
+    });
+  } catch (err: any) {
     res.status(500).json({
       success: false,
-      error: error?.message || 'Error al procesar mensaje',
+      status: 500,
+      message: `Error al conectar con la URL: ${err.message}`
     });
   }
 });
 
-// Architecture Code & Production Migration API
-app.get('/api/production-artifacts', (_req: Request, res: Response) => {
-  const artifacts = {
-    toolsJsonSchema: [
-      {
-        name: 'check_calendar_availability',
-        description: 'Busca horarios disponibles en el calendario del asesor para una fecha específica.',
-        parameters: {
-          type: 'object',
-          properties: {
-            date: {
-              type: 'string',
-              description: 'La fecha en la que el usuario quiere la cita. Formato: YYYY-MM-DD',
-            },
-          },
-          required: ['date'],
-        },
-      },
-      {
-        name: 'book_appointment',
-        description: 'Agenda la reunión en el calendario y guarda los datos en el CRM. Ejecutar solo cuando el usuario haya elegido una hora exacta y dado sus datos.',
-        parameters: {
-          type: 'object',
-          properties: {
-            full_name: { type: 'string', description: 'Nombre completo del prospecto' },
-            email: { type: 'string', description: 'Correo electrónico del prospecto' },
-            phone: { type: 'string', description: 'Número de teléfono con código de país' },
-            datetime: { type: 'string', description: 'Fecha y hora confirmada para la cita. Formato ISO 8601: YYYY-MM-DDTHH:MM:SS' },
-          },
-          required: ['full_name', 'email', 'phone', 'datetime'],
-        },
-      },
-    ],
+// -----------------------------------------------------------------------------
+// Dynamic Embeddable Web Widget Script (/widget.js)
+// -----------------------------------------------------------------------------
+app.get('/widget.js', (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+
+  const originUrl = `${req.protocol}://${req.get('host')}`;
+  const w = tenantSettings.widget;
+  const isWhatsApp = w.mode === 'whatsapp_button';
+  const cleanPhone = (w.whatsappNumber || '').replace(/[^0-9]/g, '');
+  const encodedMsg = encodeURIComponent(w.prefilledMessage || 'Hola, deseo agendar una llamada.');
+
+  const scriptContent = `
+(function() {
+  if (document.getElementById('chatnova-arm-widget')) return;
+
+  var container = document.createElement('div');
+  container.id = 'chatnova-arm-widget';
+  container.style.position = 'fixed';
+  container.style.bottom = '24px';
+  container.style.${w.position === 'left' ? 'left' : 'right'} = '24px';
+  container.style.zIndex = '999999';
+  container.style.fontFamily = 'system-ui, -apple-system, sans-serif';
+
+  ${isWhatsApp ? `
+  // Modo A: Botón Flotante a WhatsApp
+  var link = document.createElement('a');
+  link.href = 'https://wa.me/${cleanPhone}?text=${encodedMsg}';
+  link.target = '_blank';
+  link.style.display = 'flex';
+  link.style.alignItems = 'center';
+  link.style.gap = '10px';
+  link.style.backgroundColor = '#25D366';
+  link.style.color = '#FFFFFF';
+  link.style.padding = '12px 18px';
+  link.style.borderRadius = '50px';
+  link.style.boxShadow = '0 6px 20px rgba(37, 211, 102, 0.4)';
+  link.style.textDecoration = 'none';
+  link.style.fontWeight = 'bold';
+  link.style.fontSize = '14px';
+  link.style.transition = 'transform 0.2s ease';
+  link.onmouseenter = function() { link.style.transform = 'scale(1.05)'; };
+  link.onmouseleave = function() { link.style.transform = 'scale(1)'; };
+
+  link.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.007c.101.005.245-.038.375.275.144.346.491 1.198.534 1.285.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.101-.178.211-.077.385.101.173.449.742.964 1.201.662.591 1.221.774 1.394.861.173.087.275.072.376-.043.101-.116.433-.506.549-.68.116-.173.231-.144.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg> <span>${w.buttonText || 'Contactar por WhatsApp'}</span>';
+  container.appendChild(link);
+  ` : `
+  // Modo B: Ventana de Chat Web Interactivo
+  var launcher = document.createElement('button');
+  launcher.style.backgroundColor = '${w.primaryColor || '#F59E0B'}';
+  launcher.style.color = '#000';
+  launcher.style.border = 'none';
+  launcher.style.padding = '14px 20px';
+  launcher.style.borderRadius = '50px';
+  launcher.style.fontWeight = 'bold';
+  launcher.style.cursor = 'pointer';
+  launcher.style.boxShadow = '0 6px 20px rgba(0,0,0,0.2)';
+  launcher.style.display = 'flex';
+  launcher.style.alignItems = 'center';
+  launcher.style.gap = '8px';
+  launcher.innerHTML = '💬 <span>${w.buttonText || '¿Deseas agendar con un asesor?'}</span>';
+
+  var drawer = document.createElement('div');
+  drawer.style.display = 'none';
+  drawer.style.width = '340px';
+  drawer.style.height = '460px';
+  drawer.style.backgroundColor = '#FFFFFF';
+  drawer.style.color = '#1E293B';
+  drawer.style.borderRadius = '16px';
+  drawer.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)';
+  drawer.style.border = '1px solid #E2E8F0';
+  drawer.style.flexDirection = 'column';
+  drawer.style.overflow = 'hidden';
+  drawer.style.marginBottom = '12px';
+
+  drawer.innerHTML = '<div style="background:#0F172A;color:#FFF;padding:12px 16px;display:flex;justify-content:between;align-items:center;"><strong style="font-size:13px;">${tenantSettings.agent.businessName}</strong></div><div id="arm-chat-body" style="flex:1;padding:12px;overflow-y:auto;font-size:12px;background:#F8FAFC;"><div style="background:#E2E8F0;padding:8px 12px;border-radius:12px;max-width:85%;margin-bottom:8px;">${w.greetingText || '¡Hola! ¿Cómo podemos ayudarte?'}</div></div><div style="padding:8px;border-top:1px solid #E2E8F0;display:flex;gap:6px;"><input id="arm-msg-in" placeholder="Escribe tu mensaje..." style="flex:1;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:12px;"/><button id="arm-msg-send" style="background:#F59E0B;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer;">Enviar</button></div>';
+
+  launcher.onclick = function() {
+    drawer.style.display = drawer.style.display === 'none' ? 'flex' : 'none';
   };
 
-  res.json({ success: true, artifacts });
-});
+  container.appendChild(drawer);
+  container.appendChild(launcher);
 
-// Mount Vite or serve static assets
-async function startServer() {
-  try {
-    const dbData = await initDatabase(tenants as any, appointments as any);
-    tenants = dbData.tenants as any;
-    appointments = dbData.appointments as any;
-  } catch (err) {
-    console.error('[Startup] Error inicializando persistencia PostgreSQL:', err);
-  }
+  setTimeout(function() {
+    var sendBtn = document.getElementById('arm-msg-send');
+    var input = document.getElementById('arm-msg-in');
+    var body = document.getElementById('arm-chat-body');
 
-  if (!isProduction) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
-    if (fs.existsSync(distPath)) {
-      app.use(express.static(distPath));
-      app.get('*', (_req: Request, res: Response) => {
-        res.sendFile(path.resolve(distPath, 'index.html'));
+    function sendMsg() {
+      var val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+
+      var userDiv = document.createElement('div');
+      userDiv.style.cssText = 'background:#2563EB;color:#FFF;padding:8px 12px;border-radius:12px;max-width:85%;margin-left:auto;margin-bottom:8px;';
+      userDiv.textContent = val;
+      body.appendChild(userDiv);
+      body.scrollTop = body.scrollHeight;
+
+      fetch('${originUrl}/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messageText: val, channel: 'web', senderName: 'Visitante Web' })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var botDiv = document.createElement('div');
+        botDiv.style.cssText = 'background:#F59E0B;color:#000;padding:8px 12px;border-radius:12px;max-width:85%;margin-bottom:8px;font-weight:500;';
+        botDiv.textContent = data.reply || 'Recibido.';
+        body.appendChild(botDiv);
+        body.scrollTop = body.scrollHeight;
       });
     }
-  }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 ChatNovaIA Server running on port ${PORT}`);
-  });
-}
+    if (sendBtn) sendBtn.onclick = sendMsg;
+    if (input) input.onkeydown = function(e) { if (e.key === 'Enter') sendMsg(); };
+  }, 100);
+  `}
 
-startServer();
+  document.body.appendChild(container);
+})();
+  `;
+
+  res.send(scriptContent);
+});
+
+// Fallback HTML routing for Single Page Application
+app.get('*', (_req: Request, res: Response) => {
+  res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+});
+
+// Start Server
+app.listen(PORT, () => {
+  console.log(`🚀 ChatNova ARM Platform running on port ${PORT}`);
+  console.log(`• Webhook Meta: http://localhost:${PORT}/api/webhook/meta`);
+  console.log(`• Script Widget: http://localhost:${PORT}/widget.js`);
+});

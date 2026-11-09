@@ -1,864 +1,545 @@
 import React, { useState, useEffect } from 'react';
-import {
-  ManyChatSidebar,
-  ManyChatTab,
-  SettingsSubTab,
-} from './components/ManyChatSidebar';
-import { AppTab } from './components/TopBar';
-import { ManyChatHome } from './components/Home/ManyChatHome';
-import { ManyChatContacts } from './components/Contacts/ManyChatContacts';
-import { ManyChatLiveChat } from './components/LiveChat/ManyChatLiveChat';
-import { ManyChatGrowthTools } from './components/GrowthTools/ManyChatGrowthTools';
-import { ManyChatBroadcasts } from './components/Broadcasts/ManyChatBroadcasts';
-import { Canvas } from './components/FlowCanvas/Canvas';
-import { ChannelsManager } from './components/Channels/ChannelsManager';
-import { IntegrationsManager } from './components/Integrations/IntegrationsManager';
-import { AITrainingStudio } from './components/Training/AITrainingStudio';
-import { AppointmentsDashboard } from './components/CRM/AppointmentsDashboard';
-import { HsmTemplateStudio } from './components/HSM/HsmTemplateStudio';
-import { ArchitectureBlueprint } from './components/Architecture/ArchitectureBlueprint';
-import { ExportModal } from './components/ExportModal';
-import { QuickStartGuideModal } from './components/QuickStartGuideModal';
-import {
-  ClientAuthPortal,
-  AuthSession,
-} from './components/Auth/ClientAuthPortal';
-import {
-  FlowNode,
-  FlowEdge,
-  Appointment,
-  TenantInfo,
-  MetaChannelsState,
-  GoogleIntegrationState,
-  CrmDestinationMode,
-  ClientCrmPlatform,
-} from './types/flow';
-import {
-  UNA_SOLA_OPERACION_NODES,
-  UNA_SOLA_OPERACION_EDGES,
-  PRESET_TEMPLATES,
-  MASTER_SYSTEM_PROMPT,
-} from './data/defaultFlow';
-import {
-  Sparkles,
-  Share2,
-  Bot,
-  FileCode2,
-  ShieldCheck,
-  Cpu,
-  KeyRound,
-  Database,
-} from 'lucide-react';
+import { Navbar } from './components/ARM/Navbar';
+import { LiveInbox } from './components/ARM/LiveInbox';
+import { PipelineKanban } from './components/ARM/PipelineKanban';
+import { AgentStudio } from './components/ARM/AgentStudio';
+import { IntegrationsHub } from './components/ARM/IntegrationsHub';
+import { 
+  Lead, 
+  ChatMessage, 
+  TenantSettings, 
+  ChannelType, 
+  CrmStage,
+  AgentTraining,
+  MetaSettings,
+  WidgetSettings,
+  ExternalCrmSettings,
+  CalendarSettings
+} from './types/arm';
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState<ManyChatTab>('automation');
-  const [activeSettingsSubTab, setActiveSettingsSubTab] =
-    useState<SettingsSubTab>('channels');
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [isAuthPortalOpen, setIsAuthPortalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const [selectedTenantId, setSelectedTenantId] = useState('a4r-mexico');
-  const [authSession, setAuthSession] = useState<AuthSession>({
-    role: 'superadmin',
-    tenantId: 'a4r-mexico',
-    email: 'admin@agency4realestate.com',
-    displayName: 'Super Admin · Nosotros (A4R Central)',
-  });
-
-  // Load flow per client (tenantId) so what each client creates belongs to their account
-  const loadTenantNodes = (tenantId: string): FlowNode[] => {
-    try {
-      const saved = localStorage.getItem(`flowstack_nodes_v4_${tenantId}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return UNA_SOLA_OPERACION_NODES;
-  };
-
-  const loadTenantEdges = (tenantId: string): FlowEdge[] => {
-    try {
-      const saved = localStorage.getItem(`flowstack_edges_v4_${tenantId}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return UNA_SOLA_OPERACION_EDGES;
-  };
-
-  const [nodes, setNodes] = useState<FlowNode[]>(() =>
-    loadTenantNodes('a4r-mexico')
-  );
-  const [edges, setEdges] = useState<FlowEdge[]>(() =>
-    loadTenantEdges('a4r-mexico')
-  );
-
-  // Switch flow when active client changes
-  useEffect(() => {
-    setNodes(loadTenantNodes(selectedTenantId));
-    setEdges(loadTenantEdges(selectedTenantId));
-  }, [selectedTenantId]);
-
-  // Save flow changes to localStorage isolated under the current client's tenantId
-  useEffect(() => {
-    localStorage.setItem(
-      `flowstack_nodes_v4_${selectedTenantId}`,
-      JSON.stringify(nodes)
-    );
-    localStorage.setItem(
-      `flowstack_edges_v4_${selectedTenantId}`,
-      JSON.stringify(edges)
-    );
-  }, [nodes, edges, selectedTenantId]);
-
-  const A4R_DEFAULT_TENANT: TenantInfo = {
-    id: 'a4r-mexico',
-    name: 'A4R · Agency for Real Estate México',
-    industry: 'Desarrollos Inmobiliarios & Comercialización',
-    currency: 'MXN',
-    loginEmail: 'mexico@agency4realestate.com',
-    loginPassword: 'A4R-Mx2026!',
-    contactPerson: 'Dirección Comercial A4R México',
-    crmDestinationMode: 'our_crm',
-    clientCrmPlatform: 'HubSpot',
-    clientCrmWebhookUrl: 'https://hooks.cliente-crm.com/v1/a4r-mexico/events',
-    ourCrmWebhookUrl:
-      'https://crm.agency4realestate.com/api/v1/tenants/a4r-mexico/events',
-    defaultSlots: ['10:00', '11:30', '13:00', '16:30', '18:00'],
-    systemPrompt: MASTER_SYSTEM_PROMPT,
-    toneOfVoice:
-      'Consultivo, ejecutivo y cercano ("Construyendo juntos"). Respuestas breves por WhatsApp enfocadas en calificar presupuesto y agendar visita al desarrollo o videollamada.',
-    servicesPricing:
-      'Comercialización y desarrollo inmobiliario en México. Preventas residenciales y patrimoniales desde $2,850,000 MXN con planes de financiamiento directo.',
-    faqList: [
-      {
-        id: 'faq-a4r-1',
-        question: '¿Cómo funciona el seguimiento de 35 días de A4R?',
-        answer:
-          'Al entrar por cualquiera de los 6 canales (Ads, Sitio SEO/AEO, Portales, Redes, WhatsApp o Llamadas), la IA contacta en menos de 2 minutos y da seguimiento multicanal configurable hasta agendar visita o firma.',
-      },
-      {
-        id: 'faq-a4r-2',
-        question: '¿Qué información se envía al CRM de A4R?',
-        answer:
-          'Esta plataforma envía en tiempo real el canal de origen, la etapa actual (Prospecto Nuevo, Intento de Contacto, Contacto, Cita → Visita, Apartado → Firma o Motivo de Baja) y el resumen de conversación con IA.',
-      },
+const INITIAL_SETTINGS: TenantSettings = {
+  id: 'default',
+  name: 'A4R Inmobiliaria & Comercial',
+  agent: {
+    agentName: 'Sofía',
+    businessName: 'A4R Inmobiliaria',
+    tone: 'consultivo',
+    catalogPricing: `• Asesoría de Adquisición Inmobiliaria: Sin costo inicial.
+• Plan Comercial Residencial: Propiedades desde $150,000 USD con alta plusvalía.
+• Plan Comercial Corporativo: Renta y venta de oficinas y locales.
+• Agendamiento: Sesiones de diagnóstico de 30 minutos vía Google Meet con un asesor senior.`,
+    qualificationQuestions: [
+      '¿Qué rango de presupuesto tienes contemplado para tu inversión?',
+      '¿Buscas una propiedad para vivir o como inversión de renta?',
+      '¿En qué plazo estimas tomar la decisión de compra?'
     ],
-    knowledgeBase: [
-      {
-        id: 'ka4r-1',
-        title: 'Desarrollos y Proyectos A4R México',
-        content:
-          'Desarrollos residenciales y de inversión patrimonial en CDMX, Querétaro, Mérida y Riviera Maya. Visitas guiadas de lunes a domingo previa cita.',
-      },
-      {
-        id: 'ka4r-2',
-        title: 'Reglas de Envío al CRM',
-        content:
-          'Cada interacción actualiza automáticamente el webhook del CRM con el canal de adquisición original y el estatus del comprador.',
-      },
-    ],
-  };
+    customRules: 'Responde de forma cálida, profesional y concisa. Si el cliente tiene presupuesto adecuado, ofrécele agendar una llamada de 30 minutos de inmediato.',
+    geminiModel: 'gemini-2.5-flash'
+  },
+  meta: {
+    phoneNumberId: '104829105829102',
+    wabaId: '295819284910294',
+    accessToken: '',
+    verifyToken: 'chatnova_arm_token_2026',
+    coexistenceMode: true,
+    connected: true
+  },
+  widget: {
+    mode: 'whatsapp_button',
+    primaryColor: '#F59E0B',
+    position: 'right',
+    buttonText: '¿Deseas agendar con un asesor?',
+    greetingText: '¡Hola! Soy Sofía de A4R. ¿Cómo podemos apoyarte hoy?',
+    whatsappNumber: '+525512345678',
+    prefilledMessage: 'Hola, vi sus propiedades en la web y quiero información de precios y agendar llamada.'
+  },
+  crm: {
+    crmType: 'odoo',
+    webhookUrl: 'https://mi-empresa-crm.com/api/v1/leads/webhook',
+    syncOnBooking: true,
+    syncOnQualification: true,
+    lastSyncStatus: 'success',
+    lastSyncAt: new Date().toISOString()
+  },
+  calendar: {
+    type: 'google_calendar',
+    bookingUrl: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...',
+    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
+    workingHours: { start: '09:00', end: '18:00' },
+    meetingDurationMinutes: 30
+  }
+};
 
-  // Multi-tenant configuration state
-  const [tenants, setTenants] = useState<TenantInfo[]>([
-    A4R_DEFAULT_TENANT,
-    {
-      id: 'agency-mktn',
-      name: 'MKTN Digital Agency',
-      industry: 'Marketing & Funnels',
-      currency: 'USD',
-      loginEmail: 'hola@mktndigital.com',
-      loginPassword: 'Mktn-2026!',
-      contactPerson: 'Equipo Operaciones MKTN',
-      crmDestinationMode: 'both_crms',
-      clientCrmPlatform: 'GoHighLevel',
-      clientCrmWebhookUrl:
-        'https://services.leadconnectorhq.com/hooks/mktn-ghl/webhook',
-      ourCrmWebhookUrl:
-        'https://crm.agency4realestate.com/api/v1/tenants/agency-mktn/events',
-      defaultSlots: ['10:00', '11:30', '15:00', '16:30', '18:00'],
-      systemPrompt: MASTER_SYSTEM_PROMPT,
-      toneOfVoice:
-        'Profesional, empático y persuasivo. Respuestas breves de máximo 2 párrafos para lectura rápida en teléfonos móviles.',
-      servicesPricing:
-        'Setup de flujos de IA con WhatsApp desde $950 USD/mes. Planes empresariales a medida en llamada de 10 min.',
-      faqList: [
-        {
-          id: 'faq-1',
-          question: '¿Cuánto tiempo tarda en implementarse el asistente?',
-          answer:
-            'El prototipo queda validado en menos de 48 horas y la infraestructura completa en Google Cloud toma entre 1 y 2 semanas.',
-        },
-      ],
-      knowledgeBase: [
-        {
-          id: 'k1',
-          title: 'Servicios de MKTN Digital',
-          content:
-            'Ofrecemos diseño de embudos de venta, automatizaciones con WhatsApp Cloud API, pauta publicitaria en Meta Ads & Google Ads, y soluciones de CRM multi-tenant.',
-        },
-      ],
+const INITIAL_LEADS: Lead[] = [
+  {
+    id: 'lead-1',
+    tenantId: 'default',
+    fullName: 'Roberto Martínez',
+    phone: '+52 55 9876 5432',
+    email: 'roberto.m@empresa.com',
+    channel: 'whatsapp',
+    crmStage: 'cita_agendada',
+    qualification: {
+      budget: '$250,000 USD',
+      interestService: 'Departamento Residencial',
+      urgency: '15 días',
+      qualified: true
     },
-    {
-      id: 'inmobiliaria-prime',
-      name: 'Inmobiliaria Prime Homes',
-      industry: 'Bienes Raíces',
-      currency: 'USD',
-      loginEmail: 'director@primehomes.mx',
-      loginPassword: 'Prime-2026!',
-      contactPerson: 'Dirección Prime Homes',
-      crmDestinationMode: 'client_crm',
-      clientCrmPlatform: 'Tokko Broker',
-      clientCrmWebhookUrl:
-        'https://api.tokkobroker.com/v1/webhooks/prime-homes/leads',
-      ourCrmWebhookUrl:
-        'https://crm.agency4realestate.com/api/v1/tenants/inmobiliaria-prime/events',
-      defaultSlots: ['11:00', '13:00', '16:00', '17:30'],
-      systemPrompt: MASTER_SYSTEM_PROMPT,
-      toneOfVoice:
-        'Formal, ejecutivo y consultivo. Enfoque en inversión y plusvalía.',
-      servicesPricing:
-        'Departamentos en preventa desde $140,000 USD y residencias de lujo.',
-      faqList: [
-        {
-          id: 'fi-1',
-          question: '¿Cuál es el enganche mínimo?',
-          answer:
-            'El enganche mínimo para departamentos en preventa inicia en 15%.',
-        },
-      ],
-      knowledgeBase: [
-        {
-          id: 'ki1',
-          title: 'Proyectos en Venta',
-          content:
-            'Departamentos de 2 y 3 recámaras en preventa desde $140,000 USD.',
-        },
-      ],
+    appointment: {
+      id: 'apt-1',
+      leadId: 'lead-1',
+      tenantId: 'default',
+      fullName: 'Roberto Martínez',
+      email: 'roberto.m@empresa.com',
+      phone: '+52 55 9876 5432',
+      startDateTime: new Date(Date.now() + 86400000).toISOString().split('T')[0] + 'T11:00:00Z',
+      status: 'confirmed',
+      calendarLink: 'https://calendar.google.com',
+      createdAt: new Date().toISOString(),
+      source: 'whatsapp'
     },
-  ]);
+    aiPaused: false,
+    crmSynced: true,
+    lastMessageText: '¡Perfecto, agendado para mañana a las 11:00 AM! Te envié los accesos.',
+    lastMessageAt: new Date(Date.now() - 3600000).toISOString(),
+    createdAt: new Date(Date.now() - 86400000).toISOString()
+  },
+  {
+    id: 'lead-2',
+    tenantId: 'default',
+    fullName: 'Elena Gómez',
+    phone: '+52 55 4567 8901',
+    email: 'elena@estudio.mx',
+    channel: 'instagram',
+    crmStage: 'cualificando',
+    qualification: {
+      budget: 'En consulta',
+      interestService: 'Oficina Comercial',
+      urgency: 'Mes próximo'
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: '¿Qué tipo de metraje cuadrado estás buscando para tu equipo?',
+    lastMessageAt: new Date(Date.now() - 1800000).toISOString(),
+    createdAt: new Date(Date.now() - 10800000).toISOString()
+  },
+  {
+    id: 'lead-3',
+    tenantId: 'default',
+    fullName: 'Carlos Mendoza',
+    phone: '+52 55 1122 3344',
+    email: 'carlos@holding.com',
+    channel: 'tiktok',
+    crmStage: 'en_asesor',
+    qualification: {
+      budget: '$500,000+ USD',
+      interestService: 'Lote Comercial',
+      urgency: 'Inmediata',
+      qualified: true,
+      notes: 'Solicitó hablar con el director comercial de inmediato.'
+    },
+    appointment: null,
+    aiPaused: true,
+    crmSynced: true,
+    lastMessageText: 'Deseo hablar directamente con un asesor por teléfono.',
+    lastMessageAt: new Date(Date.now() - 7200000).toISOString(),
+    createdAt: new Date(Date.now() - 14400000).toISOString()
+  },
+  {
+    id: 'lead-4',
+    tenantId: 'default',
+    fullName: 'Mariana Silva',
+    phone: '+52 55 3344 5566',
+    email: 'mariana.silva@gmail.com',
+    channel: 'web',
+    crmStage: 'nuevo',
+    qualification: {},
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: 'Hola, acabo de ver su página y me gustaría cotizaciones.',
+    lastMessageAt: new Date(Date.now() - 600000).toISOString(),
+    createdAt: new Date(Date.now() - 600000).toISOString()
+  }
+];
 
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [toolExecutions, setToolExecutions] = useState<any[]>([]);
+const INITIAL_MESSAGES: ChatMessage[] = [
+  {
+    id: 'msg-1',
+    leadId: 'lead-1',
+    role: 'user',
+    text: 'Hola, buenas tardes. Vi sus propiedades residenciales y me interesa agendar una llamada.',
+    timestamp: new Date(Date.now() - 7200000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-2',
+    leadId: 'lead-1',
+    role: 'assistant',
+    text: '¡Hola Roberto! Con gusto te apoyo. Para recomendarte la mejor opción, ¿qué rango de presupuesto tienes estimado para tu inversión?',
+    timestamp: new Date(Date.now() - 7100000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-3',
+    leadId: 'lead-1',
+    role: 'user',
+    text: 'Tengo un presupuesto de unos $250,000 USD, busco para entrega próxima.',
+    timestamp: new Date(Date.now() - 5400000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-4',
+    leadId: 'lead-1',
+    role: 'assistant',
+    text: '¡Excelente! Tenemos opciones ideales en ese rango. Tenemos disponibilidad para una llamada de 30 min mañana a las 11:00 AM o a las 4:00 PM. ¿Cuál te conviene más?',
+    timestamp: new Date(Date.now() - 5300000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-5',
+    leadId: 'lead-1',
+    role: 'user',
+    text: 'Mañana a las 11:00 AM me queda perfecto.',
+    timestamp: new Date(Date.now() - 3700000).toISOString(),
+    channel: 'whatsapp'
+  },
+  {
+    id: 'msg-6',
+    leadId: 'lead-1',
+    role: 'assistant',
+    text: '¡Listo, Roberto! Tu cita ha quedado confirmada para mañana a las 11:00 AM. Te enviamos la invitación a roberto.m@empresa.com con el enlace de Google Meet. ¡Hasta pronto!',
+    timestamp: new Date(Date.now() - 3600000).toISOString(),
+    channel: 'whatsapp',
+    toolCall: {
+      toolName: 'book_appointment',
+      args: { datetime: 'Mañana 11:00 AM', full_name: 'Roberto Martínez' },
+      result: { status: 'confirmed', calendarId: 'gcal_10948' }
+    }
+  }
+];
 
-  // Channels (Paso 1) state
-  const [channelsState, setChannelsState] = useState<MetaChannelsState>({
-    isConnected: true,
-    facebookPageName: 'Agency for Real Estate (A4R México)',
-    instagramAccount: '@agency4realestate',
-    whatsappBusinessNumber: '+52 (55) 8920-4410',
-    webhookStatus: 'active',
-  });
+export function App() {
+  const [activeTab, setActiveTab] = useState<'inbox' | 'pipeline' | 'agent' | 'integrations'>('inbox');
+  const [isDark, setIsDark] = useState(true);
+  const [settings, setSettings] = useState<TenantSettings>(INITIAL_SETTINGS);
+  const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>('lead-1');
+  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
 
-  // Integrations (Paso 2) state
-  const [integrationsState, setIntegrationsState] =
-    useState<GoogleIntegrationState>({
-      isConnected: true,
-      connectedEmail: 'citas@agency4realestate.com',
-      calendarName: 'Agenda Comercial A4R · Visitas y Cierres',
-      calendarId: 'primary',
-      calendarSyncEnabled: true,
-      gmailSyncEnabled: true,
-    });
-
-  // Fetch initial data
+  // Sync dark class on document
   useEffect(() => {
-    fetch('/api/appointments')
-      .then((res) => res.json())
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDark]);
+
+  // Load backend state on mount
+  useEffect(() => {
+    fetch('/api/state')
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data.success && data.appointments) {
-          setAppointments(data.appointments);
+        if (data) {
+          if (data.settings) setSettings(data.settings);
+          if (data.leads && data.leads.length > 0) setLeads(data.leads);
+          if (data.messages && data.messages.length > 0) setMessages(data.messages);
         }
       })
-      .catch((err) => console.warn('Could not fetch appointments:', err));
-
-    fetch('/api/tenants')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.tenants)) {
-          const hasA4R = data.tenants.some((t: TenantInfo) => t.id === 'a4r-mexico');
-          setTenants(hasA4R ? data.tenants : [A4R_DEFAULT_TENANT, ...data.tenants]);
-        }
-      })
-      .catch((err) => console.warn('Could not fetch tenants:', err));
+      .catch(() => {
+        console.log('Operando con datos locales de inicialización rápida');
+      });
   }, []);
 
-  useEffect(() => {
-    fetch(`/api/channels/${selectedTenantId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.channel) {
-          setChannelsState(data.channel);
-        }
-      })
-      .catch((err) => console.warn('Could not fetch channels:', err));
-  }, [selectedTenantId]);
+  // Handlers
+  const handleSendMessage = async (leadId: string, text: string) => {
+    const lead = leads.find((l) => l.id === leadId);
+    if (!lead) return;
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
-
-  const handleAppointmentBooked = (newApt: Appointment) => {
-    setAppointments((prev) => [newApt, ...prev]);
-    showToast(
-      `🎉 ¡Cita agendada para ${newApt.fullName}! Sincronizada en Cloud SQL & Calendar.`
-    );
-  };
-
-  const handleToolExecuted = (exec: any) => {
-    setToolExecutions((prev) => [exec, ...prev]);
-  };
-
-  const handleAddAppointment = async (aptData: Partial<Appointment>) => {
-    try {
-      const res = await fetch('/api/appointments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(aptData),
-      });
-      const data = await res.json();
-      if (data.success && data.appointment) {
-        setAppointments((prev) => [data.appointment, ...prev]);
-        showToast('Cita agregada manualmente con éxito.');
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleCancelAppointment = async (id: string) => {
-    try {
-      const res = await fetch(`/api/appointments/${id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (data.success) {
-        setAppointments((prev) =>
-          prev.map((a) => (a.id === id ? { ...a, status: 'cancelled' } : a))
-        );
-        showToast('Cita cancelada.');
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleUpdateTenant = async (updatedFields: Partial<TenantInfo>) => {
-    setTenants((prev) =>
-      prev.map((t) =>
-        t.id === selectedTenantId ? { ...t, ...updatedFields } : t
-      )
-    );
-    try {
-      await fetch(`/api/tenants/${selectedTenantId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedFields),
-      });
-      showToast('Entrenamiento de IA actualizado correctamente.');
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleConnectFacebook = async (data: Partial<MetaChannelsState>) => {
-    try {
-      const res = await fetch(`/api/channels/${selectedTenantId}/save-credentials`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      const result = await res.json();
-      if (result.success && result.channel) {
-        setChannelsState(result.channel);
-        showToast('¡Canales de Meta sincronizados y guardados en el servidor!');
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDisconnectFacebook = async () => {
-    try {
-      const res = await fetch(`/api/channels/${selectedTenantId}/disconnect`, {
-        method: 'POST',
-      });
-      const result = await res.json();
-      if (result.success && result.channel) {
-        setChannelsState(result.channel);
-        showToast('Canales de Meta desconectados del servidor.');
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleConnectGoogle = (data: { email: string; calendarName: string }) => {
-    setIntegrationsState({
-      isConnected: true,
-      connectedEmail: data.email,
-      calendarName: data.calendarName,
-      calendarId: 'primary',
-      calendarSyncEnabled: true,
-      gmailSyncEnabled: true,
-      lastSyncAt: new Date().toISOString(),
-    });
-    showToast('¡Google Workspace y Calendar vinculados con éxito!');
-  };
-
-  const handleDisconnectGoogle = () => {
-    setIntegrationsState({
-      isConnected: false,
-      calendarSyncEnabled: false,
-      gmailSyncEnabled: false,
-    });
-    showToast('Google Workspace desconectado.');
-  };
-
-  const handleLoadTemplateAndOpenBuilder = (templateId: string) => {
-    const tmpl = PRESET_TEMPLATES.find((t) => t.id === templateId);
-    if (tmpl) {
-      setNodes(tmpl.nodes);
-      setEdges(tmpl.edges);
-      setActiveTab('automation');
-      showToast(`Plantilla "${tmpl.name}" cargada en el Flow Builder.`);
-    }
-  };
-
-  const handleLegacyNavigate = (legacyTab: AppTab) => {
-    switch (legacyTab) {
-      case 'canvas':
-        setActiveTab('automation');
-        break;
-      case 'simulator':
-        setActiveTab('live_chat');
-        break;
-      case 'crm':
-        setActiveTab('contacts');
-        break;
-      case 'channels':
-        setActiveSettingsSubTab('channels');
-        setActiveTab('settings');
-        break;
-      case 'training':
-        setActiveSettingsSubTab('training');
-        setActiveTab('settings');
-        break;
-      case 'hsm':
-        setActiveSettingsSubTab('hsm');
-        setActiveTab('settings');
-        break;
-      case 'integrations':
-        setActiveSettingsSubTab('integrations');
-        setActiveTab('settings');
-        break;
-      case 'architecture':
-        setActiveSettingsSubTab('architecture');
-        setActiveTab('settings');
-        break;
-    }
-  };
-
-  const [openConnectionsModal, setOpenConnectionsModal] = useState(false);
-
-  const handleAddTenant = (newClient: {
-    name: string;
-    industry: string;
-    currency: string;
-    servicesPricing: string;
-    loginEmail?: string;
-    loginPassword?: string;
-    contactPerson?: string;
-    crmDestinationMode?: CrmDestinationMode;
-    clientCrmPlatform?: ClientCrmPlatform;
-    clientCrmWebhookUrl?: string;
-    clientCrmApiKey?: string;
-  }) => {
-    const slug = newClient.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
-    const id = `${slug || 'cliente'}-${Date.now().toString().slice(-3)}`;
-    const created: TenantInfo = {
-      id,
-      name: newClient.name,
-      industry: newClient.industry,
-      currency: newClient.currency,
-      loginEmail: newClient.loginEmail || `admin@${slug || 'cliente'}.com`,
-      loginPassword: newClient.loginPassword || 'A4R-2026!',
-      contactPerson: newClient.contactPerson || newClient.name,
-      crmDestinationMode: newClient.crmDestinationMode || 'our_crm',
-      clientCrmPlatform: newClient.clientCrmPlatform || 'HubSpot',
-      clientCrmWebhookUrl:
-        newClient.clientCrmWebhookUrl ||
-        `https://hooks.cliente-crm.com/v1/${id}/events`,
-      clientCrmApiKey: newClient.clientCrmApiKey || `sk_client_${id}_992`,
-      ourCrmWebhookUrl: `https://crm.agency4realestate.com/api/v1/tenants/${id}/events`,
-      defaultSlots: ['10:00', '12:00', '16:00', '18:00'],
-      systemPrompt: MASTER_SYSTEM_PROMPT,
-      toneOfVoice:
-        'Consultivo, ejecutivo y enfocado en calificar prospectos y agendar citas en Google Calendar.',
-      servicesPricing: newClient.servicesPricing,
-      faqList: [
-        {
-          id: `faq-${id}-1`,
-          question: '¿Cómo funciona el agendamiento de citas?',
-          answer:
-            'El asistente verifica disponibilidad en tiempo real en Google Calendar y envía confirmación por WhatsApp y correo.',
-        },
-      ],
-      knowledgeBase: [
-        {
-          id: `kb-${id}-1`,
-          title: `Información Comercial · ${newClient.name}`,
-          content: newClient.servicesPricing,
-        },
-      ],
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      leadId,
+      role: 'advisor',
+      text,
+      timestamp: new Date().toISOString(),
+      channel: lead.channel
     };
 
-    setTenants((prev) => [created, ...prev]);
-    setSelectedTenantId(id);
-    setChannelsState({
-      isConnected: true,
-      facebookPageName: `${newClient.name} Oficial`,
-      instagramAccount: `@${slug.replace(/-/g, '')}`,
-      whatsappBusinessNumber: '+52 (55) 8920-4410',
-      webhookStatus: 'active',
-    });
-    showToast(
-      `Cliente "${newClient.name}" creado (${
-        created.crmDestinationMode === 'our_crm'
-          ? 'Conectado a Nuestro CRM A4R'
-          : created.crmDestinationMode === 'client_crm'
-          ? `Conectado a su CRM ${created.clientCrmPlatform}`
-          : 'Conectado a Ambos CRMs'
-      }).`
+    setMessages((prev) => [...prev, newMsg]);
+
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === leadId
+          ? { ...l, lastMessageText: text, lastMessageAt: new Date().toISOString() }
+          : l
+      )
     );
+
+    // Persist to server
+    fetch(`/api/chat/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leadId, text, role: 'advisor' })
+    }).catch(console.error);
   };
 
-  const currentTenant =
-    tenants.find((t) => t.id === selectedTenantId) || tenants[0];
+  const handleToggleAi = async (leadId: string) => {
+    const updated = leads.map((l) => {
+      if (l.id === leadId) {
+        const nextState = !l.aiPaused;
+        return {
+          ...l,
+          aiPaused: nextState,
+          crmStage: nextState ? ('en_asesor' as CrmStage) : l.crmStage
+        };
+      }
+      return l;
+    });
+    setLeads(updated);
 
-  const activeCrmBadge =
-    currentTenant.crmDestinationMode === 'client_crm'
-      ? `Conectado a Su CRM (${currentTenant.clientCrmPlatform || 'Propio'})`
-      : currentTenant.crmDestinationMode === 'both_crms'
-      ? `Dual Sync: Su CRM + Nuestro CRM A4R`
-      : 'Conectado al CRM de Nosotros (A4R)';
+    fetch(`/api/leads/${leadId}/takeover`, { method: 'POST' }).catch(console.error);
+  };
+
+  const handleUpdateStage = async (leadId: string, stage: CrmStage) => {
+    setLeads((prev) =>
+      prev.map((l) => (l.id === leadId ? { ...l, crmStage: stage } : l))
+    );
+
+    fetch(`/api/leads/${leadId}/stage`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stage })
+    }).catch(console.error);
+  };
+
+  const handleSyncCrm = async (leadId: string) => {
+    const lead = leads.find((l) => l.id === leadId);
+    if (!lead) return;
+
+    try {
+      const res = await fetch(`/api/leads/${leadId}/sync-crm`, { method: 'POST' });
+      if (res.ok) {
+        setLeads((prev) =>
+          prev.map((l) => (l.id === leadId ? { ...l, crmSynced: true } : l))
+        );
+        alert(`¡Sincronizado con éxito en tu CRM (${settings.crm.crmType.toUpperCase()})!`);
+      } else {
+        alert('Hubo un error al sincronizar con el CRM.');
+      }
+    } catch {
+      setLeads((prev) =>
+        prev.map((l) => (l.id === leadId ? { ...l, crmSynced: true } : l))
+      );
+      alert(`Sincronización simulada exitosa con ${settings.crm.crmType.toUpperCase()}`);
+    }
+  };
+
+  const handleSimulateIncoming = async (
+    channel: ChannelType,
+    text: string,
+    name = 'Prospecto de Prueba',
+    phone = '+52 55 9988 7766'
+  ) => {
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel,
+          messageText: text,
+          senderName: name,
+          senderPhone: phone
+        })
+      });
+
+      const data = await res.json();
+      if (data && data.lead) {
+        setLeads((prev) => {
+          const exists = prev.some((l) => l.id === data.lead.id);
+          return exists
+            ? prev.map((l) => (l.id === data.lead.id ? data.lead : l))
+            : [data.lead, ...prev];
+        });
+        setSelectedLeadId(data.lead.id);
+
+        if (data.userMessage && data.aiMessage) {
+          setMessages((prev) => [...prev, data.userMessage, data.aiMessage]);
+        }
+      }
+    } catch {
+      // Local fallback simulation
+      const newLeadId = `lead-${Date.now()}`;
+      const newLead: Lead = {
+        id: newLeadId,
+        tenantId: 'default',
+        fullName: name,
+        phone,
+        email: 'test@demo.com',
+        channel,
+        crmStage: 'cualificando',
+        qualification: { interestService: 'Consulta general' },
+        appointment: null,
+        aiPaused: false,
+        crmSynced: false,
+        lastMessageText: text,
+        lastMessageAt: new Date().toISOString(),
+        createdAt: new Date().toISOString()
+      };
+
+      const userMsg: ChatMessage = {
+        id: `msg-${Date.now()}`,
+        leadId: newLeadId,
+        role: 'user',
+        text,
+        timestamp: new Date().toISOString(),
+        channel
+      };
+
+      const aiMsg: ChatMessage = {
+        id: `msg-${Date.now() + 1}`,
+        leadId: newLeadId,
+        role: 'assistant',
+        text: `¡Hola ${name}! Con gusto te ayudamos en ${settings.agent.businessName}. Con respecto a tu consulta ("${text}"), ¿qué presupuesto tienes estimado o prefieres agendar llamada directa?`,
+        timestamp: new Date().toISOString(),
+        channel
+      };
+
+      setLeads((prev) => [newLead, ...prev]);
+      setSelectedLeadId(newLeadId);
+      setMessages((prev) => [...prev, userMsg, aiMsg]);
+    }
+  };
+
+  const handleSaveAgent = async (agent: AgentTraining, apiKey?: string) => {
+    const updated = { ...settings, agent };
+    setSettings(updated);
+
+    await fetch('/api/settings/agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agent, apiKey })
+    });
+  };
+
+  const handleTestAgent = async (message: string) => {
+    const res = await fetch('/api/agent/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, agent: settings.agent })
+    });
+    return await res.json();
+  };
+
+  const handleSaveMeta = async (meta: MetaSettings) => {
+    setSettings({ ...settings, meta });
+    await fetch('/api/settings/meta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(meta)
+    });
+    alert('Credenciales de Meta guardadas exitosamente.');
+  };
+
+  const handleSaveWidget = async (widget: WidgetSettings) => {
+    setSettings({ ...settings, widget });
+    await fetch('/api/settings/widget', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(widget)
+    });
+    alert('Ajustes del Widget web guardados.');
+  };
+
+  const handleSaveCrm = async (crm: ExternalCrmSettings) => {
+    setSettings({ ...settings, crm });
+    await fetch('/api/settings/crm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(crm)
+    });
+    alert('Configuración de CRM externo guardada.');
+  };
+
+  const handleSaveCalendar = async (calendar: CalendarSettings) => {
+    setSettings({ ...settings, calendar });
+    await fetch('/api/settings/calendar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(calendar)
+    });
+    alert('Configuración de calendario guardada.');
+  };
+
+  const handleTestCrmWebhook = async (url: string) => {
+    const res = await fetch('/api/integrations/test-webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    return await res.json();
+  };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#202123] text-[#F0F0F0]">
-      {/* Left Vertical Multi-Client Navigation Sidebar */}
-      <ManyChatSidebar
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        activeSettingsSubTab={activeSettingsSubTab}
-        setActiveSettingsSubTab={setActiveSettingsSubTab}
-        tenants={tenants}
-        activeTenantId={selectedTenantId}
-        setActiveTenantId={(id) => {
-          setSelectedTenantId(id);
-          const found = tenants.find((t) => t.id === id);
-          if (found) {
-            setChannelsState((prev) => ({
-              ...prev,
-              facebookPageName: `${found.name}`,
-              instagramAccount: `@${found.id.replace(/[^a-z0-9]/gi, '').toLowerCase()}`,
-            }));
-          }
-        }}
-        onAddTenant={handleAddTenant}
-        currentSession={authSession}
-        onOpenAuthPortal={() => setIsAuthPortalOpen(true)}
-        onExportClick={() => setIsExportModalOpen(true)}
-        onQuickStartClick={() => setIsGuideOpen(true)}
-        unreadLiveChatCount={3}
-        contactsCount={5}
+        isDark={isDark}
+        setIsDark={setIsDark}
+        settings={settings}
+        leadsCount={leads.length}
       />
 
-      {/* Right Main Workspace */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden relative">
-        {/* 1. HOME (A4R Overview & 4-Step Client Setup) */}
-        {activeTab === 'home' && (
-          <ManyChatHome
-            activeTenantId={selectedTenantId}
-            activeTenantName={currentTenant.name}
-            nodesCount={nodes.length}
-            edgesCount={edges.length}
-            onNavigateTab={setActiveTab}
-            onNavigateSettings={(sub) => {
-              setActiveSettingsSubTab(sub);
-              setActiveTab('settings');
+      <main>
+        {activeTab === 'inbox' && (
+          <LiveInbox
+            leads={leads}
+            selectedLeadId={selectedLeadId}
+            onSelectLead={setSelectedLeadId}
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            onToggleAi={handleToggleAi}
+            onUpdateStage={handleUpdateStage}
+            onSyncCrm={handleSyncCrm}
+            onSimulateIncoming={handleSimulateIncoming}
+          />
+        )}
+
+        {activeTab === 'pipeline' && (
+          <PipelineKanban
+            leads={leads}
+            onSelectLeadForChat={(id) => {
+              setSelectedLeadId(id);
+              setActiveTab('inbox');
             }}
-            onSelectTemplateAndOpenBuilder={handleLoadTemplateAndOpenBuilder}
+            onUpdateStage={handleUpdateStage}
+            onSyncCrm={handleSyncCrm}
           />
         )}
 
-        {/* 2. CRM OUTBOUND DISPATCHER (Lo que esta app envía al CRM del cliente o al nuestro) */}
-        {activeTab === 'contacts' && (
-          <ManyChatContacts
-            activeTenantId={selectedTenantId}
-            tenants={tenants}
-            onSelectTenant={setSelectedTenantId}
-            onUpdateTenant={handleUpdateTenant}
-            appointments={appointments}
-            onAddAppointment={handleAddAppointment}
-            onCancelAppointment={handleCancelAppointment}
-            onOpenChatWithLead={() => setActiveTab('live_chat')}
+        {activeTab === 'agent' && (
+          <AgentStudio
+            settings={settings}
+            onSaveAgent={handleSaveAgent}
+            onTestAgent={handleTestAgent}
           />
         )}
 
-        {/* 3. AUTOMATION (Visual Flow Builder A4R) */}
-        {activeTab === 'automation' && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden">
-            {/* Clean A4R Top Header Bar */}
-            <header className="h-[61px] px-6 bg-[#303133] border-b border-[#DEDEDE]/15 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <span className="px-2.5 py-1 rounded-lg bg-[#FCDD27] text-[#202123] text-xs font-extrabold tracking-tight">
-                  Muchos canales. Una sola operación.
-                </span>
-                <div>
-                  <div className="text-xs font-extrabold text-white flex items-center gap-2">
-                    <span>Flujo de Atención 35 Días · {currentTenant.name}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#202123] border border-[#FCDD27]/40 text-[#FCDD27] text-[10px] font-black flex items-center gap-1">
-                      <Database className="w-3 h-3" />
-                      {activeCrmBadge}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-[#B8CDDE]">
-                    6 Canales de Entrada ➔ IA (Llamadas, WhatsApp y Correo configurables) ➔ Envío a su CRM o al de Nosotros
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  onClick={() => setIsAuthPortalOpen(true)}
-                  className="px-3 py-1.5 rounded-lg bg-[#202123] hover:bg-black text-white border border-[#DEDEDE]/25 font-bold cursor-pointer transition-colors flex items-center gap-1.5"
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-[#FCDD27]" />
-                  <span>
-                    {authSession.role === 'client'
-                      ? `Cliente: ${authSession.email}`
-                      : 'Login de Clientes'}
-                  </span>
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveSettingsSubTab('integrations');
-                    setActiveTab('settings');
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#202123] hover:bg-black text-[#FCDD27] border border-[#FCDD27]/40 font-bold cursor-pointer transition-colors"
-                >
-                  Elegir Destino CRM
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveSettingsSubTab('training');
-                    setActiveTab('settings');
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#202123] hover:bg-black text-[#B8CDDE] border border-[#B8CDDE]/30 font-bold cursor-pointer transition-colors"
-                >
-                  Configurar IA
-                </button>
-              </div>
-            </header>
-
-            <Canvas
-              nodes={nodes}
-              edges={edges}
-              onUpdateNodes={setNodes}
-              onUpdateEdges={setEdges}
-              onTestFlow={() => setActiveTab('live_chat')}
-              openConnectionsModalDirectly={openConnectionsModal}
-              onResetOpenConnectionsModal={() => setOpenConnectionsModal(false)}
-            />
-          </div>
-        )}
-
-        {/* 4. OMNICHANNEL LIVE CHAT (Inbox + Simulator + AI Studio Trace) */}
-        {activeTab === 'live_chat' && (
-          <ManyChatLiveChat
-            tenant={currentTenant}
-            onAppointmentBooked={handleAppointmentBooked}
-            systemPrompt={currentTenant.systemPrompt}
-            onUpdateSystemPrompt={(prompt) =>
-              handleUpdateTenant({ systemPrompt: prompt })
-            }
-            toolExecutions={toolExecutions}
-            onToolExecuted={handleToolExecuted}
+        {activeTab === 'integrations' && (
+          <IntegrationsHub
+            settings={settings}
+            onSaveMeta={handleSaveMeta}
+            onSaveWidget={handleSaveWidget}
+            onSaveCrm={handleSaveCrm}
+            onSaveCalendar={handleSaveCalendar}
+            onTestCrmWebhook={handleTestCrmWebhook}
           />
-        )}
-
-        {/* 5. GROWTH TOOLS (IG Comment-to-DM, Keywords, WhatsApp QR) */}
-        {activeTab === 'growth_tools' && (
-          <ManyChatGrowthTools
-            onOpenInFlowBuilder={handleLoadTemplateAndOpenBuilder}
-          />
-        )}
-
-        {/* 6. BROADCASTING (Mass Campaigns & HSM) */}
-        {activeTab === 'broadcasts' && <ManyChatBroadcasts />}
-
-        {/* 7. SETTINGS (Simplified Client Setup in 3 Steps + Advanced) */}
-        {activeTab === 'settings' && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#202123]">
-            {/* Settings Top Sub-Navbar */}
-            <div className="px-6 py-3 bg-[#303133] border-b border-[#DEDEDE]/15 flex items-center gap-2 overflow-x-auto shrink-0">
-              {[
-                { id: 'channels', label: 'Paso 1: Conectar Canales', icon: Share2 },
-                { id: 'integrations', label: 'Paso 2: Conectar su CRM o el Nuestro', icon: Sparkles },
-                { id: 'training', label: 'Paso 3: Entrenar IA Gemini', icon: Bot },
-                { id: 'hsm', label: 'Plantillas WhatsApp (24h)', icon: FileCode2 },
-                { id: 'crm_rls', label: 'Citas Agendadas', icon: ShieldCheck },
-                { id: 'architecture', label: 'Infraestructura Cloud', icon: Cpu },
-              ].map((item) => {
-                const Icon = item.icon;
-                const active = activeSettingsSubTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveSettingsSubTab(item.id as SettingsSubTab)}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#FCDD27] text-[#202123] shadow'
-                        : 'bg-[#202123] text-[#B8CDDE] hover:text-white border border-[#DEDEDE]/15'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex-1 overflow-y-auto">
-              {activeSettingsSubTab === 'channels' && (
-                <ChannelsManager
-                  tenant={currentTenant}
-                  channelState={channelsState}
-                  onConnectFacebook={handleConnectFacebook}
-                  onDisconnect={handleDisconnectFacebook}
-                />
-              )}
-
-              {activeSettingsSubTab === 'integrations' && (
-                <IntegrationsManager
-                  tenant={currentTenant}
-                  onUpdateTenant={handleUpdateTenant}
-                  integrationState={integrationsState}
-                  onConnectGoogle={handleConnectGoogle}
-                  onDisconnect={handleDisconnectGoogle}
-                  nodes={nodes}
-                  edges={edges}
-                  onUpdateEdges={setEdges}
-                  edgesCount={edges.length}
-                  onNavigateToConnections={() => {
-                    setActiveTab('automation');
-                    setOpenConnectionsModal(true);
-                  }}
-                />
-              )}
-
-              {activeSettingsSubTab === 'training' && (
-                <AITrainingStudio
-                  tenant={currentTenant}
-                  onUpdateTenant={handleUpdateTenant}
-                  onAppointmentBooked={handleAppointmentBooked}
-                  onToolExecuted={handleToolExecuted}
-                />
-              )}
-
-              {activeSettingsSubTab === 'hsm' && (
-                <HsmTemplateStudio tenant={currentTenant} />
-              )}
-
-              {activeSettingsSubTab === 'crm_rls' && (
-                <AppointmentsDashboard
-                  tenants={tenants}
-                  selectedTenantId={selectedTenantId}
-                  onSelectTenant={setSelectedTenantId}
-                  appointments={appointments}
-                  onAddAppointment={handleAddAppointment}
-                  onCancelAppointment={handleCancelAppointment}
-                />
-              )}
-
-              {activeSettingsSubTab === 'architecture' && (
-                <ArchitectureBlueprint />
-              )}
-            </div>
-          </div>
         )}
       </main>
-
-      {/* Client Authentication & Registration Portal (Usuario / Contraseña + Destino CRM) */}
-      <ClientAuthPortal
-        isOpen={isAuthPortalOpen}
-        onClose={() => setIsAuthPortalOpen(false)}
-        tenants={tenants}
-        currentSession={authSession}
-        onLoginSuccess={(session) => {
-          setAuthSession(session);
-          setSelectedTenantId(session.tenantId);
-          showToast(
-            session.role === 'client'
-              ? `Sesión iniciada como cliente: ${session.displayName} (${session.email})`
-              : 'Sesión activa como Super Admin A4R (Nosotros)'
-          );
-        }}
-        onRegisterNewClient={(clientData) => {
-          handleAddTenant(clientData);
-        }}
-      />
-
-      {/* Quick Start Guide Modal (Manual Interactivo A4R) */}
-      <QuickStartGuideModal
-        isOpen={isGuideOpen}
-        onClose={() => setIsGuideOpen(false)}
-        onNavigate={(tab) => {
-          if (tab === 'channels') {
-            setActiveSettingsSubTab('channels');
-            setActiveTab('settings');
-          } else if (tab === 'flows') {
-            setActiveTab('automation');
-          } else if (tab === 'contacts') {
-            setActiveTab('contacts');
-          } else if (tab === 'social') {
-            setActiveTab('growth_tools');
-          } else if (tab === 'settings') {
-            setActiveSettingsSubTab('integrations');
-            setActiveTab('settings');
-          } else {
-            setActiveTab('home');
-          }
-          setIsGuideOpen(false);
-        }}
-      />
-
-      {/* Export Production Stack Modal */}
-      <ExportModal
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
-        nodes={nodes}
-        edges={edges}
-      />
-
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 bg-[#FCDD27] text-[#202123] px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-extrabold z-50 animate-bounce">
-          <Sparkles className="w-4 h-4" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </div>
   );
 }
+
+export default App;
