@@ -1,34 +1,65 @@
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --a4r-primary: #303133;
-  --a4r-secondary: #202123;
-  --a4r-deep: #161719;
-  --a4r-accent: #FCDD27;
-  --a4r-steel: #B8CDDE;
-  --a4r-ice: #ECFBFE;
-  --a4r-border: #DEDEDE;
+  --bg-primary: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F1F5F9;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --border-subtle: #E2E8F0;
 }
 
-@layer base {
-  body {
-    font-family: 'Open Sans', system-ui, -apple-system, sans-serif;
-    background-color: #202123;
-    color: #F0F0F0;
-    @apply antialiased selection:bg-[#FCDD27]/30 selection:text-[#FCDD27];
-  }
+.dark {
+  --bg-primary: #090D16;
+  --bg-surface: #111722;
+  --bg-elevated: #161F30;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --border-subtle: #1E293B;
+}
 
-  h1, h2, h3, h4, h5, h6, button, .font-heading {
-    font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
-  
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Custom scrollbars for canvas and sidebar */
+.animate-fade-in {
+  animation: fadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Clean custom scrollbars for dense workspace panels */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -39,47 +70,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: rgba(148, 163, 184, 0.25);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.45);
 }
-
-/* Modern Web Guidance: responsive-table */
-.table-wrapper {
-  overflow-x: auto;
-  max-block-size: 72vh;
-  container-type: inline-size;
-}
-
-.table-wrapper thead th {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-}
-
-.table-wrapper tbody th {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 1;
-}
-
-.table-wrapper td,
-.table-wrapper th {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Modern Web Guidance: interactions-in-complex-layouts */
-.mc-pane {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 320px auto 700px;
-}
-
-@supports not (content-visibility: auto) {
-  .mc-pane {
-    contain: layout style paint;
-  }
-}
-

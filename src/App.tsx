@@ -598,8 +598,27 @@ export function App() {
     return await res.json();
   };
 
+  const viewMetadata: Record<'inbox' | 'pipeline' | 'agent' | 'integrations', { title: string; subtitle: string }> = {
+    inbox: {
+      title: 'Bandeja Omnicanal en Vivo',
+      subtitle: 'WhatsApp API · Instagram · Messenger · TikTok · Google Ads · Meta Ads · Web'
+    },
+    pipeline: {
+      title: 'Pipeline ARM & Agendamiento',
+      subtitle: 'Embudo comercial autónomo con calificación y citas en tiempo real'
+    },
+    agent: {
+      title: 'Estudio de Entrenamiento IA',
+      subtitle: 'Playbooks por industria, catálogo, FAQs dinámicas y reglas de negocio'
+    },
+    integrations: {
+      title: 'Hub de Canales, Ads & CRMs',
+      subtitle: 'Conexión oficial Meta Developer, Google/Meta/TikTok Ads, Widget Web y Odoo/Perfex'
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -610,52 +629,83 @@ export function App() {
         onOpenManual={() => setIsManualOpen(true)}
       />
 
-      <main>
-        {activeTab === 'inbox' && (
-          <LiveInbox
-            leads={leads}
-            selectedLeadId={selectedLeadId}
-            onSelectLead={setSelectedLeadId}
-            messages={messages}
-            onSendMessage={handleSendMessage}
-            onToggleAi={handleToggleAi}
-            onUpdateStage={handleUpdateStage}
-            onSyncCrm={handleSyncCrm}
-            onSimulateIncoming={handleSimulateIncoming}
-          />
-        )}
+      {/* Main Content Area offset by Left Vertical Sidebar on Desktop */}
+      <div className="lg:pl-64 flex flex-col min-h-screen">
+        {/* Desktop Top Workspace Context Bar */}
+        <header className="hidden lg:flex h-14 px-6 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#090D16]/80 backdrop-blur-md items-center justify-between sticky top-0 z-20">
+          <div className="flex items-center gap-3 min-w-0">
+            <h1 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+              {viewMetadata[activeTab].title}
+            </h1>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              {viewMetadata[activeTab].subtitle}
+            </p>
+          </div>
 
-        {activeTab === 'pipeline' && (
-          <PipelineKanban
-            leads={leads}
-            onSelectLeadForChat={(id) => {
-              setSelectedLeadId(id);
-              setActiveTab('inbox');
-            }}
-            onUpdateStage={handleUpdateStage}
-            onSyncCrm={handleSyncCrm}
-          />
-        )}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>WhatsApp Coexistencia</span>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+              <span>Google & Meta Ads</span>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              <span className="uppercase">{settings.crm.crmType} Sync</span>
+            </div>
+          </div>
+        </header>
 
-        {activeTab === 'agent' && (
-          <AgentStudio
-            settings={settings}
-            onSaveAgent={handleSaveAgent}
-            onTestAgent={handleTestAgent}
-          />
-        )}
+        <main className="flex-1">
+          {activeTab === 'inbox' && (
+            <LiveInbox
+              leads={leads}
+              selectedLeadId={selectedLeadId}
+              onSelectLead={setSelectedLeadId}
+              messages={messages}
+              onSendMessage={handleSendMessage}
+              onToggleAi={handleToggleAi}
+              onUpdateStage={handleUpdateStage}
+              onSyncCrm={handleSyncCrm}
+              onSimulateIncoming={handleSimulateIncoming}
+            />
+          )}
 
-        {activeTab === 'integrations' && (
-          <IntegrationsHub
-            settings={settings}
-            onSaveMeta={handleSaveMeta}
-            onSaveWidget={handleSaveWidget}
-            onSaveCrm={handleSaveCrm}
-            onSaveCalendar={handleSaveCalendar}
-            onTestCrmWebhook={handleTestCrmWebhook}
-          />
-        )}
-      </main>
+          {activeTab === 'pipeline' && (
+            <PipelineKanban
+              leads={leads}
+              onSelectLeadForChat={(id) => {
+                setSelectedLeadId(id);
+                setActiveTab('inbox');
+              }}
+              onUpdateStage={handleUpdateStage}
+              onSyncCrm={handleSyncCrm}
+            />
+          )}
+
+          {activeTab === 'agent' && (
+            <AgentStudio
+              settings={settings}
+              onSaveAgent={handleSaveAgent}
+              onTestAgent={handleTestAgent}
+            />
+          )}
+
+          {activeTab === 'integrations' && (
+            <IntegrationsHub
+              settings={settings}
+              onSaveMeta={handleSaveMeta}
+              onSaveWidget={handleSaveWidget}
+              onSaveCrm={handleSaveCrm}
+              onSaveCalendar={handleSaveCalendar}
+              onTestCrmWebhook={handleTestCrmWebhook}
+            />
+          )}
+        </main>
+      </div>
 
       {/* Interactive Flow & Configuration Guide Modal */}
       <ManualGuideModal

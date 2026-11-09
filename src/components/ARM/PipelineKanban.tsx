@@ -1,16 +1,12 @@
 import React from 'react';
 import { 
-  Users, 
-  CalendarCheck, 
-  UserCheck, 
-  Trophy, 
   ArrowRight, 
   ArrowLeft, 
-  ExternalLink, 
   MessageSquare, 
-  Sparkles,
   Phone,
-  Clock
+  Clock,
+  Check,
+  CircleDot
 } from 'lucide-react';
 import { Lead, CrmStage, ChannelType } from '../../types/arm';
 
@@ -21,73 +17,64 @@ interface PipelineKanbanProps {
   onSyncCrm: (leadId: string) => void;
 }
 
-const STAGES: { id: CrmStage; title: string; desc: string; color: string; badgeBg: string }[] = [
+const STAGES: { id: CrmStage; title: string; desc: string; dotColor: string; badgeBg: string }[] = [
   { 
     id: 'nuevo', 
-    title: '1. Nuevo Prospecto', 
-    desc: 'Recibido de Ads, Web o Redes', 
-    color: 'border-blue-500', 
+    title: 'Nuevo Prospecto', 
+    desc: 'Ingesta desde Ads, Web o Redes', 
+    dotColor: 'bg-blue-500', 
     badgeBg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400' 
   },
   { 
     id: 'cualificando', 
-    title: '2. En Cualificación', 
-    desc: 'IA preguntando presupuesto y necesidad', 
-    color: 'border-amber-500', 
+    title: 'En Cualificación', 
+    desc: 'IA validando presupuesto e interés', 
+    dotColor: 'bg-amber-500', 
     badgeBg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' 
   },
   { 
     id: 'cita_agendada', 
-    title: '3. Cita Agendada', 
-    desc: 'Turno confirmado en Google Calendar', 
-    color: 'border-emerald-500', 
+    title: 'Cita Agendada', 
+    desc: 'Confirmada en Google Calendar', 
+    dotColor: 'bg-emerald-500', 
     badgeBg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' 
   },
   { 
     id: 'en_asesor', 
-    title: '4. En Asesor Humano', 
-    desc: 'Traspaso para llamada o cierre', 
-    color: 'border-purple-500', 
+    title: 'En Asesor Humano', 
+    desc: 'Asignado para llamada de cierre', 
+    dotColor: 'bg-purple-500', 
     badgeBg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400' 
   },
   { 
     id: 'ganado', 
-    title: '5. Venta Ganada', 
-    desc: 'Negocio cerrado y registrado', 
-    color: 'border-green-600', 
-    badgeBg: 'bg-green-500/20 text-green-700 dark:text-green-300 font-bold' 
+    title: 'Venta Ganada', 
+    desc: 'Operación cerrada y sincronizada', 
+    dotColor: 'bg-green-500', 
+    badgeBg: 'bg-green-500/15 text-green-700 dark:text-green-300' 
   },
 ];
+
+const CHANNEL_LABELS: Record<ChannelType, { label: string; classes: string }> = {
+  whatsapp: { label: 'WhatsApp', classes: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+  instagram: { label: 'Instagram', classes: 'bg-pink-500/10 text-pink-600 dark:text-pink-400' },
+  facebook: { label: 'Messenger', classes: 'bg-blue-500/10 text-blue-600 dark:text-blue-400' },
+  tiktok: { label: 'TikTok', classes: 'bg-slate-500/10 text-slate-700 dark:text-slate-300' },
+  web: { label: 'Web', classes: 'bg-violet-500/10 text-violet-600 dark:text-violet-400' },
+  meta_ads: { label: 'Meta Ads', classes: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  google_ads: { label: 'Google Ads', classes: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' }
+};
 
 export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
   leads,
   onSelectLeadForChat,
-  onUpdateStage,
-  onSyncCrm
+  onUpdateStage
 }) => {
   const totalLeads = leads.length;
   const bookedLeads = leads.filter((l) => l.crmStage === 'cita_agendada').length;
   const advisorLeads = leads.filter((l) => l.crmStage === 'en_asesor').length;
   const wonLeads = leads.filter((l) => l.crmStage === 'ganado').length;
-
-  const getChannelBadge = (channel: ChannelType) => {
-    switch (channel) {
-      case 'whatsapp':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">WhatsApp</span>;
-      case 'instagram':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-pink-500/10 text-pink-600 dark:text-pink-400">Instagram</span>;
-      case 'facebook':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400">Messenger</span>;
-      case 'tiktok':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900/10 dark:bg-white/10 text-slate-800 dark:text-slate-200">TikTok</span>;
-      case 'web':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400">Web</span>;
-      case 'meta_ads':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400">Meta Ads</span>;
-      case 'google_ads':
-        return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400">Google Ads</span>;
-    }
-  };
+  const syncedLeads = leads.filter((l) => l.crmSynced).length;
 
   const getNextStage = (current: CrmStage): CrmStage | null => {
     switch (current) {
@@ -110,164 +97,192 @@ export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Metrics Banner */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Leads Activos</span>
-            <Users className="w-4 h-4 text-blue-500" />
-          </div>
-          <p className="text-2xl font-black text-slate-900 dark:text-white">{totalLeads}</p>
-          <span className="text-[11px] text-slate-400">Ingesta omnicanal continua</span>
+    <div className="px-4 sm:px-6 py-5 space-y-5">
+      {/* Unified Executive Summary Strip (No Hero-Metric Card Bloat) */}
+      <div className="px-5 py-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] flex flex-wrap items-center justify-between gap-6 shadow-2xs">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            Embudo de Conversión Agéntico (Pipeline ARM)
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Los prospectos avanzan automáticamente cuando Gemini valida presupuesto o agenda una cita.
+          </p>
         </div>
 
-        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Citas Agendadas (IA)</span>
-            <CalendarCheck className="w-4 h-4 text-emerald-500" />
+        <div className="flex flex-wrap items-center gap-6 text-xs tabular-nums">
+          <div className="flex items-baseline gap-2">
+            <span className="text-slate-400">Activos:</span>
+            <span className="font-display font-extrabold text-base text-slate-900 dark:text-white">{totalLeads}</span>
           </div>
-          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{bookedLeads}</p>
-          <span className="text-[11px] text-slate-400">Confirmadas en Google Calendar</span>
-        </div>
-
-        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">En Manos de Asesor</span>
-            <UserCheck className="w-4 h-4 text-purple-500" />
+          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+          <div className="flex items-baseline gap-2">
+            <span className="text-slate-400">Citas IA:</span>
+            <span className="font-display font-extrabold text-base text-emerald-600 dark:text-emerald-400">{bookedLeads}</span>
           </div>
-          <p className="text-2xl font-black text-purple-600 dark:text-purple-400">{advisorLeads}</p>
-          <span className="text-[11px] text-slate-400">Requieren llamada / cierre</span>
-        </div>
-
-        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ventas Ganadas</span>
-            <Trophy className="w-4 h-4 text-amber-500" />
+          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+          <div className="flex items-baseline gap-2">
+            <span className="text-slate-400">En Asesor:</span>
+            <span className="font-display font-extrabold text-base text-purple-600 dark:text-purple-400">{advisorLeads}</span>
           </div>
-          <p className="text-2xl font-black text-amber-500">{wonLeads}</p>
-          <span className="text-[11px] text-slate-400">Sincronizadas con Odoo / Perfex</span>
+          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+          <div className="flex items-baseline gap-2">
+            <span className="text-slate-400">Ganados:</span>
+            <span className="font-display font-extrabold text-base text-amber-500">{wonLeads}</span>
+          </div>
+          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+          <div className="flex items-baseline gap-2">
+            <span className="text-slate-400">Sync CRM:</span>
+            <span className="font-mono font-bold text-xs text-slate-700 dark:text-slate-300">
+              {syncedLeads}/{totalLeads}
+            </span>
+          </div>
         </div>
       </div>
 
       {/* 5-Column Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-start">
         {STAGES.map((col) => {
           const colLeads = leads.filter((l) => l.crmStage === col.id);
 
           return (
             <div
               key={col.id}
-              className={`rounded-2xl border bg-slate-50/50 dark:bg-slate-900/60 p-3.5 space-y-3 min-h-[520px] flex flex-col ${col.color}`}
+              className="rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-100/60 dark:bg-[#0D121C] p-3 flex flex-col min-h-[540px]"
             >
               {/* Column Header */}
-              <div className="border-b border-slate-200 dark:border-slate-800 pb-2.5">
-                <div className="flex items-center justify-between mb-1">
-                  <h3 className="font-extrabold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
-                    {col.title}
-                  </h3>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-black ${col.badgeBg}`}>
+              <div className="px-1 pb-3 mb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotColor}`} />
+                    <h3 className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                      {col.title}
+                    </h3>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold tabular-nums shrink-0 ${col.badgeBg}`}>
                     {colLeads.length}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400 leading-tight">{col.desc}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+                  {col.desc}
+                </p>
               </div>
 
-              {/* Cards List */}
-              <div className="space-y-3 flex-1 overflow-y-auto">
+              {/* Lead Cards List (Zero Nested Card Containers Inside) */}
+              <div className="space-y-2.5 flex-1">
                 {colLeads.map((lead) => {
                   const prev = getPrevStage(lead.crmStage);
                   const next = getNextStage(lead.crmStage);
+                  const ch = CHANNEL_LABELS[lead.channel] || CHANNEL_LABELS.whatsapp;
 
                   return (
                     <div
                       key={lead.id}
-                      className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs hover:shadow-md transition-all space-y-2.5"
+                      className="p-3.5 rounded-xl bg-white dark:bg-[#141C2B] border border-slate-200/80 dark:border-slate-800/90 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-2.5"
                     >
-                      <div className="flex items-start justify-between gap-1">
-                        <div>
-                          <h4 className="font-bold text-xs text-slate-900 dark:text-white leading-snug">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">
                             {lead.fullName}
                           </h4>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                            <Phone className="w-3 h-3 text-slate-400" />
+                          <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5 truncate">
+                            <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                             {lead.phone}
                           </span>
                         </div>
-                        {getChannelBadge(lead.channel)}
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${ch.classes}`}>
+                          {ch.label}
+                        </span>
                       </div>
 
-                      {/* Qualification Snippet */}
-                      <div className="text-[11px] p-2 rounded-lg bg-slate-50 dark:bg-slate-900/80 border border-slate-100 dark:border-slate-800 space-y-1">
-                        <div className="flex justify-between text-slate-500 dark:text-slate-400">
-                          <span>Presupuesto:</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {/* Qualification Rows (Flat Divider Rows, Not Nested Box) */}
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-1 text-[11px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-400">Presupuesto:</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums truncate">
                             {lead.qualification.budget || 'Por definir'}
                           </span>
                         </div>
-                        <div className="flex justify-between text-slate-500 dark:text-slate-400">
-                          <span>Interés:</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[100px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-400">Interés:</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[130px]">
                             {lead.qualification.interestService || 'General'}
                           </span>
                         </div>
                       </div>
 
-                      {/* Appointment Highlight if exists */}
                       {lead.appointment && (
-                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-emerald-500" />
+                        <div className="pt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          <Clock className="w-3 h-3 shrink-0" />
                           <span>
-                            {new Date(lead.appointment.startDateTime).toLocaleDateString()} · {new Date(lead.appointment.startDateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(lead.appointment.startDateTime).toLocaleDateString()} ·{' '}
+                            {new Date(lead.appointment.startDateTime).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
                           </span>
                         </div>
                       )}
 
-                      {/* Sync Badge */}
-                      <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700/60 text-[10px]">
-                        <span className={lead.crmSynced ? 'text-emerald-500 font-bold' : 'text-slate-400'}>
-                          {lead.crmSynced ? '✓ Sync Odoo/Perfex' : '○ Local ARM'}
-                        </span>
-                        
-                        <button
-                          onClick={() => onSelectLeadForChat(lead.id)}
-                          className="text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-0.5 font-semibold"
+                      {/* Footer Controls */}
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">
+                        <span
+                          className={`inline-flex items-center gap-1 font-medium ${
+                            lead.crmSynced ? 'text-emerald-500' : 'text-slate-400'
+                          }`}
                         >
-                          <MessageSquare className="w-3 h-3" />
-                          <span>Ver Chat</span>
-                        </button>
-                      </div>
+                          {lead.crmSynced ? (
+                            <>
+                              <Check className="w-3 h-3" />
+                              <span>CRM Sync</span>
+                            </>
+                          ) : (
+                            <>
+                              <CircleDot className="w-3 h-3" />
+                              <span>Local</span>
+                            </>
+                          )}
+                        </span>
 
-                      {/* Action arrows to move stage */}
-                      <div className="flex items-center justify-between gap-1 pt-1">
-                        {prev ? (
-                          <button
-                            onClick={() => onUpdateStage(lead.id, prev)}
-                            className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700"
-                            title="Regresar etapa anterior"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                          </button>
-                        ) : <div />}
+                        <div className="flex items-center gap-1">
+                          {prev && (
+                            <button
+                              onClick={() => onUpdateStage(lead.id, prev)}
+                              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                              title="Etapa anterior"
+                            >
+                              <ArrowLeft className="w-3.5 h-3.5" />
+                            </button>
+                          )}
 
-                        {next && (
                           <button
-                            onClick={() => onUpdateStage(lead.id, next)}
-                            className="px-2 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-bold flex items-center gap-1 ml-auto shadow-xs"
-                            title="Avanzar siguiente etapa"
+                            onClick={() => onSelectLeadForChat(lead.id)}
+                            className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1"
                           >
-                            <span>Avanzar</span>
-                            <ArrowRight className="w-3 h-3" />
+                            <MessageSquare className="w-3 h-3 text-amber-500" />
+                            <span>Chat</span>
                           </button>
-                        )}
+
+                          {next && (
+                            <button
+                              onClick={() => onUpdateStage(lead.id, next)}
+                              className="p-1 rounded-md bg-amber-500/15 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-slate-950 transition-colors"
+                              title="Avanzar etapa"
+                            >
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
                 })}
 
                 {colLeads.length === 0 && (
-                  <div className="h-32 flex flex-col items-center justify-center text-slate-400 text-center p-3">
-                    <p className="text-xs">Sin prospectos aquí</p>
+                  <div className="h-36 flex flex-col items-center justify-center text-slate-400 text-center p-4 border border-dashed border-slate-200 dark:border-slate-800/80 rounded-xl">
+                    <p className="text-xs font-medium text-slate-500">Sin prospectos en esta fase</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      La IA moverá tarjetas aquí automáticamente
+                    </p>
                   </div>
                 )}
               </div>

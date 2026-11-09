@@ -8,9 +8,12 @@ import {
   Moon, 
   Bot, 
   Building2,
+  Layers,
+  BookOpen,
+  Zap,
+  Clock,
   CheckCircle2,
-  AlertCircle,
-  BookOpen
+  Database
 } from 'lucide-react';
 import { TenantSettings } from '../../types/arm';
 
@@ -36,128 +39,268 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenManual
 }) => {
   const isRealEstate = settings.specialization === 'real_estate_mexico';
+  const crmLabel =
+    settings.crm.crmType === 'odoo'
+      ? 'Odoo CRM'
+      : settings.crm.crmType === 'perfex'
+      ? 'Perfex CRM'
+      : 'Webhook API';
+
+  const navItems = [
+    {
+      id: 'inbox' as const,
+      label: 'Bandeja Omnicanal',
+      shortLabel: 'Bandeja',
+      icon: Inbox,
+      badge: unreadCount > 0 ? String(unreadCount) : 'En Vivo',
+      badgeHighlight: unreadCount > 0
+    },
+    {
+      id: 'pipeline' as const,
+      label: 'Pipeline ARM',
+      shortLabel: 'Pipeline',
+      icon: Kanban,
+      badge: String(leadsCount),
+      badgeHighlight: false
+    },
+    {
+      id: 'agent' as const,
+      label: 'Estudio del Agente',
+      shortLabel: 'Estudio IA',
+      icon: Sparkles,
+      badge: 'Gemini 2.5',
+      badgeHighlight: false
+    },
+    {
+      id: 'integrations' as const,
+      label: 'Hub de Conexiones',
+      shortLabel: 'Conexiones',
+      icon: Share2,
+      badge: '7 Canales',
+      badgeHighlight: false
+    }
+  ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo & Identity */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-amber-300 flex items-center justify-center text-slate-950 font-bold shadow-md shadow-amber-500/20">
-              <Bot className="w-6 h-6 text-slate-950" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold tracking-tight text-lg text-slate-900 dark:text-white">
-                  ChatNova <span className="text-amber-500 dark:text-amber-400 font-black">ARM</span>
-                </span>
-                <span className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border ${
-                  isRealEstate 
-                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' 
-                    : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'
-                }`}>
-                  {isRealEstate ? '🏢 Inmobiliaria MX & US' : '🚀 Multi-Nicho LatAm'}
-                </span>
+    <>
+      {/* Desktop Vertical Sidebar Navigation (Linear / Attio Operate Style) */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-40 border-r border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0D121C] select-none">
+        {/* Top Brand Identity */}
+        <div className="px-4 pt-5 pb-4 border-b border-slate-200/70 dark:border-slate-800/70">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 shadow-sm shrink-0">
+                <Bot className="w-5 h-5 stroke-[2.2]" />
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-                {settings.agent.businessName || settings.name} · Gemini 2.5 Flash
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+                    ChatNova
+                  </span>
+                  <span className="font-display font-extrabold text-xs px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 whitespace-nowrap">
+                    ARM
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  Agentic Relationship Mgmt
+                </p>
+              </div>
             </div>
+
+            <button
+              onClick={() => setIsDark(!isDark)}
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors shrink-0"
+              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            >
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+            </button>
           </div>
 
-          {/* Clean 4-Pill Navigation */}
-          <nav className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-            <button
-              onClick={() => setActiveTab('inbox')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all relative ${
-                activeTab === 'inbox'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Inbox className="w-4 h-4 text-blue-500" />
-              <span>Bandeja</span>
-              {unreadCount > 0 && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          {/* Active Workspace / Specialization Card */}
+          <div className="mt-3.5 p-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2A] border border-slate-200/80 dark:border-slate-800/80">
+            <div className="flex items-center gap-2">
+              {isRealEstate ? (
+                <Building2 className="w-4 h-4 text-amber-500 shrink-0" />
+              ) : (
+                <Layers className="w-4 h-4 text-blue-500 shrink-0" />
               )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('pipeline')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all ${
-                activeTab === 'pipeline'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Kanban className="w-4 h-4 text-amber-500" />
-              <span>Pipeline ARM</span>
-              <span className="text-xs px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono">
-                {leadsCount}
-              </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('agent')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all ${
-                activeTab === 'agent'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 text-purple-500" />
-              <span>Estudio IA</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('integrations')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all ${
-                activeTab === 'integrations'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Share2 className="w-4 h-4 text-emerald-500" />
-              <span>Conexiones</span>
-            </button>
-          </nav>
-
-          {/* Right Controls: Status & Theme */}
-          <div className="flex items-center gap-3">
-            {/* Quick Status Pill */}
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-lg border text-xs font-medium border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-600 dark:text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>IA Activa</span>
-              <span className="text-slate-300 dark:text-slate-600">|</span>
-              <span className="text-slate-500 dark:text-slate-400">
-                {settings.crm.crmType === 'odoo' ? 'Odoo Sync' : settings.crm.crmType === 'perfex' ? 'Perfex Sync' : 'Webhook Sync'}
+              <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                {settings.agent.businessName || settings.name}
               </span>
             </div>
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-slate-500 dark:text-slate-400 truncate">
+                {isRealEstate ? 'Inmobiliaria MX & US' : 'Agencia Multi-Nicho'}
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium whitespace-nowrap">
+                {settings.currency || 'USD'}
+              </span>
+            </div>
+          </div>
+        </div>
 
-            {/* Manual & Guía Button */}
+        {/* Primary Vertical Navigation */}
+        <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+            Operaciones ARM
+          </div>
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                  isActive
+                    ? 'bg-amber-500 text-slate-950 shadow-xs font-bold'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? 'text-slate-950 stroke-[2.2]' : 'text-slate-400 dark:text-slate-400'
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </div>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-md tabular-nums font-mono shrink-0 ${
+                    isActive
+                      ? 'bg-slate-950/15 text-slate-950 font-bold'
+                      : item.badgeHighlight
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* Speed-to-Lead & ROI Telemetry Panel */}
+          <div className="pt-5">
+            <div className="px-2.5 pb-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+              Rendimiento en Vivo
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-[#131B2A]/70 border border-slate-200/70 dark:border-slate-800/80 space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Speed-to-Lead</span>
+                </span>
+                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {settings.roi?.avgResponseSeconds || 4}s
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-blue-500" />
+                  <span>Tiempo Ahorrado</span>
+                </span>
+                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {settings.roi?.hoursSaved || 168}h/mes
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-500" />
+                  <span>Tasa Cualificación</span>
+                </span>
+                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {settings.roi?.qualifiedRatePercent || 89}%
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Sidebar Footer: Manual Guide & System Status */}
+        <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5 bg-slate-50/50 dark:bg-[#0A0E17]">
+          {onOpenManual && (
+            <button
+              onClick={onOpenManual}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-all whitespace-nowrap"
+            >
+              <BookOpen className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>Manual & Guía ARM</span>
+            </button>
+          )}
+
+          <div className="flex items-center justify-between px-2 py-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span className="truncate font-medium">IA Activa</span>
+            </div>
+            <div className="flex items-center gap-1 text-slate-400 dark:text-slate-500 shrink-0">
+              <Database className="w-3 h-3" />
+              <span className="font-mono text-[10px]">{crmLabel}</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile & Tablet Compact Header (lg:hidden) */}
+      <header className="lg:hidden sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0D121C]/95 backdrop-blur-md">
+        <div className="px-4 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 shrink-0">
+              <Bot className="w-4 h-4 stroke-[2.2]" />
+            </div>
+            <span className="font-display font-extrabold text-sm text-slate-900 dark:text-white truncate">
+              ChatNova ARM
+            </span>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate hidden sm:inline-block">
+              {settings.agent.businessName}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
             {onOpenManual && (
               <button
                 onClick={onOpenManual}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-all shadow-sm"
-                title="Abrir Manual Operativo y Guía de Configuración"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 whitespace-nowrap"
               >
-                <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span className="hidden sm:inline">Guía & Manual</span>
-                <span className="sm:hidden">Guía</span>
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Guía</span>
               </button>
             )}
-
-            {/* Dark/Light mode toggle */}
             <button
               onClick={() => setIsDark(!isDark)}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
-              {isDark ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-600" />}
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
             </button>
           </div>
         </div>
-      </div>
-    </header>
+
+        {/* Scrollable Single-Line Navigation Pills for Mobile/Tablet */}
+        <nav className="flex items-center gap-1 px-4 pb-2.5 overflow-x-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 ${
+                  isActive
+                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    : 'bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.shortLabel}</span>
+                <span className="text-[10px] opacity-80 font-mono tabular-nums">({item.badge})</span>
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+    </>
   );
 };

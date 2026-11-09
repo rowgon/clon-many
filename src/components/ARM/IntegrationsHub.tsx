@@ -8,13 +8,12 @@ import {
   ExternalLink, 
   Send, 
   Calendar, 
-  Sparkles, 
   RefreshCw,
-  Sliders,
   CheckCircle2,
-  AlertCircle,
   Database,
-  Code2
+  Megaphone,
+  Target,
+  Video
 } from 'lucide-react';
 import { 
   TenantSettings, 
@@ -33,6 +32,15 @@ interface IntegrationsHubProps {
   onTestCrmWebhook: (url: string) => Promise<{ success: boolean; status: number; message: string }>;
 }
 
+type IntegrationTab =
+  | 'meta'
+  | 'meta_ads'
+  | 'google_ads'
+  | 'tiktok_ads'
+  | 'widget'
+  | 'crm'
+  | 'calendar';
+
 export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   settings,
   onSaveMeta,
@@ -41,33 +49,28 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   onSaveCalendar,
   onTestCrmWebhook
 }) => {
-  const [activeTab, setActiveTab] = useState<
-    'meta' | 'meta_ads' | 'google_ads' | 'tiktok_ads' | 'widget' | 'crm' | 'calendar'
-  >('meta');
+  const [activeTab, setActiveTab] = useState<IntegrationTab>('meta');
 
-  // Meta Form State
   const [metaForm, setMetaForm] = useState<MetaSettings>(settings.meta);
   const [metaCopied, setMetaCopied] = useState<string | null>(null);
   const [isSavingMeta, setIsSavingMeta] = useState(false);
 
-  // Widget Form State
   const [widgetForm, setWidgetForm] = useState<WidgetSettings>(settings.widget);
   const [widgetCopied, setWidgetCopied] = useState(false);
   const [isSavingWidget, setIsSavingWidget] = useState(false);
 
-  // CRM Form State
   const [crmForm, setCrmForm] = useState<ExternalCrmSettings>(settings.crm);
   const [isSavingCrm, setIsSavingCrm] = useState(false);
   const [crmTestResult, setCrmTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [isTestingCrm, setIsTestingCrm] = useState(false);
 
-  // Calendar Form State
   const [calendarForm, setCalendarForm] = useState<CalendarSettings>(settings.calendar);
-  const [isSavingCalendar, setIsSavingCalendar] = useState(false);
 
   const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://tudominio.com';
   const webhookCallbackUrl = `${originUrl}/api/webhook/meta`;
-  const adsIngestUrl = `${originUrl}/api/leads/ingest`;
+  const metaAdsWebhookUrl = `${originUrl}/api/webhook/meta-ads`;
+  const googleAdsWebhookUrl = `${originUrl}/api/webhook/google-ads`;
+  const tiktokAdsWebhookUrl = `${originUrl}/api/webhook/tiktok-ads`;
   const widgetScriptTag = `<script src="${originUrl}/widget.js" data-tenant="${settings.id}" async></script>`;
 
   const copyToClipboard = (text: string, id: string) => {
@@ -131,712 +134,808 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
     }
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Header */}
-      <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Share2 className="w-5 h-5 text-emerald-500" />
-          <span>Hub de Conexiones & Canales</span>
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Conecta tus canales de entrada (WhatsApp, Instagram, Web, TikTok, Ads) y tus canales de salida (Odoo, Perfex CRM, Google Calendar).
-        </p>
+  const inboundChannels = [
+    {
+      id: 'meta' as const,
+      label: 'WhatsApp & Meta Cloud API',
+      sub: 'Coexistencia móvil + IA 24/7',
+      icon: Smartphone,
+      status: 'Conectado'
+    },
+    {
+      id: 'meta_ads' as const,
+      label: 'Meta Lead Ads (FB & IG)',
+      sub: 'Formularios instantáneos',
+      icon: Megaphone,
+      status: 'Webhook'
+    },
+    {
+      id: 'google_ads' as const,
+      label: 'Google Ads Lead Forms',
+      sub: 'Búsqueda y Performance Max',
+      icon: Target,
+      status: 'Webhook'
+    },
+    {
+      id: 'tiktok_ads' as const,
+      label: 'TikTok Lead Generation',
+      sub: 'Formularios de video Ads',
+      icon: Video,
+      status: 'Webhook'
+    },
+    {
+      id: 'widget' as const,
+      label: 'Widget & Botón Web',
+      sub: 'Script embebido en 1 línea',
+      icon: Globe,
+      status: 'Activo'
+    }
+  ];
 
-        {/* Tab Selector */}
-        <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-1">
-          {[
-            { id: 'meta', label: 'Meta & WhatsApp Oficial' },
-            { id: 'meta_ads', label: 'Meta Lead Ads (FB/IG)' },
-            { id: 'google_ads', label: 'Google Ads' },
-            { id: 'tiktok_ads', label: 'TikTok Ads' },
-            { id: 'widget', label: 'Widget & Botón Web' },
-            { id: 'crm', label: 'Sincronizar CRM (Odoo / Perfex)' },
-            { id: 'calendar', label: 'Google Calendar' }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                activeTab === tab.id
-                  ? 'bg-amber-500 text-slate-950 shadow-sm'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+  const outboundSystems = [
+    {
+      id: 'crm' as const,
+      label: 'CRM Externo (Odoo / Perfex)',
+      sub: 'Sincronización vía Webhook',
+      icon: Database,
+      status: settings.crm.crmType.toUpperCase()
+    },
+    {
+      id: 'calendar' as const,
+      label: 'Google Calendar & Citas',
+      sub: 'Reserva automática de llamadas',
+      icon: Calendar,
+      status: `${settings.calendar.meetingDurationMinutes}m`
+    }
+  ];
+
+  return (
+    <div className="px-4 sm:px-6 py-5 space-y-5">
+      {/* Top Header Strip */}
+      <div className="px-5 py-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] flex flex-wrap items-center justify-between gap-4 shadow-2xs">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Share2 className="w-4 h-4 text-emerald-500" />
+            <span>Hub de Conexiones Omnicanal & CRM Externo</span>
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Conecta tus fuentes de tráfico (WhatsApp, Meta Ads, Google Ads, TikTok, Web) y tus destinos (Odoo, Perfex CRM, Google Calendar).
+          </p>
         </div>
       </div>
 
-      {/* TAB 1: META & WHATSAPP OFFICIAL */}
-      {activeTab === 'meta' && (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-200">
-            <h4 className="font-bold flex items-center gap-1.5 mb-1">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              <span>Modo Coexistencia Oficial de WhatsApp Soportado</span>
-            </h4>
-            <p>
-              Tu número sigue funcionando en la app móvil física de WhatsApp Business (para llamadas y atención humana), mientras que la API oficial de Meta y el Agente de IA atienden y agendan en paralelo. Cero riesgo de bloqueo o baneo.
-            </p>
-          </div>
-
-          {/* Webhook URLs to copy */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Callback URL (Pégalo en Meta Developers):
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={webhookCallbackUrl}
-                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
-                />
+      {/* Master-Detail Grid (4 cols directory + 8 cols configuration) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        
+        {/* Left Column: Categorized Connector Directory */}
+        <div className="lg:col-span-4 space-y-4">
+          <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+            <div className="px-2 pb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+              Canales de Captación & Ads
+            </div>
+            {inboundChannels.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
                 <button
-                  onClick={() => copyToClipboard(webhookCallbackUrl, 'url')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full p-2.5 rounded-lg text-left transition-all flex items-center justify-between gap-2 ${
+                    active
+                      ? 'bg-amber-500 text-slate-950 font-bold shadow-2xs'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                  }`}
                 >
-                  {metaCopied === 'url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{metaCopied === 'url' ? 'Copiado' : 'Copiar'}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-slate-950 stroke-[2.2]' : 'text-slate-400'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs block truncate">{item.label}</span>
+                      <span
+                        className={`text-[10px] block truncate ${
+                          active ? 'text-slate-900/80 font-medium' : 'text-slate-400'
+                        }`}
+                      >
+                        {item.sub}
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-mono shrink-0 ${
+                      active
+                        ? 'bg-slate-950/15 text-slate-950 font-bold'
+                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    {item.status}
+                  </span>
                 </button>
-              </div>
-            </div>
+              );
+            })}
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Verify Token (Pégalo en Meta Developers):
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={metaForm.verifyToken || 'chatnova_arm_token_2026'}
-                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
-                />
+            <div className="pt-3 px-2 pb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/80 mt-2">
+              Sistemas de Destino & Agenda
+            </div>
+            {outboundSystems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
                 <button
-                  onClick={() => copyToClipboard(metaForm.verifyToken || 'chatnova_arm_token_2026', 'token')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full p-2.5 rounded-lg text-left transition-all flex items-center justify-between gap-2 ${
+                    active
+                      ? 'bg-amber-500 text-slate-950 font-bold shadow-2xs'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                  }`}
                 >
-                  {metaCopied === 'token' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{metaCopied === 'token' ? 'Copiado' : 'Copiar'}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-slate-950 stroke-[2.2]' : 'text-slate-400'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs block truncate">{item.label}</span>
+                      <span
+                        className={`text-[10px] block truncate ${
+                          active ? 'text-slate-900/80 font-medium' : 'text-slate-400'
+                        }`}
+                      >
+                        {item.sub}
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-mono shrink-0 ${
+                      active
+                        ? 'bg-slate-950/15 text-slate-950 font-bold'
+                        : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                    }`}
+                  >
+                    {item.status}
+                  </span>
                 </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Form Credentials */}
-          <form onSubmit={handleSaveMeta} className="space-y-4">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-slate-400">
-              Credenciales de Meta Cloud API
-            </h4>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  WhatsApp Phone Number ID
-                </label>
-                <input
-                  type="text"
-                  value={metaForm.phoneNumberId}
-                  onChange={(e) => setMetaForm({ ...metaForm, phoneNumberId: e.target.value })}
-                  placeholder="Ej: 104829105829102"
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  WhatsApp Business Account ID (WABA ID)
-                </label>
-                <input
-                  type="text"
-                  value={metaForm.wabaId}
-                  onChange={(e) => setMetaForm({ ...metaForm, wabaId: e.target.value })}
-                  placeholder="Ej: 295819284910294"
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                System User Permanent Access Token (Token de Acceso Permanente)
-              </label>
-              <input
-                type="password"
-                value={metaForm.accessToken}
-                onChange={(e) => setMetaForm({ ...metaForm, accessToken: e.target.value })}
-                placeholder="EAA..."
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSavingMeta}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all"
-            >
-              {isSavingMeta ? 'Guardando...' : 'Guardar Credenciales de Meta'}
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* TAB 2: WIDGET WEB & BOTÓN FLOTANTE */}
-      {activeTab === 'widget' && (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
-          <div>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-1">
-              Configurador del Script Web para Clientes
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Permite que tus clientes elijan si quieren un botón flotante directo a WhatsApp o una ventana de chat inteligente embebida en su web.
-            </p>
-          </div>
-
-          {/* Mode Selector */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div
-              onClick={() => setWidgetForm({ ...widgetForm, mode: 'whatsapp_button' })}
-              className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                widgetForm.mode === 'whatsapp_button'
-                  ? 'border-amber-500 bg-amber-500/10'
-                  : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <Smartphone className="w-5 h-5 text-emerald-500" />
-                <span className="font-bold text-sm text-slate-900 dark:text-white">
-                  Opción A: Botón Flotante a WhatsApp
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Al hacer clic, abre WhatsApp en el móvil o WhatsApp Web con un mensaje de apertura pre-configurado para que la IA tome el control de inmediato.
-              </p>
-            </div>
-
-            <div
-              onClick={() => setWidgetForm({ ...widgetForm, mode: 'web_chat' })}
-              className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                widgetForm.mode === 'web_chat'
-                  ? 'border-amber-500 bg-amber-500/10'
-                  : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <Globe className="w-5 h-5 text-blue-500" />
-                <span className="font-bold text-sm text-slate-900 dark:text-white">
-                  Opción B: Chat Web Interactivo Embebido
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Abre una ventana flotante de chat en la misma página web del cliente conectada en tiempo real a Gemini para responder y agendar.
-              </p>
-            </div>
-          </div>
-
-          {/* Copy-Paste Embed Script */}
-          <div className="p-4 rounded-xl bg-slate-900 text-white space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-amber-400">
-                Código para pegar en WordPress, Shopify o HTML (&lt;head&gt; o antes de &lt;/body&gt;):
-              </span>
-              <button
-                onClick={() => copyToClipboard(widgetScriptTag, 'widget')}
-                className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition-all flex items-center gap-1.5"
-              >
-                {widgetCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{widgetCopied ? '¡Copiado!' : 'Copiar Código'}</span>
-              </button>
-            </div>
-            <pre className="text-xs font-mono text-slate-300 overflow-x-auto p-2 bg-slate-950/80 rounded-lg">
-              {widgetScriptTag}
-            </pre>
-          </div>
-
-          {/* Widget Settings Form */}
-          <form onSubmit={handleSaveWidget} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Número de WhatsApp (con código de país)
-              </label>
-              <input
-                type="text"
-                value={widgetForm.whatsappNumber}
-                onChange={(e) => setWidgetForm({ ...widgetForm, whatsappNumber: e.target.value })}
-                placeholder="Ej: +52 55 1234 5678"
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Texto del Botón / Título
-              </label>
-              <input
-                type="text"
-                value={widgetForm.buttonText}
-                onChange={(e) => setWidgetForm({ ...widgetForm, buttonText: e.target.value })}
-                placeholder="Ej: Chatear con un Asesor"
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Mensaje de Bienvenida Inicial
-              </label>
-              <input
-                type="text"
-                value={widgetForm.greetingText}
-                onChange={(e) => setWidgetForm({ ...widgetForm, greetingText: e.target.value })}
-                placeholder="Ej: ¡Hola! ¿Cómo podemos ayudarte hoy?"
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Mensaje Pre-llenado de WhatsApp
-              </label>
-              <input
-                type="text"
-                value={widgetForm.prefilledMessage}
-                onChange={(e) => setWidgetForm({ ...widgetForm, prefilledMessage: e.target.value })}
-                placeholder="Ej: Hola, vi su web y deseo agendar una llamada..."
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div className="md:col-span-2 flex items-center justify-between pt-2">
-              <button
-                type="submit"
-                disabled={isSavingWidget}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all"
-              >
-                {isSavingWidget ? 'Guardando...' : 'Guardar Ajustes del Widget'}
-              </button>
-
-              <a
-                href={`${originUrl}/widget-demo.html`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-blue-500 hover:underline font-bold"
-              >
-                <span>Probar Widget en Página de Prueba</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* TAB 3: EXTERNAL CRM SYNC (ODOO / PERFEX) */}
-      {activeTab === 'crm' && (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
-          <div>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-1 flex items-center gap-2">
-              <Database className="w-4 h-4 text-purple-500" />
-              <span>Sincronización con CRMs de Clientes (Odoo, Perfex CRM o Webhook)</span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Cada vez que la IA cualifique a un prospecto o agende una cita, el sistema enviará los datos automáticamente a tu CRM actual vía Webhook / API.
-            </p>
-          </div>
-
-          <form onSubmit={handleSaveCrm} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Tipo de CRM
-                </label>
-                <select
-                  value={crmForm.crmType}
-                  onChange={(e) => setCrmForm({ ...crmForm, crmType: e.target.value as any })}
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium"
-                >
-                  <option value="odoo">Odoo CRM (Vía Automatizaciones / Webhook)</option>
-                  <option value="perfex">Perfex CRM (Vía Webhook / Módulo API)</option>
-                  <option value="custom">Cualquier otro CRM (Webhook JSON Genérico)</option>
-                </select>
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  URL del Webhook de tu CRM
-                </label>
-                <input
-                  type="url"
-                  value={crmForm.webhookUrl}
-                  onChange={(e) => setCrmForm({ ...crmForm, webhookUrl: e.target.value })}
-                  placeholder="https://tu-odoo.com/api/v1/leads/webhook o https://tu-perfex.com/api/leads"
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-6 pt-2">
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={crmForm.syncOnBooking}
-                  onChange={(e) => setCrmForm({ ...crmForm, syncOnBooking: e.target.checked })}
-                  className="rounded border-slate-300 text-amber-500 focus:ring-amber-500"
-                />
-                <span>Sincronizar al Agendar Cita</span>
-              </label>
-
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={crmForm.syncOnQualification}
-                  onChange={(e) => setCrmForm({ ...crmForm, syncOnQualification: e.target.checked })}
-                  className="rounded border-slate-300 text-amber-500 focus:ring-amber-500"
-                />
-                <span>Sincronizar al Completar Cualificación</span>
-              </label>
-            </div>
-
-            {/* Test Button & Result */}
-            <div className="flex items-center gap-3 pt-2">
-              <button
-                type="submit"
-                disabled={isSavingCrm}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all"
-              >
-                {isSavingCrm ? 'Guardando...' : 'Guardar Configuración CRM'}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleTestCrm}
-                disabled={isTestingCrm || !crmForm.webhookUrl}
-                className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-800 dark:text-slate-200 font-bold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50"
-              >
-                {isTestingCrm ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                <span>Probar Envío a mi CRM</span>
-              </button>
-            </div>
-
-            {crmTestResult && (
-              <div className={`p-3 rounded-xl border text-xs ${
-                crmTestResult.success 
-                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-800 dark:text-emerald-200' 
-                  : 'bg-red-500/10 border-red-500/20 text-red-800 dark:text-red-200'
-              }`}>
-                {crmTestResult.message}
-              </div>
-            )}
-          </form>
-
-          {/* Quick Guide */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2 text-xs text-slate-600 dark:text-slate-400">
-            <h5 className="font-bold text-slate-800 dark:text-slate-200">
-              ¿Cómo funciona con Odoo y Perfex CRM?
-            </h5>
-            <p>
-              • <strong>En Odoo:</strong> Crea una acción automatizada en el módulo CRM activada por Webhook para crear un lead (oportunidad) cuando reciba el JSON.
-            </p>
-            <p>
-              • <strong>En Perfex CRM:</strong> Puedes usar el módulo oficial de API o un webhook entrante para insertar contactos y notas de llamada automáticamente.
-            </p>
+              );
+            })}
           </div>
         </div>
-      )}
 
-      {/* TAB 4: CALENDAR */}
-      {activeTab === 'calendar' && (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
-          <div>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-1 flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-emerald-500" />
-              <span>Configuración de Google Calendar y Agendamiento</span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Define tu enlace de Google Calendar / Calendly para que la IA confirme citas y genere los accesos automáticamente.
-            </p>
-          </div>
+        {/* Right Column: Active Connector Configuration */}
+        <div className="lg:col-span-8">
+          
+          {/* 1. META & WHATSAPP OFFICIAL */}
+          {activeTab === 'meta' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-6">
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-900 dark:text-emerald-200">
+                <h3 className="font-bold flex items-center gap-1.5 mb-1">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>Modo Coexistencia Oficial de WhatsApp Business</span>
+                </h3>
+                <p className="leading-relaxed text-emerald-800/90 dark:text-emerald-200/80">
+                  Tu número continúa operando en tu teléfono físico con WhatsApp Business para llamadas y notas de voz, mientras el agente de IA responde y agenda automáticamente vía Meta Cloud API sin riesgo de bloqueo.
+                </p>
+              </div>
 
-          <form onSubmit={(e) => { e.preventDefault(); onSaveCalendar(calendarForm); }} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Enlace a tu Calendario (Google Calendar Appointment Schedule, Cal.com o Calendly)
-              </label>
-              <input
-                type="url"
-                value={calendarForm.bookingUrl}
-                onChange={(e) => setCalendarForm({ ...calendarForm, bookingUrl: e.target.value })}
-                placeholder="https://calendar.google.com/calendar/u/0/appointments/schedules/... o https://calendly.com/tu-empresa"
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">
-                La IA ofrecerá turnos libres y enviará este enlace de confirmación directa al prospecto por WhatsApp o chat.
-              </p>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Callback URL (Meta Developers)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={webhookCallbackUrl}
+                      className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                    />
+                    <button
+                      onClick={() => copyToClipboard(webhookCallbackUrl, 'url')}
+                      className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold transition-all flex items-center gap-1 shrink-0"
+                    >
+                      {metaCopied === 'url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{metaCopied === 'url' ? 'Copiado' : 'Copiar'}</span>
+                    </button>
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Horario de Atención
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={calendarForm.workingHours.start}
-                    onChange={(e) => setCalendarForm({
-                      ...calendarForm,
-                      workingHours: { ...calendarForm.workingHours, start: e.target.value }
-                    })}
-                    className="px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-                  />
-                  <span className="text-xs text-slate-400">a</span>
-                  <input
-                    type="time"
-                    value={calendarForm.workingHours.end}
-                    onChange={(e) => setCalendarForm({
-                      ...calendarForm,
-                      workingHours: { ...calendarForm.workingHours, end: e.target.value }
-                    })}
-                    className="px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-                  />
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Verify Token (Meta Developers)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={metaForm.verifyToken || 'chatnova_arm_token_2026'}
+                      className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                    />
+                    <button
+                      onClick={() => copyToClipboard(metaForm.verifyToken || 'chatnova_arm_token_2026', 'token')}
+                      className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold transition-all flex items-center gap-1 shrink-0"
+                    >
+                      {metaCopied === 'token' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{metaCopied === 'token' ? 'Copiado' : 'Copiar'}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
+              <form onSubmit={handleSaveMeta} className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                      WhatsApp Phone Number ID
+                    </label>
+                    <input
+                      type="text"
+                      value={metaForm.phoneNumberId}
+                      onChange={(e) => setMetaForm({ ...metaForm, phoneNumberId: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                      WhatsApp Business Account ID (WABA)
+                    </label>
+                    <input
+                      type="text"
+                      value={metaForm.wabaId}
+                      onChange={(e) => setMetaForm({ ...metaForm, wabaId: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                    System User Permanent Access Token
+                  </label>
+                  <input
+                    type="password"
+                    value={metaForm.accessToken}
+                    onChange={(e) => setMetaForm({ ...metaForm, accessToken: e.target.value })}
+                    placeholder="EAA..."
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSavingMeta}
+                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                >
+                  {isSavingMeta ? 'Guardando...' : 'Guardar Credenciales Meta'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* 2. META LEAD ADS */}
+          {activeTab === 'meta_ads' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Duración de la Llamada de Diagnóstico
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Megaphone className="w-4 h-4 text-sky-500" />
+                  <span>Meta Lead Ads (Formularios Instantáneos de Facebook & Instagram)</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Conecta tus campañas de clientes potenciales de Meta para que el agente contacte al prospecto por WhatsApp en menos de 4 segundos.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Webhook URL para Meta Lead Ads
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={metaAdsWebhookUrl}
+                      className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                    />
+                    <button
+                      onClick={() => copyToClipboard(metaAdsWebhookUrl, 'meta_ads_url')}
+                      className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold flex items-center gap-1 shrink-0"
+                    >
+                      {metaCopied === 'meta_ads_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>Copiar</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Verify Token de Meta Ads
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={settings.ads?.metaAdsVerifyToken || 'chatnova_meta_ads_2026'}
+                      className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                    />
+                    <button
+                      onClick={() => copyToClipboard(settings.ads?.metaAdsVerifyToken || 'chatnova_meta_ads_2026', 'meta_ads_tok')}
+                      className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold flex items-center gap-1 shrink-0"
+                    >
+                      {metaCopied === 'meta_ads_tok' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>Copiar</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/70 dark:border-slate-800 text-xs space-y-2">
+                <h4 className="font-bold text-slate-900 dark:text-white">Cómo activarlo en Meta Business Suite:</h4>
+                <ol className="list-decimal pl-4 space-y-1.5 text-slate-600 dark:text-slate-300">
+                  <li>Ve a <strong>Meta Business Suite ➔ Todos los clientes potenciales ➔ Configuración de CRM</strong>.</li>
+                  <li>O desde Meta Developers, suscribe el campo <code>leadgen</code> de tu Página al Webhook URL de arriba.</li>
+                  <li>Cada formulario enviado aparecerá en la bandeja con la etiqueta <strong>Meta Ads</strong> y activará el saludo por WhatsApp.</li>
+                </ol>
+              </div>
+            </div>
+          )}
+
+          {/* 3. GOOGLE ADS */}
+          {activeTab === 'google_ads' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Target className="w-4 h-4 text-amber-500" />
+                  <span>Google Ads · Extensión de Formulario de Clientes Potenciales</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Conecta tus anuncios de Google Search, YouTube y Performance Max directamente con el agente calificativo.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    URL de Webhook en Google Ads
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={googleAdsWebhookUrl}
+                      className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                    />
+                    <button
+                      onClick={() => copyToClipboard(googleAdsWebhookUrl, 'gads_url')}
+                      className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold flex items-center gap-1 shrink-0"
+                    >
+                      {metaCopied === 'gads_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>Copiar</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Clave de Webhook (Google Key)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={settings.ads?.googleAdsKey || 'chatnova_google_key_2026'}
+                      className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                    />
+                    <button
+                      onClick={() => copyToClipboard(settings.ads?.googleAdsKey || 'chatnova_google_key_2026', 'gads_key')}
+                      className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold flex items-center gap-1 shrink-0"
+                    >
+                      {metaCopied === 'gads_key' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>Copiar</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/70 dark:border-slate-800 text-xs space-y-2">
+                <h4 className="font-bold text-slate-900 dark:text-white">Cómo configurarlo en Google Ads:</h4>
+                <ol className="list-decimal pl-4 space-y-1.5 text-slate-600 dark:text-slate-300">
+                  <li>En tu campaña de Google Ads, entra a <strong>Recursos (Assets) ➔ Formularios de clientes potenciales</strong>.</li>
+                  <li>En la sección inferior <em>"Exportar clientes potenciales con un webhook"</em>, pega la URL y la Clave de arriba.</li>
+                  <li>Haz clic en <strong>"Enviar datos de prueba"</strong> para verificar la recepción instantánea en tu Pipeline ARM.</li>
+                </ol>
+              </div>
+            </div>
+          )}
+
+          {/* 4. TIKTOK ADS */}
+          {activeTab === 'tiktok_ads' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Video className="w-4 h-4 text-pink-500" />
+                  <span>TikTok Ads · Formularios Instantáneos de Generación de Leads</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Recibe en tiempo real los prospectos captados en tus videos promocionales de TikTok.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Endpoint Webhook para TikTok Ads
                 </label>
-                <select
-                  value={calendarForm.meetingDurationMinutes}
-                  onChange={(e) => setCalendarForm({ ...calendarForm, meetingDurationMinutes: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-                >
-                  <option value={15}>15 Minutos (Llamada Rápida)</option>
-                  <option value={30}>30 Minutos (Asesoría Estándar)</option>
-                  <option value={45}>45 Minutos</option>
-                  <option value={60}>60 Minutos (Sesión Completa)</option>
-                </select>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={tiktokAdsWebhookUrl}
+                    className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                  />
+                  <button
+                    onClick={() => copyToClipboard(tiktokAdsWebhookUrl, 'tk_url')}
+                    className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold flex items-center gap-1 shrink-0"
+                  >
+                    {metaCopied === 'tk_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>Copiar</span>
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all"
-            >
-              Guardar Configuración de Calendario
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* TAB: META LEAD ADS (FACEBOOK & INSTAGRAM) */}
-      {activeTab === 'meta_ads' && (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm">
-                f
-              </div>
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                Meta Lead Ads · Formularios Instantáneos de Facebook & Instagram
-              </h3>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Conecta los formularios de anuncios de Meta para que la IA le envíe un WhatsApp de bienvenida y cualificación al prospecto en menos de 3 segundos tras enviar el anuncio.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Webhook URL para Meta Lead Ads:
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={`${adsIngestUrl}?source=meta_ads`}
-                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
-                />
-                <button
-                  onClick={() => copyToClipboard(`${adsIngestUrl}?source=meta_ads`, 'meta_ads_url')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
-                >
-                  {metaCopied === 'meta_ads_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Copiar</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Verify Token (Clave Secreta):
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value="chatnova_meta_ads_2026"
-                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
-                />
-                <button
-                  onClick={() => copyToClipboard('chatnova_meta_ads_2026', 'meta_ads_tok')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
-                >
-                  {metaCopied === 'meta_ads_tok' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Copiar</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
-            <h5 className="font-bold text-slate-900 dark:text-white">Paso a Paso en Meta Business Suite:</h5>
-            <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-400">
-              <li>Ingresa a <strong>Meta Business Suite ➔ Todos los clientes potenciales ➔ Configuración de CRM</strong>.</li>
-              <li>O en tu App de Meta Developers, añade el producto <strong>Webhooks</strong> y suscríbete al campo <code>leadgen</code> de tu página.</li>
-              <li>Pega la Webhook URL y el Verify Token arriba indicados.</li>
-              <li>Al recibir el lead, ChatNova ARM creará el contacto en la columna <em>1. Nuevo Prospecto</em> y activará la cualificación automática.</li>
-            </ol>
-          </div>
-        </div>
-      )}
-
-      {/* TAB: GOOGLE ADS LEAD FORMS */}
-      {activeTab === 'google_ads' && (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-sm">
-                G
-              </div>
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                Google Ads · Extensión de Formulario de Clientes Potenciales
-              </h3>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Recibe automáticamente a los prospectos que completan formularios en anuncios de búsqueda de Google, YouTube o campañas Máximo Rendimiento (Performance Max).
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                URL de Webhook de Google Ads:
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={`${adsIngestUrl}?source=google_ads`}
-                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
-                />
-                <button
-                  onClick={() => copyToClipboard(`${adsIngestUrl}?source=google_ads`, 'gads_url')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
-                >
-                  {metaCopied === 'gads_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Copiar</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Clave de Webhook de Google Ads (Key):
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value="chatnova_google_key_2026"
-                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
-                />
-                <button
-                  onClick={() => copyToClipboard('chatnova_google_key_2026', 'gads_key')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
-                >
-                  {metaCopied === 'gads_key' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Copiar</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
-            <h5 className="font-bold text-slate-900 dark:text-white">Paso a Paso en Google Ads:</h5>
-            <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-400">
-              <li>En Google Ads, abre tu campaña y ve a <strong>Recursos (Assets) ➔ Formularios de clientes potenciales</strong>.</li>
-              <li>Despliega la sección <em>"Exportar clientes potenciales a través de un webhook"</em>.</li>
-              <li>Pega la <strong>URL del webhook</strong> y la <strong>Clave del webhook</strong>.</li>
-              <li>Pulsa el botón <strong>"Enviar datos de prueba"</strong> en Google Ads: verás el lead llegar de inmediato a tu bandeja de ChatNova ARM.</li>
-            </ol>
-          </div>
-        </div>
-      )}
-
-      {/* TAB: TIKTOK ADS */}
-      {activeTab === 'tiktok_ads' && (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-950 flex items-center justify-center font-bold text-sm">
-                TK
-              </div>
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                TikTok Ads · Lead Generation
-              </h3>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Captura prospectos de tus anuncios de TikTok y conviértelos en citas en Google Calendar al instante.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Webhook URL para TikTok Ads (o vía Zapier/Make):
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                readOnly
-                value={`${adsIngestUrl}?source=tiktok`}
-                className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
-              />
-              <button
-                onClick={() => copyToClipboard(`${adsIngestUrl}?source=tiktok`, 'tk_url')}
-                className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
-              >
-                {metaCopied === 'tk_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>Copiar</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900 text-white space-y-2">
-            <span className="text-xs font-mono text-amber-400">
-              Ejemplo de payload JSON enviado a este webhook:
-            </span>
-            <pre className="text-xs font-mono text-slate-300 overflow-x-auto p-2 bg-slate-950/80 rounded-lg">
+              <div className="p-4 rounded-lg bg-[#090D16] text-slate-200 border border-slate-800 space-y-2">
+                <span className="text-[11px] font-mono text-amber-400 block">
+                  Estructura JSON esperada por el Webhook:
+                </span>
+                <pre className="text-xs font-mono text-slate-300 overflow-x-auto">
 {`{
-  "fullName": "Alejandro Torres",
-  "phone": "+525588990011",
-  "email": "alejandro@correo.com",
-  "channel": "tiktok",
-  "campaignName": "Campaña Departamentos Preventa",
-  "customData": {
-    "budget": "$180,000 USD",
-    "interest": "Preventa Riviera Maya"
-  }
+  "fullName": "Carlos Mendoza",
+  "phone": "+525511223344",
+  "email": "carlos@empresa.com",
+  "interestService": "Preventa Residencial"
 }`}
-            </pre>
-          </div>
-        </div>
-      )}
+                </pre>
+              </div>
+            </div>
+          )}
 
+          {/* 5. WEB WIDGET */}
+          {activeTab === 'widget' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                  Configurador del Widget & Botón Web
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Instala con una sola línea de código un botón flotante a WhatsApp o un chat web asistido por IA.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setWidgetForm({ ...widgetForm, mode: 'whatsapp_button' })}
+                  className={`p-3.5 rounded-xl border text-left transition-all ${
+                    widgetForm.mode === 'whatsapp_button'
+                      ? 'border-amber-500 bg-amber-500/10'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161F30]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <Smartphone className="w-4 h-4 text-emerald-500" />
+                    <span className="font-bold text-xs text-slate-900 dark:text-white">
+                      Modo A: Botón Flotante a WhatsApp
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Redirige al visitante a WhatsApp con un mensaje pre-configurado para iniciar la cualificación.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setWidgetForm({ ...widgetForm, mode: 'web_chat' })}
+                  className={`p-3.5 rounded-xl border text-left transition-all ${
+                    widgetForm.mode === 'web_chat'
+                      ? 'border-amber-500 bg-amber-500/10'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161F30]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <Globe className="w-4 h-4 text-blue-500" />
+                    <span className="font-bold text-xs text-slate-900 dark:text-white">
+                      Modo B: Chat Web Interactivo
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Despliega una ventana de chat embebida en el sitio web conectada en vivo con Gemini.
+                  </p>
+                </button>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#090D16] text-white border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono text-amber-400">
+                    Script HTML (WordPress, Elementor, Shopify, Webflow):
+                  </span>
+                  <button
+                    onClick={() => copyToClipboard(widgetScriptTag, 'widget')}
+                    className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    {widgetCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{widgetCopied ? 'Copiado' : 'Copiar Script'}</span>
+                  </button>
+                </div>
+                <pre className="text-xs font-mono text-slate-300 overflow-x-auto p-2 bg-black/40 rounded-lg">
+                  {widgetScriptTag}
+                </pre>
+              </div>
+
+              <form onSubmit={handleSaveWidget} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                    Número de WhatsApp Oficial
+                  </label>
+                  <input
+                    type="text"
+                    value={widgetForm.whatsappNumber}
+                    onChange={(e) => setWidgetForm({ ...widgetForm, whatsappNumber: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                    Texto del Botón Flotante
+                  </label>
+                  <input
+                    type="text"
+                    value={widgetForm.buttonText}
+                    onChange={(e) => setWidgetForm({ ...widgetForm, buttonText: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                    Saludo Inicial del Agente
+                  </label>
+                  <input
+                    type="text"
+                    value={widgetForm.greetingText}
+                    onChange={(e) => setWidgetForm({ ...widgetForm, greetingText: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                    Mensaje Pre-llenado de WhatsApp
+                  </label>
+                  <input
+                    type="text"
+                    value={widgetForm.prefilledMessage}
+                    onChange={(e) => setWidgetForm({ ...widgetForm, prefilledMessage: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div className="sm:col-span-2 flex items-center justify-between pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSavingWidget}
+                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                  >
+                    {isSavingWidget ? 'Guardando...' : 'Guardar Configuración del Widget'}
+                  </button>
+                  <a
+                    href={`${originUrl}/widget-demo.html`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:underline font-semibold"
+                  >
+                    <span>Abrir Página Demo del Widget</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* 6. EXTERNAL CRM (ODOO / PERFEX) */}
+          {activeTab === 'crm' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Database className="w-4 h-4 text-purple-500" />
+                  <span>Sincronización con Odoo, Perfex CRM o API Externa</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Envía automáticamente los datos del prospecto cualificado y la cita confirmada al CRM del cliente.
+                </p>
+              </div>
+
+              <form onSubmit={handleSaveCrm} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                      Plataforma Destino
+                    </label>
+                    <select
+                      value={crmForm.crmType}
+                      onChange={(e) => setCrmForm({ ...crmForm, crmType: e.target.value as any })}
+                      className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
+                    >
+                      <option value="odoo">Odoo CRM</option>
+                      <option value="perfex">Perfex CRM</option>
+                      <option value="custom">Webhook REST Genérico</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                      URL del Endpoint / Webhook Receptor
+                    </label>
+                    <input
+                      type="url"
+                      value={crmForm.webhookUrl}
+                      onChange={(e) => setCrmForm({ ...crmForm, webhookUrl: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-6 pt-1">
+                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={crmForm.syncOnBooking}
+                      onChange={(e) => setCrmForm({ ...crmForm, syncOnBooking: e.target.checked })}
+                      className="rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                    />
+                    <span>Disparar al agendar cita en calendario</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={crmForm.syncOnQualification}
+                      onChange={(e) => setCrmForm({ ...crmForm, syncOnQualification: e.target.checked })}
+                      className="rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                    />
+                    <span>Disparar al completar cualificación</span>
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-3 pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSavingCrm}
+                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                  >
+                    {isSavingCrm ? 'Guardando...' : 'Guardar Conexión CRM'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleTestCrm}
+                    disabled={isTestingCrm || !crmForm.webhookUrl}
+                    className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    {isTestingCrm ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    <span>Enviar Ping de Prueba</span>
+                  </button>
+                </div>
+
+                {crmTestResult && (
+                  <div
+                    className={`p-3 rounded-lg border text-xs ${
+                      crmTestResult.success
+                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    {crmTestResult.message}
+                  </div>
+                )}
+              </form>
+            </div>
+          )}
+
+          {/* 7. GOOGLE CALENDAR */}
+          {activeTab === 'calendar' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-emerald-500" />
+                  <span>Configuración de Google Calendar & Disponibilidad</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  El agente verifica los horarios hábiles configurados aquí antes de confirmar una videollamada o visita presencial.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onSaveCalendar(calendarForm);
+                }}
+                className="space-y-4"
+              >
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                    URL de Reserva (Google Calendar Appointment Schedule o Calendly)
+                  </label>
+                  <input
+                    type="url"
+                    value={calendarForm.bookingUrl}
+                    onChange={(e) => setCalendarForm({ ...calendarForm, bookingUrl: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                      Ventana Horaria de Atención
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="time"
+                        value={calendarForm.workingHours.start}
+                        onChange={(e) =>
+                          setCalendarForm({
+                            ...calendarForm,
+                            workingHours: { ...calendarForm.workingHours, start: e.target.value }
+                          })
+                        }
+                        className="px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                      />
+                      <span className="text-xs text-slate-400">a</span>
+                      <input
+                        type="time"
+                        value={calendarForm.workingHours.end}
+                        onChange={(e) =>
+                          setCalendarForm({
+                            ...calendarForm,
+                            workingHours: { ...calendarForm.workingHours, end: e.target.value }
+                          })
+                        }
+                        className="px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                      Duración por Cita
+                    </label>
+                    <select
+                      value={calendarForm.meetingDurationMinutes}
+                      onChange={(e) =>
+                        setCalendarForm({
+                          ...calendarForm,
+                          meetingDurationMinutes: Number(e.target.value)
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
+                    >
+                      <option value={15}>15 Minutos</option>
+                      <option value={30}>30 Minutos</option>
+                      <option value={45}>45 Minutos</option>
+                      <option value={60}>60 Minutos</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                >
+                  Guardar Horarios de Calendario
+                </button>
+              </form>
+            </div>
+          )}
+
+        </div>
+
+      </div>
     </div>
   );
 };

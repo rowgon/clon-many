@@ -11,73 +11,114 @@ import {
   RefreshCw,
   Sliders,
   DollarSign,
-  Calendar,
-  AlertCircle
+  Stethoscope,
+  Briefcase,
+  Wrench,
+  Camera,
+  Eye,
+  Mic,
+  Plus,
+  Trash2
 } from 'lucide-react';
 import { AgentTraining, TenantSettings } from '../../types/arm';
 
 const PLAYBOOKS = [
   {
     id: 'real_estate',
-    name: '🏢 Inmobiliaria / Bienes Raíces',
+    name: 'Inmobiliaria & Airbnb',
+    icon: Building2,
     agentName: 'Sofía',
-    businessName: 'Inmobiliaria A4R',
+    businessName: 'A4R Inmobiliaria Cancún & CDMX',
     tone: 'consultivo' as const,
-    catalogPricing: `• Asesoría de Adquisición Inmobiliaria: Sin costo inicial.
-• Departamentos Residenciales: Unidades desde $150,000 USD con alta plusvalía.
-• Locales y Oficinas Corporativas: Renta y venta en zonas prime.
-• Agendamiento: Sesiones de 30 minutos vía Google Meet con un asesor senior.`,
+    catalogPricing: `• Preventa Departamentos Tulum Eco-Chic: Desde $185,000 USD (Alberca privada).
+• Condominios Frente al Mar Cancún: Desde $340,000 USD (2 y 3 recámaras).
+• Residencial Polanco & Roma Norte (CDMX): Desde $4,800,000 MXN.
+• Agendamiento: Sesiones de 30 min vía Google Meet con broker senior.`,
     qualificationQuestions: [
-      '¿Qué rango de presupuesto tienes contemplado para tu inversión?',
-      '¿Buscas una propiedad para habitar o como inversión de renta?',
-      '¿En qué plazo estimas tomar la decisión de compra?'
+      '¿Qué rango de presupuesto en USD o MXN tienes contemplado para tu inversión?',
+      '¿Buscas la propiedad para habitar o como inversión para rentas en Airbnb?',
+      '¿En qué plazo estimas tomar la decisión o agendar recorrido virtual?'
     ]
   },
   {
     id: 'dental_clinic',
-    name: '🏥 Clínica / Salud / Dental',
+    name: 'Consultorio Odontológico',
+    icon: Stethoscope,
     agentName: 'Valentina',
-    businessName: 'Clínica Dental & Estética',
+    businessName: 'OdontoCenter Especialidades',
     tone: 'amable' as const,
-    catalogPricing: `• Valoración Dental Integral: $25 USD (o gratis con tratamiento).
-• Ortodoncia Invisible e Implantes: Planes desde $45 USD/mes con facilidades.
-• Estética Dental: Blanqueamiento láser y carillas de porcelana.
-• Agendamiento: Citas de valoración presenciales de 30 minutos.`,
+    catalogPricing: `• Consulta de Valoración + Radiografía Panorámica: $25 USD.
+• Limpieza Ultrasónica & Profilaxis: $35 USD.
+• Ortodoncia Invisible e Implantes: Planes con financiamiento mensual.
+• Agendamiento: Citas presenciales de 30 minutos de Lunes a Sábado.`,
     qualificationQuestions: [
-      '¿Qué molestia o tratamiento dental deseas atender principalmente?',
-      '¿Cuentas con seguro médico o prefieres plan de pagos directos?',
-      '¿Prefieres tu cita en horario matutino o vespertino?'
+      '¿Qué tratamiento o molestia dental deseas atender principalmente?',
+      '¿Es para paciente adulto o odontopediatría?',
+      '¿Prefieres agendar tu cita en horario de mañana o tarde?'
+    ]
+  },
+  {
+    id: 'optical_clinic',
+    name: 'Óptica & Salud Visual',
+    icon: Eye,
+    agentName: 'Lucía',
+    businessName: 'Óptica Visión Express',
+    tone: 'amable' as const,
+    catalogPricing: `• Examen de la Vista Computarizado: Gratis en la compra de tus cristales.
+• Cristales Antirreflejo + Filtro Azul (Blue Block): Desde $45 USD.
+• Lentes Progresivos Digitales + Montura de Marca: Desde $110 USD.`,
+    qualificationQuestions: [
+      '¿Ya cuentas con fórmula médica reciente o deseas agendar examen visual?',
+      '¿Buscas cristales de visión sencilla, bifocales o progresivos?',
+      '¿Qué día te queda cómodo pasar por nuestra sede para probarte monturas?'
+    ]
+  },
+  {
+    id: 'photo_events',
+    name: 'Fotografía & Eventos',
+    icon: Camera,
+    agentName: 'Camila',
+    businessName: 'Nova Studio Fotografía & Bodas',
+    tone: 'consultivo' as const,
+    catalogPricing: `• Cobertura de Bodas & Eventos (8 horas, foto + video 4K + drone): $950 USD.
+• Sesión Fotográfica Corporativa / Marca Personal: $180 USD.
+• Paquete Quinceaños & Eventos Sociales: Desde $550 USD.`,
+    qualificationQuestions: [
+      '¿Qué tipo de evento o sesión fotográfica estás planeando?',
+      '¿Para qué fecha exacta y en qué ciudad se realizará el evento?',
+      '¿Te gustaría agendar una videollamada de 15 minutos para ver el portafolio?'
+    ]
+  },
+  {
+    id: 'auto_workshop',
+    name: 'Taller Mecánico',
+    icon: Wrench,
+    agentName: 'Diego',
+    businessName: 'AutoPro Servicio Automotriz',
+    tone: 'profesional' as const,
+    catalogPricing: `• Diagnóstico Computarizado con Scanner Multimarca: $25 USD.
+• Mantenimiento Preventivo (Cambio de aceite sintético + filtros + frenos): Desde $75 USD.
+• Mecánica General, Suspensión y Aire Acondicionado: Presupuesto en 1 hora.`,
+    qualificationQuestions: [
+      '¿Qué marca, modelo y año es tu vehículo?',
+      '¿Qué falla presenta o buscas mantenimiento preventivo por kilometraje?',
+      '¿Deseas reservar un turno de recepción en el taller para mañana?'
     ]
   },
   {
     id: 'b2b_agency',
-    name: '💼 Servicios B2B / SaaS',
+    name: 'Marketing & SaaS B2B',
+    icon: Briefcase,
     agentName: 'Mateo',
-    businessName: 'Nova Growth Agencia B2B',
+    businessName: 'ChatNova IA Growth',
     tone: 'profesional' as const,
-    catalogPricing: `• Setup de Agente IA & ARM Omnicanal: $850 USD (pago único de onboarding).
-• Mensualidad de Mantenimiento y Soporte: $250 USD/mes.
-• Integración a Odoo / Perfex CRM: Incluida en el plan pro.
-• Agendamiento: Llamada de diagnóstico comercial de 20 minutos.`,
+    catalogPricing: `• Implementación Agente IA Omnicanal + CRM: Desde $150 USD/mes.
+• Gestión de Campañas Meta Ads & Google Ads: Desde $300 USD/mes.
+• Sincronización con Odoo / Perfex CRM: Incluida.`,
     qualificationQuestions: [
-      '¿Cuántos prospectos o mensajes reciben mensualmente en promedio?',
-      '¿Qué CRM o software de ventas utilizan actualmente?',
-      '¿Cuál es el principal reto que buscan resolver con IA en este momento?'
-    ]
-  },
-  {
-    id: 'automotive',
-    name: '🚗 Concesionario Autos',
-    agentName: 'Diego',
-    businessName: 'Prime Motors',
-    tone: 'persuasivo' as const,
-    catalogPricing: `• Seminuevos Certificados: Garantía de 1 año y financiamiento desde 15% de enganche.
-• Modelos Nuevos 2026: Entrega inmediata con bonos de descuento.
-• Pruebas de Manejo (Test Drive): A domicilio o en sucursal sin costo.`,
-    qualificationQuestions: [
-      '¿Buscas un vehículo sedán, SUV familiar o camioneta de trabajo?',
-      '¿Te gustaría dejar un auto a cuenta como parte del enganche?',
-      '¿Deseas que te agendemos la prueba de manejo para mañana?'
+      '¿A qué sector pertenece tu empresa y cuántos mensajes reciben al día?',
+      '¿Utilizan algún CRM actualmente (Odoo, Perfex u otro)?',
+      '¿Te gustaría agendar una demo en vivo de 20 minutos?'
     ]
   }
 ];
@@ -97,9 +138,23 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
   const [apiKey, setApiKey] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [activePlaybookId, setActivePlaybookId] = useState<string | null>('real_estate');
+  const [activePlaybookId, setActivePlaybookId] = useState<string | null>(
+    settings.specialization === 'real_estate_mexico' ? 'real_estate' : 'dental_clinic'
+  );
 
-  const applyPlaybook = (pb: typeof PLAYBOOKS[0]) => {
+  const [sandboxMessages, setSandboxMessages] = useState<
+    Array<{ role: 'user' | 'assistant'; text: string; tool?: any }>
+  >([
+    {
+      role: 'assistant',
+      text: `¡Hola! Soy ${settings.agent.agentName}, asistente de ${settings.agent.businessName}. Estoy entrenado con tu catálogo, brief y FAQs. Escríbeme como si fueras un cliente para ponerme a prueba.`
+    }
+  ]);
+  const [sandboxInput, setSandboxInput] = useState('');
+  const [isThinking, setIsThinking] = useState(false);
+  const [lastLatency, setLastLatency] = useState<number | null>(null);
+
+  const applyPlaybook = (pb: (typeof PLAYBOOKS)[0]) => {
     setActivePlaybookId(pb.id);
     const updated: AgentTraining = {
       ...agentForm,
@@ -113,21 +168,10 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
     setSandboxMessages([
       {
         role: 'assistant',
-        text: `¡Plantilla "${pb.name}" cargada! Soy ${pb.agentName} de ${pb.businessName}. Estoy listo para cualificar prospectos y agendar citas.`
+        text: `Plantilla "${pb.name}" aplicada. Soy ${pb.agentName} de ${pb.businessName}. Hazme una consulta para probar el flujo.`
       }
     ]);
   };
-
-  // Interactive Sandbox Chat State
-  const [sandboxMessages, setSandboxMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string; tool?: any }>>([
-    {
-      role: 'assistant',
-      text: `¡Hola! Soy ${settings.agent.agentName}, asistente de ${settings.agent.businessName}. Estoy listo para cualificar prospectos y agendar llamadas. Puedes hacerme preguntas como si fueras un cliente interesado.`
-    }
-  ]);
-  const [sandboxInput, setSandboxInput] = useState('');
-  const [isThinking, setIsThinking] = useState(false);
-  const [lastLatency, setLastLatency] = useState<number | null>(null);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,10 +202,13 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
         ...prev,
         { role: 'assistant', text: res.reply, tool: res.toolCall }
       ]);
-    } catch (err: any) {
+    } catch {
       setSandboxMessages((prev) => [
         ...prev,
-        { role: 'assistant', text: 'Error al contactar a Gemini en Google AI Studio. Verifica tu API Key o conexión.' }
+        {
+          role: 'assistant',
+          text: 'Error al contactar a Gemini en Google AI Studio. Verifica tu API Key o conexión.'
+        }
       ]);
     } finally {
       setIsThinking(false);
@@ -169,127 +216,135 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Header Banner */}
-      <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex flex-wrap items-center justify-between gap-4">
+    <div className="px-4 sm:px-6 py-5 space-y-5">
+      {/* Top Action Bar */}
+      <div className="px-5 py-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] flex flex-wrap items-center justify-between gap-4 shadow-2xs">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Sparkles className="w-5 h-5 text-amber-500" />
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              Estudio del Agente de IA · Google AI Studio
-            </h2>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Entrena a tu agente en 3 bloques esenciales. Sin configuraciones confusas ni parámetros abrumadores.
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-amber-500" />
+            <span>Estudio de Entrenamiento del Agente · Google AI Studio</span>
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Configura identidad, catálogo, brief corporativo, FAQs ilimitadas y reglas de cualificación.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {saveSuccess && (
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
-              Guardado con éxito
+              <span>Entrenamiento guardado</span>
             </span>
           )}
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all flex items-center gap-2 disabled:opacity-50 whitespace-nowrap shadow-2xs"
           >
-            {isSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            <span>Guardar Entrenamiento</span>
+            {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            <span>Guardar Configuración</span>
           </button>
         </div>
       </div>
 
-      {/* 2-Column Layout: Form (7 cols) + Sandbox Live Chat (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Main 2-Column Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
-        {/* Left Form: Training Cards (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-
-          {/* 1-Click Industry Playbooks Selector */}
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
-              Plantillas de Industria en 1-Clic (Marca Blanca):
-            </span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {PLAYBOOKS.map((pb) => (
-                <button
-                  type="button"
-                  key={pb.id}
-                  onClick={() => applyPlaybook(pb)}
-                  className={`p-2.5 rounded-xl text-xs font-bold border text-left transition-all ${
-                    activePlaybookId === pb.id
-                      ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300 shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'
-                  }`}
-                >
-                  <span className="block truncate">{pb.name}</span>
-                  <span className="text-[10px] text-slate-400 font-normal block mt-0.5">
-                    {pb.agentName} · {pb.tone}
-                  </span>
-                </button>
-              ))}
+        {/* Left Column: Structured Training Sections (7 cols) */}
+        <div className="lg:col-span-7 space-y-5">
+          
+          {/* Playbooks Selector */}
+          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Plantillas Pre-Entrenadas por Sector (1 Clic)
+              </span>
+              <span className="text-[11px] text-slate-400">Marca Blanca</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {PLAYBOOKS.map((pb) => {
+                const Icon = pb.icon;
+                const active = activePlaybookId === pb.id;
+                return (
+                  <button
+                    type="button"
+                    key={pb.id}
+                    onClick={() => applyPlaybook(pb)}
+                    className={`p-2.5 rounded-lg text-xs border text-left transition-all flex items-start gap-2.5 ${
+                      active
+                        ? 'bg-amber-500/12 border-amber-500/50 text-slate-900 dark:text-white font-semibold'
+                        : 'bg-slate-50/70 dark:bg-[#161F30] border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${active ? 'text-amber-500' : 'text-slate-400'}`} />
+                    <div className="min-w-0">
+                      <span className="block truncate font-semibold">{pb.name}</span>
+                      <span className="text-[10px] text-slate-400 block truncate mt-0.5">
+                        {pb.agentName} · {pb.tone}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
-          
-          {/* Block 1: Identity & Tone */}
-          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <Bot className="w-4 h-4 text-blue-500" />
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                1. Identidad y Tono del Agente
+
+          {/* Section 1: Identity & Tone */}
+          <div className="p-5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+              <Bot className="w-4 h-4 text-amber-500" />
+              <h3 className="font-bold text-xs text-slate-900 dark:text-white">
+                Identidad y Tono Conversacional
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                   Nombre del Agente
                 </label>
                 <input
                   type="text"
                   value={agentForm.agentName}
                   onChange={(e) => setAgentForm({ ...agentForm, agentName: e.target.value })}
-                  placeholder="Ej: Sofía de Ventas"
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  placeholder="Ej: Sofía"
+                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre de la Empresa
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                  Nombre Comercial del Negocio
                 </label>
                 <input
                   type="text"
                   value={agentForm.businessName}
                   onChange={(e) => setAgentForm({ ...agentForm, businessName: e.target.value })}
-                  placeholder="Ej: Inmobiliaria A4R"
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  placeholder="Ej: A4R Inmobiliaria"
+                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Tono de Conversación
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                Personalidad del Agente
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
                   { id: 'amable', label: 'Amable y Cercano' },
-                  { id: 'profesional', label: 'Profesional y Ejecutivo' },
-                  { id: 'consultivo', label: 'Consultivo y Asesor' },
-                  { id: 'persuasivo', label: 'Comercial y Directo' }
+                  { id: 'profesional', label: 'Ejecutivo' },
+                  { id: 'consultivo', label: 'Consultivo' },
+                  { id: 'persuasivo', label: 'Comercial Directo' }
                 ].map((t) => (
                   <button
                     type="button"
                     key={t.id}
                     onClick={() => setAgentForm({ ...agentForm, tone: t.id as any })}
-                    className={`p-2 rounded-xl text-xs font-semibold border text-center transition-all ${
+                    className={`px-3 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                       agentForm.tone === t.id
-                        ? 'bg-amber-500 text-slate-950 font-bold border-amber-600'
-                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                        ? 'bg-amber-500 text-slate-950 font-bold border-amber-500'
+                        : 'bg-slate-50 dark:bg-[#161F30] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-amber-500/40'
                     }`}
                   >
                     {t.label}
@@ -299,87 +354,85 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
             </div>
           </div>
 
-          {/* Block 2: Products, Services, Catalog & Company Brief */}
-          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          {/* Section 2: Catalog & Company Brief */}
+          <div className="p-5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
               <DollarSign className="w-4 h-4 text-emerald-500" />
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                2. Servicios, Catálogo y Precios
+              <h3 className="font-bold text-xs text-slate-900 dark:text-white">
+                Catálogo de Precios y Brief de la Empresa
               </h3>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Catálogo de Productos / Servicios y Rango de Precios
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                Catálogo de Productos, Propiedades o Servicios
               </label>
               <textarea
                 rows={4}
                 value={agentForm.catalogPricing}
                 onChange={(e) => setAgentForm({ ...agentForm, catalogPricing: e.target.value })}
-                placeholder="Ejemplo:&#10;• Departamentos en Preventa: Desde $150,000 USD (Enganche 20%)&#10;• Casas Residenciales: Desde $280,000 USD con crédito bancario&#10;• Modalidad Airbnb: Unidades con administración incluida"
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+                className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 font-mono leading-relaxed"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Brief de la Empresa / Políticas Comerciales / Garantías
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                Brief de la Empresa / Garantías / Métodos de Pago
               </label>
               <textarea
                 rows={4}
                 value={agentForm.companyBrief || ''}
                 onChange={(e) => setAgentForm({ ...agentForm, companyBrief: e.target.value })}
-                placeholder="Pega aquí información de la empresa para que Gemini la conozca a fondo:&#10;• Desarrolladora con 12 años de trayectoria en México y EEUU.&#10;• Entregas garantizadas con fideicomiso bancario.&#10;• Aceptamos créditos Infonavit, bancarios y recursos propios."
-                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+                className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 leading-relaxed"
               />
-              <p className="text-[11px] text-slate-400 mt-1">
-                La IA consultará este brief para resolver dudas complejas y argumentar objeciones con respaldo oficial.
-              </p>
             </div>
           </div>
 
-          {/* Block 3: Dynamic FAQs (Preguntas Frecuentes Ilimitadas) */}
-          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          {/* Section 3: Unlimited Dynamic FAQs */}
+          <div className="p-5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
               <div className="flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-amber-500" />
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  3. Preguntas Frecuentes (FAQs) Dinámicas
+                <h3 className="font-bold text-xs text-slate-900 dark:text-white">
+                  Preguntas Frecuentes (FAQs Dinámicas · {(agentForm.faqList || []).length})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  const newFaq = {
-                    id: `faq-${Date.now()}`,
-                    question: '',
-                    answer: ''
-                  };
+                  const newFaq = { id: `faq-${Date.now()}`, question: '', answer: '' };
                   setAgentForm({
                     ...agentForm,
                     faqList: [...(agentForm.faqList || []), newFaq]
                   });
                 }}
-                className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold text-xs border border-amber-500/20 flex items-center gap-1"
+                className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 font-semibold text-xs border border-amber-500/20 flex items-center gap-1"
               >
-                <span>+ Agregar FAQ</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Añadir FAQ</span>
               </button>
             </div>
 
             <div className="space-y-3">
               {(agentForm.faqList || []).map((faq, idx) => (
-                <div key={faq.id || idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div
+                  key={faq.id || idx}
+                  className="p-3.5 rounded-lg bg-slate-50/70 dark:bg-[#161F30] border border-slate-200/70 dark:border-slate-800 space-y-2"
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-400">Pregunta {idx + 1}</span>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      Pregunta Frecuente #{idx + 1}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
                         const updated = (agentForm.faqList || []).filter((_, i) => i !== idx);
                         setAgentForm({ ...agentForm, faqList: updated });
                       }}
-                      className="text-red-500 hover:text-red-600 text-xs font-semibold"
+                      className="text-slate-400 hover:text-rose-500 transition-colors p-1"
+                      title="Eliminar pregunta frecuente"
                     >
-                      Eliminar
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <input
@@ -390,8 +443,8 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
                       updated[idx].question = e.target.value;
                       setAgentForm({ ...agentForm, faqList: updated });
                     }}
-                    placeholder="Ej: ¿Qué formas de pago o enganche aceptan?"
-                    className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                    placeholder="Pregunta frecuente del cliente..."
+                    className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-semibold"
                   />
                   <textarea
                     rows={2}
@@ -401,51 +454,42 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
                       updated[idx].answer = e.target.value;
                       setAgentForm({ ...agentForm, faqList: updated });
                     }}
-                    placeholder="Respuesta recomendada para que la IA la adapte al cliente..."
-                    className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                    placeholder="Respuesta oficial que dará el agente..."
+                    className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
                   />
                 </div>
               ))}
-
-              {(!agentForm.faqList || agentForm.faqList.length === 0) && (
-                <p className="text-xs text-slate-400 italic">
-                  No hay preguntas frecuentes aún. Puedes agregar tantas como necesites (5, 10 o más).
-                </p>
-              )}
             </div>
           </div>
 
-          {/* Block 4: Dynamic Qualification Flow */}
-          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          {/* Section 4: Qualification Questions & Gemini Engine */}
+          <div className="p-5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
               <div className="flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-purple-500" />
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  4. Preguntas de Cualificación Obligatorias
+                <h3 className="font-bold text-xs text-slate-900 dark:text-white">
+                  Preguntas de Cualificación y Motor Google AI Studio
                 </h3>
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={() =>
                   setAgentForm({
                     ...agentForm,
                     qualificationQuestions: [...agentForm.qualificationQuestions, '']
-                  });
-                }}
-                className="px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 font-bold text-xs border border-purple-500/20 flex items-center gap-1"
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 font-semibold text-xs border border-purple-500/20 flex items-center gap-1"
               >
-                <span>+ Agregar Pregunta</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Añadir Pregunta</span>
               </button>
             </div>
-
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Antes de agendar una llamada con tu asesor, la IA le hará estas preguntas al prospecto para filtrar clientes calificados:
-            </p>
 
             <div className="space-y-2">
               {agentForm.qualificationQuestions.map((q, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-xs flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs flex items-center justify-center shrink-0 tabular-nums">
                     {idx + 1}
                   </span>
                   <input
@@ -456,7 +500,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
                       updated[idx] = e.target.value;
                       setAgentForm({ ...agentForm, qualificationQuestions: updated });
                     }}
-                    className="flex-1 px-3 py-1.5 rounded-lg border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="flex-1 px-3 py-1.5 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
                   />
                   {agentForm.qualificationQuestions.length > 1 && (
                     <button
@@ -465,52 +509,42 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
                         const updated = agentForm.qualificationQuestions.filter((_, i) => i !== idx);
                         setAgentForm({ ...agentForm, qualificationQuestions: updated });
                       }}
-                      className="p-1 text-slate-400 hover:text-red-500"
-                      title="Eliminar pregunta"
+                      className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors"
                     >
-                      ✕
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* Block 5: Google AI Studio API Key & Engine */}
-          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <Key className="w-4 h-4 text-amber-500" />
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                5. Motor Google AI Studio (Gemini 2.5 Flash)
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Modelo Seleccionado
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                  Modelo Google AI Studio
                 </label>
                 <select
                   value={agentForm.geminiModel || 'gemini-2.5-flash'}
                   onChange={(e) => setAgentForm({ ...agentForm, geminiModel: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
                 >
-                  <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ultrarrápido y Recomendado)</option>
+                  <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recomendado)</option>
                   <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
                   <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  GEMINI_API_KEY (Google AI Studio)
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1">
+                  <Key className="w-3.5 h-3.5 text-amber-500" />
+                  <span>GEMINI_API_KEY</span>
                 </label>
                 <input
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="AIzaSy... (dejar vacío si ya está en .env)"
-                  className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+                  placeholder="AIzaSy... (opcional si está en servidor)"
+                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
                 />
               </div>
             </div>
@@ -518,45 +552,52 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
 
         </div>
 
-        {/* Right Sandbox: Interactive Test Playground (5 cols) */}
-        <div className="lg:col-span-5 h-[700px] flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden sticky top-24">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/60">
-            <div className="flex items-center gap-2">
-              <Bot className="w-5 h-5 text-amber-500" />
+        {/* Right Column: Sticky Live Sandbox (5 cols) */}
+        <div className="lg:col-span-5 h-[660px] flex flex-col rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] shadow-xs overflow-hidden lg:sticky lg:top-20">
+          <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-[#0D121C]">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950">
+                <Bot className="w-4 h-4 stroke-[2.2]" />
+              </div>
               <div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">Sandbox de Prueba en Vivo</h3>
-                <p className="text-[11px] text-slate-400">Verifica cómo responderá a tus clientes reales</p>
+                <h3 className="font-bold text-xs text-slate-900 dark:text-white">
+                  Simulador del Agente ({agentForm.agentName})
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Prueba respuestas y agendamiento antes de publicar
+                </p>
               </div>
             </div>
 
             {lastLatency !== null && (
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold">
+              <span className="text-[10px] font-mono tabular-nums px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold">
                 {lastLatency} ms
               </span>
             )}
           </div>
 
-          {/* Sandbox Messages Scroll */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/30 dark:bg-slate-950/20">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/40 dark:bg-[#0B0F17]/50">
             {sandboxMessages.map((m, i) => (
               <div
                 key={i}
                 className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs shadow-xs ${
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                     m.role === 'user'
                       ? 'bg-blue-600 text-white'
-                      : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700'
+                      : 'bg-white dark:bg-[#161F30] text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-800'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
+                  <p className="whitespace-pre-wrap">{m.text}</p>
                 </div>
 
                 {m.tool && (
-                  <div className="mt-1 p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[10px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                  <div className="mt-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[10px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                    <span>Llamada a función: <strong>{m.tool.toolName}</strong></span>
+                    <span>
+                      Tool: <strong className="font-mono">{m.tool.toolName}</strong>
+                    </span>
                   </div>
                 )}
               </div>
@@ -565,40 +606,45 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
             {isThinking && (
               <div className="flex items-center gap-2 text-xs text-amber-500 font-medium">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>Gemini procesando y consultando agenda...</span>
+                <span>Consultando base de conocimientos y calendario...</span>
               </div>
             )}
           </div>
 
-          {/* Sandbox Input Form */}
-          <div className="p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-between gap-2 text-[11px] px-3">
-            <span className="text-slate-400 font-medium">Prueba rápida:</span>
+          <div className="px-3 py-2 border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/80 dark:bg-[#0D121C] flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-slate-400">Acción rápida:</span>
             <button
               type="button"
-              onClick={() => {
-                const audioSample = "🎤 [Nota de Voz WhatsApp · 14s]: 'Hola, buenas tardes, voy manejando por eso les mando audio. Me interesa saber qué promociones o descuentos tienen vigentes y si podemos agendar una llamada mañana.'";
-                setSandboxInput(audioSample);
-              }}
-              className="px-2 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold flex items-center gap-1 transition-all"
+              onClick={() =>
+                setSandboxInput(
+                  'Nota de voz WhatsApp (14s): Hola, voy manejando, me interesa conocer los precios y agendar una videollamada para mañana a las 11:00 AM.'
+                )
+              }
+              className="px-2.5 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-semibold flex items-center gap-1.5 transition-all"
             >
-              <span>🎤 Simular Audio / Nota de Voz</span>
+              <Mic className="w-3.5 h-3.5" />
+              <span>Simular Nota de Voz WhatsApp</span>
             </button>
           </div>
 
-          <form onSubmit={handleSandboxSubmit} className="p-3 flex items-center gap-2 bg-white dark:bg-slate-900">
+          <form
+            onSubmit={handleSandboxSubmit}
+            className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center gap-2 bg-white dark:bg-[#111722]"
+          >
             <input
               type="text"
               value={sandboxInput}
               onChange={(e) => setSandboxInput(e.target.value)}
-              placeholder="Escribe o simula una nota de voz..."
-              className="flex-1 px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+              placeholder="Escribe un mensaje de prueba..."
+              className="flex-1 px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"
             />
             <button
               type="submit"
               disabled={isThinking}
-              className="p-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition-all shadow-sm disabled:opacity-50"
+              className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-3.5 h-3.5" />
+              <span>Probar</span>
             </button>
           </form>
         </div>
