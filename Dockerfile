@@ -19,8 +19,8 @@ RUN npm ci --include=dev
 # Copiar el código fuente
 COPY . .
 
-# Compilar frontend y backend
-RUN npm run build:all
+# Compilar en modo producción (el ENV development de arriba solo sirve para instalar devDependencies)
+RUN NODE_ENV=production npm run build:all
 
 # ==========================================
 # Etapa 2: Imagen Ligera de Ejecución (Runner)

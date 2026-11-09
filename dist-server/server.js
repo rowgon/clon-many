@@ -1,5 +1,6 @@
 // server.ts
 import express from "express";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
@@ -7,12 +8,22 @@ import { GoogleGenAI } from "@google/genai";
 dotenv.config();
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
+var ROOT_DIR = fs.existsSync(path.join(__dirname, "dist")) ? __dirname : fs.existsSync(path.resolve(__dirname, "..", "dist")) ? path.resolve(__dirname, "..") : process.cwd();
+var DIST_DIR = path.join(ROOT_DIR, "dist");
+var PUBLIC_DIR = path.join(ROOT_DIR, "public");
 var app = express();
 var PORT = process.env.PORT || 3e3;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, "dist")));
-app.use(express.static(path.join(__dirname, "public")));
+app.get(["/api/webhook/meta/status", "/api/health", "/health"], (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "ChatNova ARM Platform",
+    timestamp: (/* @__PURE__ */ new Date()).toISOString()
+  });
+});
+app.use(express.static(DIST_DIR));
+app.use(express.static(PUBLIC_DIR));
 var tenantSettings = {
   id: "default",
   name: "A4R Inmobiliaria M\xE9xico & Riviera Maya",
@@ -1176,7 +1187,7 @@ app.get("/widget.js", (req, res) => {
   res.send(scriptContent);
 });
 app.get("*", (_req, res) => {
-  res.sendFile(path.join(__dirname, "dist", "index.html"));
+  res.sendFile(path.join(DIST_DIR, "index.html"));
 });
 app.listen(PORT, () => {
   console.log(`\u{1F680} ChatNova ARM Platform running on port ${PORT}`);

@@ -1,4 +1,5 @@
 import express, { Request, Response } from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
@@ -16,6 +17,13 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const ROOT_DIR = fs.existsSync(path.join(__dirname, 'dist'))
+  ? __dirname
+  : fs.existsSync(path.resolve(__dirname, '..', 'dist'))
+  ? path.resolve(__dirname, '..')
+  : process.cwd();
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -23,9 +31,18 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Healthcheck endpoints for Coolify & Docker HEALTHCHECK
+app.get(['/api/webhook/meta/status', '/api/health', '/health'], (_req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'ok',
+    service: 'ChatNova ARM Platform',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Serve frontend static files if built
-app.use(express.static(path.join(__dirname, 'dist')));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(DIST_DIR));
+app.use(express.static(PUBLIC_DIR));
 
 // -----------------------------------------------------------------------------
 // In-Memory Database & State (ARM Core)
@@ -1343,7 +1360,7 @@ app.get('/widget.js', (req: Request, res: Response) => {
 
 // Fallback HTML routing for Single Page Application
 app.get('*', (_req: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+  res.sendFile(path.join(DIST_DIR, 'index.html'));
 });
 
 // Start Server
