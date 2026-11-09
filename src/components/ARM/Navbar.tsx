@@ -13,19 +13,27 @@ import {
   Zap,
   Clock,
   CheckCircle2,
-  Database
+  Database,
+  ShieldCheck,
+  KeyRound
 } from 'lucide-react';
-import { TenantSettings } from '../../types/arm';
+import { TenantSettings, AuthSession, TenantAccountSummary } from '../../types/arm';
+
+export type ArmNavTab = 'inbox' | 'pipeline' | 'agent' | 'integrations' | 'tenants';
 
 interface NavbarProps {
-  activeTab: 'inbox' | 'pipeline' | 'agent' | 'integrations';
-  setActiveTab: (tab: 'inbox' | 'pipeline' | 'agent' | 'integrations') => void;
+  activeTab: ArmNavTab;
+  setActiveTab: (tab: ArmNavTab) => void;
   isDark: boolean;
   setIsDark: (dark: boolean) => void;
   settings: TenantSettings;
   leadsCount: number;
   unreadCount?: number;
+  session: AuthSession;
+  tenants: TenantAccountSummary[];
+  onSwitchTenant: (tenantId: string) => void;
   onOpenManual?: () => void;
+  onOpenLogin?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -36,9 +44,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   settings,
   leadsCount,
   unreadCount = 0,
-  onOpenManual
+  session,
+  tenants,
+  onSwitchTenant,
+  onOpenManual,
+  onOpenLogin
 }) => {
   const isRealEstate = settings.specialization === 'real_estate_mexico';
+  const isSuperAdmin = session.role === 'super_admin';
+  const wl = settings.whiteLabel;
+  const displayBrandName = wl?.enabled && wl.brandName ? wl.brandName : 'ChatNova';
+  const displaySubtitle =
+    wl?.enabled && wl.brandSubtitle ? wl.brandSubtitle : 'Agentic Relationship Mgmt';
+  const brandColor = wl?.enabled && wl.accentColor ? wl.accentColor : '#F59E0B';
+
   const crmLabel =
     settings.crm.crmType === 'odoo'
       ? 'Odoo CRM'
@@ -46,7 +65,26 @@ export const Navbar: React.FC<NavbarProps> = ({
       ? 'Perfex CRM'
       : 'Webhook API';
 
-  const navItems = [
+  const navItems: Array<{
+    id: ArmNavTab;
+    label: string;
+    shortLabel: string;
+    icon: React.FC<{ className?: string }>;
+    badge: string;
+    badgeHighlight: boolean;
+  }> = [
+    ...(isSuperAdmin
+      ? [
+          {
+            id: 'tenants' as const,
+            label: 'Clientes & Bases de Datos',
+            shortLabel: 'Clientes BD',
+            icon: Database,
+            badge: `${tenants.length} BDs`,
+            badgeHighlight: true
+          }
+        ]
+      : []),
     {
       id: 'inbox' as const,
       label: 'Bandeja Omnicanal',
@@ -85,56 +123,81 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       {/* Desktop Vertical Sidebar Navigation (Linear / Attio Operate Style) */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-40 border-r border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0D121C] select-none">
-        {/* Top Brand Identity */}
+        {/* Top Brand Identity (Dynamic White-Label Capable) */}
         <div className="px-4 pt-5 pb-4 border-b border-slate-200/70 dark:border-slate-800/70">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 shadow-sm shrink-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-950 shadow-sm shrink-0"
+                style={{ backgroundColor: brandColor }}
+              >
                 <Bot className="w-5 h-5 stroke-[2.2]" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                    ChatNova
+                  <span className="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white truncate">
+                    {displayBrandName}
                   </span>
-                  <span className="font-display font-extrabold text-xs px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 whitespace-nowrap">
-                    ARM
-                  </span>
+                  {!wl?.enabled && (
+                    <span className="font-display font-extrabold text-xs px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 whitespace-nowrap">
+                      ARM
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                  Agentic Relationship Mgmt
+                  {displaySubtitle}
                 </p>
               </div>
             </div>
 
             <button
               onClick={() => setIsDark(!isDark)}
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors shrink-0"
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors shrink-0 cursor-pointer"
               title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             >
               {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
             </button>
           </div>
 
-          {/* Active Workspace / Specialization Card */}
-          <div className="mt-3.5 p-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2A] border border-slate-200/80 dark:border-slate-800/80">
-            <div className="flex items-center gap-2">
-              {isRealEstate ? (
-                <Building2 className="w-4 h-4 text-amber-500 shrink-0" />
-              ) : (
-                <Layers className="w-4 h-4 text-blue-500 shrink-0" />
-              )}
-              <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                {settings.agent.businessName || settings.name}
-              </span>
-            </div>
-            <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
-              <span className="text-slate-500 dark:text-slate-400 truncate">
-                {isRealEstate ? 'Inmobiliaria MX & US' : 'Agencia Multi-Nicho'}
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium whitespace-nowrap">
+          {/* Active Workspace / Isolated DB Switcher Card */}
+          <div className="mt-3.5 p-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2A] border border-slate-200/80 dark:border-slate-800/80 space-y-2">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                {isRealEstate ? (
+                  <Building2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                ) : (
+                  <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                )}
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                  {isSuperAdmin ? 'BD Cliente Activa' : 'Espacio de Trabajo'}
+                </span>
+              </div>
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold whitespace-nowrap">
                 {settings.currency || 'USD'}
               </span>
+            </div>
+
+            {isSuperAdmin && tenants.length > 0 ? (
+              <select
+                value={session.activeTenantId}
+                onChange={(e) => onSwitchTenant(e.target.value)}
+                className="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-[#090D16] border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 cursor-pointer"
+              >
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.id})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                {settings.agent.businessName || settings.name}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+              <span className="truncate">data/tenants/{settings.id}.db.json</span>
+              <span className="text-emerald-500 font-semibold shrink-0">Aislada</span>
             </div>
           </div>
         </div>
@@ -142,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Primary Vertical Navigation */}
         <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-            Operaciones ARM
+            {isSuperAdmin ? 'Super Admin & Operaciones' : 'Operaciones ARM'}
           </div>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -151,7 +214,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   isActive
                     ? 'bg-amber-500 text-slate-950 shadow-xs font-bold'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
@@ -181,7 +244,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
 
           {/* Speed-to-Lead & ROI Telemetry Panel */}
-          <div className="pt-5">
+          <div className="pt-4">
             <div className="px-2.5 pb-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               Rendimiento en Vivo
             </div>
@@ -219,19 +282,45 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Sidebar Footer: Manual Guide & System Status */}
-        <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5 bg-slate-50/50 dark:bg-[#0A0E17]">
+        {/* Sidebar Footer: Role Session, Manual Guide & System Status */}
+        <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2 bg-slate-50/50 dark:bg-[#0A0E17]">
+          {onOpenLogin && (
+            <button
+              onClick={onOpenLogin}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#131B2A] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 text-xs transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {isSuperAdmin ? (
+                  <ShieldCheck className="w-4 h-4 text-amber-500 shrink-0" />
+                ) : (
+                  <KeyRound className="w-4 h-4 text-emerald-500 shrink-0" />
+                )}
+                <div className="text-left min-w-0">
+                  <span className="font-bold text-slate-900 dark:text-white block text-[11px] truncate">
+                    {isSuperAdmin ? 'Modo Super Admin' : 'Acceso Cliente'}
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate block">
+                    {session.userEmail}
+                  </span>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0">
+                Cambiar
+              </span>
+            </button>
+          )}
+
           {onOpenManual && (
             <button
               onClick={onOpenManual}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-all whitespace-nowrap"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-all whitespace-nowrap cursor-pointer"
             >
-              <BookOpen className="w-4 h-4 text-amber-500 shrink-0" />
+              <BookOpen className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               <span>Manual & Guía ARM</span>
             </button>
           )}
 
-          <div className="flex items-center justify-between px-2 py-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between px-2 py-0.5 text-[11px] text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
               <span className="truncate font-medium">IA Activa</span>
@@ -248,18 +337,27 @@ export const Navbar: React.FC<NavbarProps> = ({
       <header className="lg:hidden sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0D121C]/95 backdrop-blur-md">
         <div className="px-4 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 shrink-0">
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-950 shrink-0"
+              style={{ backgroundColor: brandColor }}
+            >
               <Bot className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="font-display font-extrabold text-sm text-slate-900 dark:text-white truncate">
-              ChatNova ARM
-            </span>
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate hidden sm:inline-block">
-              {settings.agent.businessName}
+              {displayBrandName}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenLogin && (
+              <button
+                onClick={onOpenLogin}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-amber-500" />
+                <span>{isSuperAdmin ? 'Admin' : 'Cliente'}</span>
+              </button>
+            )}
             {onOpenManual && (
               <button
                 onClick={onOpenManual}

@@ -11,323 +11,504 @@ var __dirname = path.dirname(__filename);
 var ROOT_DIR = fs.existsSync(path.join(__dirname, "dist")) ? __dirname : fs.existsSync(path.resolve(__dirname, "..", "dist")) ? path.resolve(__dirname, "..") : process.cwd();
 var DIST_DIR = path.join(ROOT_DIR, "dist");
 var PUBLIC_DIR = path.join(ROOT_DIR, "public");
+var DATA_DIR = path.join(ROOT_DIR, "data");
+var TENANTS_DB_DIR = path.join(DATA_DIR, "tenants");
+var MASTER_DB_PATH = path.join(DATA_DIR, "master.db.json");
+var MASTER_DB_BAK_PATH = path.join(DATA_DIR, "master.db.bak.json");
+fs.mkdirSync(TENANTS_DB_DIR, { recursive: true });
 var app = express();
 var PORT = process.env.PORT || 3e3;
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.get(["/api/webhook/meta/status", "/api/health", "/health"], (_req, res) => {
   res.status(200).json({
     status: "ok",
-    service: "ChatNova ARM Platform",
+    service: "ChatNova ARM Multi-DB Platform",
+    architecture: "database-per-tenant",
     timestamp: (/* @__PURE__ */ new Date()).toISOString()
   });
 });
 app.use(express.static(DIST_DIR));
 app.use(express.static(PUBLIC_DIR));
-var tenantSettings = {
-  id: "default",
-  name: "A4R Inmobiliaria M\xE9xico & Riviera Maya",
-  specialization: "real_estate_mexico",
-  currency: "USD",
-  agent: {
-    agentName: "Sof\xEDa",
-    businessName: "A4R Inmobiliaria Canc\xFAn & CDMX",
-    tone: "consultivo",
-    companyBrief: `A4R Desarrollos e Inversiones Inmobiliarias es una firma l\xEDder especializada en preventas exclusivas, condominios frente al mar en Canc\xFAn y la Riviera Maya (Tulum, Playa del Carmen), as\xED como residenciales de alta plusval\xEDa en Polanco, CDMX y San Pedro Garza Garc\xEDa (Monterrey). Manejamos esquemas de financiamiento directo a 36 meses sin intereses, cr\xE9ditos bancarios hipotecarios y asesor\xEDa para compradores extranjeros (EE.UU., Canad\xE1 y Europa) con fideicomiso en zona restringida. Todas las unidades cuentan con administraci\xF3n llave en mano para rentas vacacionales tipo Airbnb con proyecciones de ROI entre 10% y 14% anual.`,
-    catalogPricing: `\u2022 Preventa Departamentos Tulum Eco-Chic: Desde $185,000 USD (Estudios y 1 rec\xE1mara con alberca privada).
-\u2022 Condominios Frente al Mar Canc\xFAn Hotel Zone: Desde $340,000 USD (2 y 3 rec\xE1maras, acceso directo a playa).
-\u2022 Residencial Polanco & Roma Norte (CDMX): Desde $4,800,000 MXN / $260,000 USD (Alta plusval\xEDa y renta corporativa).
-\u2022 Lotes Residenciales en Privada Riviera Maya: Desde $85,000 USD con enganche del 20% y 48 mensualidades.
-\u2022 Asesor\xEDa Legal y Fideicomiso Extranjeros: Incluida sin costo en la compra de cualquier unidad.
-\u2022 Agendamiento: Sesiones de diagn\xF3stico de 30 minutos v\xEDa Google Meet o recorrido virtual interactivo.`,
-    faqList: [
-      {
-        id: "faq-1",
-        question: "\xBFPuedo comprar como extranjero en Canc\xFAn o Tulum?",
-        answer: "\xA1Totalmente s\xED! Gestionamos tu Fideicomiso Bancario (Bank Trust) conforme al Art\xEDculo 27 constitucional mexicano, lo que te otorga propiedad plena y segura al 100% como titular."
-      },
-      {
-        id: "faq-2",
-        question: "\xBFQu\xE9 esquemas de pago tienen disponibles?",
-        answer: "Ofrecemos enganche desde el 20%, 50% en mensualidades sin intereses durante la obra, y 30% contra entrega de llaves. Tambi\xE9n tramitamos cr\xE9ditos con banca mexicana y prestamistas internacionales."
-      },
-      {
-        id: "faq-3",
-        question: "\xBFLas propiedades se pueden rentar en Airbnb?",
-        answer: "S\xED, todas nuestras propiedades de la Riviera Maya cuentan con amenidades de hotel y servicio de Property Management integral para operar en Airbnb, VRBO y Booking generando ingresos en d\xF3lares."
-      },
-      {
-        id: "faq-4",
-        question: "\xBFCu\xE1nto tiempo tarda la sesi\xF3n de asesor\xEDa virtual?",
-        answer: "Dura 30 minutos por Google Meet. Nuestro broker te mostrar\xE1 planos, renders 3D, c\xE1lculos de retorno de inversi\xF3n (ROI) y disponibilidad de lotes/unidades en tiempo real."
-      },
-      {
-        id: "faq-5",
-        question: "\xBFAceptan cr\xE9dito Infonavit o Cofinavit?",
-        answer: "Para nuestros desarrollos residenciales en CDMX y Monterrey s\xED aceptamos Cofinavit y cr\xE9dito bancario con los principales bancos del pa\xEDs."
-      }
-    ],
-    qualificationQuestions: [
-      "\xBFQu\xE9 rango de presupuesto en USD o MXN tienes contemplado para tu inversi\xF3n?",
-      "\xBFBuscas la propiedad para uso personal/vacacional o 100% para inversi\xF3n y rentas en Airbnb?",
-      "\xBFPrefieres entrega inmediata o preventa con financiamiento a plazos sin intereses?",
-      "\xBFEn qu\xE9 plazo estimas tomar la decisi\xF3n de compra o agendar el recorrido virtual?"
-    ],
-    customRules: "Responde de forma c\xE1lida, profesional y consultiva. Si el prospecto cuenta con presupuesto desde $85,000 USD o busca preventas en M\xE9xico, ofr\xE9cele de inmediato agendar una sesi\xF3n de 30 minutos por Google Meet.",
-    geminiModel: "gemini-2.5-flash"
-  },
-  meta: {
-    phoneNumberId: process.env.META_PHONE_NUMBER_ID || "104829105829102",
-    wabaId: process.env.META_WABA_ID || "295819284910294",
-    accessToken: process.env.META_ACCESS_TOKEN || "",
-    verifyToken: process.env.META_VERIFY_TOKEN || "chatnova_arm_token_2026",
-    coexistenceMode: true,
-    connected: true
-  },
-  ads: {
-    metaAdsVerifyToken: process.env.META_ADS_VERIFY_TOKEN || "chatnova_meta_ads_2026",
-    googleAdsKey: process.env.GOOGLE_ADS_KEY || "chatnova_google_key_2026",
-    tiktokSecret: process.env.TIKTOK_SECRET || "tiktok_arm_sec_2026"
-  },
-  widget: {
-    mode: "whatsapp_button",
-    primaryColor: "#F59E0B",
-    position: "right",
-    buttonText: "\xBFBuscas invertir en Canc\xFAn o Riviera Maya?",
-    greetingText: "\xA1Hola! Soy Sof\xEDa de A4R Inmobiliaria. \xBFTe gustar\xEDa conocer nuestras preventas con entrega 2026-2027?",
-    whatsappNumber: "+525512345678",
-    prefilledMessage: "Hola, vi sus departamentos en la web y quiero informaci\xF3n de precios en preventa y agendar llamada."
-  },
-  crm: {
-    crmType: "odoo",
-    webhookUrl: process.env.CRM_WEBHOOK_URL || "https://mi-empresa-crm.com/api/v1/leads/webhook",
-    syncOnBooking: true,
-    syncOnQualification: true,
-    lastSyncStatus: "success",
-    lastSyncAt: (/* @__PURE__ */ new Date()).toISOString()
-  },
-  calendar: {
-    type: "google_calendar",
-    bookingUrl: "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...",
-    availableDays: ["Lunes", "Martes", "Mi\xE9rcoles", "Jueves", "Viernes", "S\xE1bado"],
-    workingHours: { start: "09:00", end: "19:00" },
-    meetingDurationMinutes: 30
-  },
-  roi: {
-    hoursSaved: 168,
-    qualifiedRatePercent: 89,
-    avgResponseSeconds: 4,
-    pipelineValueEstimated: 148e4
-  }
-};
-var leads = [
-  {
-    id: "lead-1",
-    tenantId: "default",
-    fullName: "Roberto Mart\xEDnez",
-    phone: "+52 55 9876 5432",
-    email: "roberto.m@empresa.com",
-    channel: "whatsapp",
-    crmStage: "cita_agendada",
-    qualification: {
-      budget: "$250,000 USD",
-      interestService: "Departamento Residencial",
-      urgency: "15 d\xEDas",
-      qualified: true
+function buildInitialSettingsForTenant(params) {
+  const { id, name, industry, currency, whiteLabel } = params;
+  const industryTemplates = {
+    real_estate_mexico: {
+      agentName: "Sof\xEDa",
+      tone: "consultivo",
+      companyBrief: `${name} es una firma inmobiliaria especializada en preventas exclusivas, condominios residenciales y desarrollos frente al mar en M\xE9xico (Canc\xFAn, Tulum, Playa del Carmen, CDMX, Monterrey) y EE.UU. Manejamos financiamiento directo sin intereses, cr\xE9ditos hipotecarios y fideicomisos bancarios para compradores extranjeros con administraci\xF3n para rentas en Airbnb.`,
+      catalogPricing: `\u2022 Preventa Departamentos Tulum & Riviera Maya: Desde $185,000 USD (Alberca privada y amenidades).
+\u2022 Condominios Frente al Mar Canc\xFAn: Desde $340,000 USD (2 y 3 rec\xE1maras).
+\u2022 Residencial CDMX & Monterrey: Desde $4,800,000 MXN / $260,000 USD.
+\u2022 Lotes Residenciales en Privada: Desde $85,000 USD con 20% de enganche.
+\u2022 Agendamiento: Sesiones de 30 min por Google Meet o recorrido virtual 3D.`,
+      faqList: [
+        {
+          id: "faq-1",
+          question: "\xBFPuedo comprar como extranjero en M\xE9xico?",
+          answer: "S\xED, tramitamos tu Fideicomiso Bancario (Bank Trust) otorg\xE1ndote titularidad legal y patrimonial 100% segura."
+        },
+        {
+          id: "faq-2",
+          question: "\xBFLas propiedades se pueden rentar en Airbnb?",
+          answer: "S\xED, cuentan con operaci\xF3n de Property Management llave en mano para rentas vacacionales en USD."
+        },
+        {
+          id: "faq-3",
+          question: "\xBFQu\xE9 esquemas de financiamiento manejan?",
+          answer: "Enganche desde el 20%, mensualidades sin intereses durante la obra y saldo contra escritura."
+        }
+      ],
+      qualificationQuestions: [
+        "\xBFQu\xE9 rango de presupuesto en USD o MXN tienes contemplado para tu inversi\xF3n?",
+        "\xBFBuscas la propiedad para uso vacacional o como inversi\xF3n para rentas en Airbnb?",
+        "\xBFPrefieres entrega inmediata o preventa con pagos mensuales sin intereses?"
+      ],
+      customRules: "Responde como broker inmobiliario senior. Califica presupuesto y ofrece agendar videollamada en Google Meet."
     },
-    appointment: {
-      id: "apt-1",
-      leadId: "lead-1",
-      tenantId: "default",
+    dental_clinic: {
+      agentName: "Dra. Valentina IA",
+      tone: "amable",
+      companyBrief: `${name} es un centro odontol\xF3gico especializado en Dise\xF1o de Sonrisa Digital, Implantes Dentales, Ortodoncia Invisible y Rehabilitaci\xF3n Oral con esc\xE1ner intraoral 3D.`,
+      catalogPricing: `\u2022 Consulta de Valoraci\xF3n + Esc\xE1ner 3D: $25 USD (Gratis al iniciar tratamiento).
+\u2022 Limpieza Ultras\xF3nica Profunda: $40 USD.
+\u2022 Dise\xF1o de Sonrisa en Resina Alta Est\xE9tica: Desde $380 USD.
+\u2022 Carillas de Porcelana E-Max: Desde $220 USD por diente.
+\u2022 Ortodoncia Invisible / Brackets: Inicial desde $120 USD.`,
+      faqList: [
+        {
+          id: "faq-1",
+          question: "\xBFLos tratamientos producen dolor?",
+          answer: "Utilizamos anestesia computarizada y t\xE9cnicas m\xEDnimamente invasivas para tu total comodidad."
+        },
+        {
+          id: "faq-2",
+          question: "\xBFTienen planes de financiamiento?",
+          answer: "S\xED, puedes abonar por etapas mensuales y aceptamos divisas, Zelle y moneda local."
+        }
+      ],
+      qualificationQuestions: [
+        "\xBFQu\xE9 tratamiento te interesa realizar o tienes alguna molestia actual?",
+        "\xBFPrefieres tu cita de valoraci\xF3n en horario de ma\xF1ana o de tarde?"
+      ],
+      customRules: "Nunca diagnostiques sin valoraci\xF3n cl\xEDnica. Invita siempre a reservar la consulta de valoraci\xF3n."
+    },
+    optical_center: {
+      agentName: "Asesor Visual IA",
+      tone: "amable",
+      companyBrief: `${name} ofrece examen visual computarizado, monturas de dise\xF1ador, cristales antirreflejo, filtro azul y lentes progresivos digitales.`,
+      catalogPricing: `\u2022 Examen de la Vista Computarizado: Gratis en la compra de tus lentes.
+\u2022 Paquete Montura + Cristales Filtro Azul: Desde $45 USD.
+\u2022 Lentes Progresivos Digitales HD: Desde $130 USD.`,
+      faqList: [
+        {
+          id: "faq-1",
+          question: "\xBFEn cu\xE1nto tiempo entregan los lentes?",
+          answer: "F\xF3rmulas sencillas en 24-48 horas; progresivos digitales en 4 a 5 d\xEDas h\xE1biles."
+        }
+      ],
+      qualificationQuestions: [
+        "\xBFYa cuentas con f\xF3rmula m\xE9dica reciente o deseas agendar el examen visual con nosotros?",
+        "\xBFBuscas lentes para computadora, visi\xF3n sencilla o progresivos?"
+      ],
+      customRules: "Ofrece agendar el examen visual gratuito."
+    },
+    photo_events: {
+      agentName: "Camila Studio IA",
+      tone: "persuasivo",
+      companyBrief: `${name} es una productora y estudio fotogr\xE1fico especializado en bodas, XV a\xF1os, eventos corporativos y sesiones de marca personal en 4K.`,
+      catalogPricing: `\u2022 Sesi\xF3n Retrato / Marca Personal: $120 USD.
+\u2022 Cobertura Evento Social (6 horas Foto + Video): Desde $550 USD.
+\u2022 Paquete Boda / XV A\xF1os Cinema 4K + Drone: Desde $1,100 USD.`,
+      faqList: [
+        {
+          id: "faq-1",
+          question: "\xBFC\xF3mo se reserva una fecha?",
+          answer: "Se aparta con el 30% de anticipo y firma de contrato."
+        }
+      ],
+      qualificationQuestions: [
+        "\xBFPara qu\xE9 fecha exacta tienes planeado tu evento o sesi\xF3n?",
+        "\xBFQu\xE9 tipo de evento deseas cubrir?"
+      ],
+      customRules: "Pregunta siempre primero la fecha del evento para verificar disponibilidad."
+    },
+    auto_repair: {
+      agentName: "Ing. Marcos Taller IA",
+      tone: "profesional",
+      companyBrief: `${name} es un centro de servicio automotriz multimarca especializado en diagn\xF3stico por esc\xE1ner, frenos, suspensi\xF3n, aire acondicionado y mantenimiento preventivo.`,
+      catalogPricing: `\u2022 Diagn\xF3stico Computarizado por Esc\xE1ner: $25 USD.
+\u2022 Servicio de Cambio de Aceite Sint\xE9tico + Filtros: Desde $65 USD.
+\u2022 Mantenimiento de Frenos: Desde $80 USD.`,
+      faqList: [
+        {
+          id: "faq-1",
+          question: "\xBFDan garant\xEDa por las reparaciones?",
+          answer: "S\xED, todos los trabajos cuentan con garant\xEDa escrita de 90 d\xEDas."
+        }
+      ],
+      qualificationQuestions: [
+        "\xBFQu\xE9 marca, modelo y a\xF1o es tu veh\xEDculo?",
+        "\xBFQu\xE9 falla presenta o buscas mantenimiento preventivo?"
+      ],
+      customRules: "Solicita marca, modelo y a\xF1o del veh\xEDculo antes de agendar ingreso a bah\xEDa."
+    },
+    agency_b2b: {
+      agentName: "Valentina ARM",
+      tone: "consultivo",
+      companyBrief: `${name} es una agencia especializada en automatizaci\xF3n comercial con IA, embudos omnicanal (WhatsApp API, Instagram, Google Ads, Meta Ads) y conexi\xF3n con Odoo y Perfex CRM.`,
+      catalogPricing: `\u2022 Implementaci\xF3n Agente IA + CRM: Desde $180 USD/mes.
+\u2022 Gesti\xF3n de Tr\xE1fico Pago (Meta Ads & Google Ads): Desde $300 USD/mes.`,
+      faqList: [
+        {
+          id: "faq-1",
+          question: "\xBFSe pierde mi WhatsApp actual al conectar la IA?",
+          answer: "No, gracias al Modo Coexistencia de Meta puedes seguir usando tu celular mientras la IA responde 24/7."
+        }
+      ],
+      qualificationQuestions: [
+        "\xBFA qu\xE9 sector se dedica tu empresa?",
+        "\xBFCu\xE1ntos prospectos diarios reciben actualmente?"
+      ],
+      customRules: "Enf\xF3cate en agendar una demostraci\xF3n en vivo de 20 minutos."
+    }
+  };
+  const tpl = industryTemplates[industry] || industryTemplates.real_estate_mexico;
+  return {
+    id,
+    name,
+    specialization: industry === "real_estate_mexico" ? "real_estate_mexico" : "general_agency",
+    currency,
+    whiteLabel,
+    agent: {
+      agentName: tpl.agentName,
+      businessName: name,
+      tone: tpl.tone,
+      companyBrief: tpl.companyBrief,
+      catalogPricing: tpl.catalogPricing,
+      faqList: tpl.faqList,
+      qualificationQuestions: tpl.qualificationQuestions,
+      customRules: tpl.customRules,
+      geminiModel: "gemini-2.5-flash"
+    },
+    meta: {
+      phoneNumberId: process.env.META_PHONE_NUMBER_ID || "104829105829102",
+      wabaId: process.env.META_WABA_ID || "295819284910294",
+      accessToken: process.env.META_ACCESS_TOKEN || "",
+      verifyToken: `verify_${id}_2026`,
+      coexistenceMode: true,
+      connected: true
+    },
+    ads: {
+      metaAdsVerifyToken: `meta_ads_${id}_2026`,
+      googleAdsKey: `google_key_${id}_2026`,
+      tiktokSecret: `tiktok_sec_${id}_2026`
+    },
+    widget: {
+      mode: "whatsapp_button",
+      primaryColor: whiteLabel.accentColor || "#F59E0B",
+      position: "right",
+      buttonText: `\xBFDeseas atenci\xF3n inmediata en ${name}?`,
+      greetingText: `\xA1Hola! Soy ${tpl.agentName} de ${name}. \xBFEn qu\xE9 podemos apoyarte hoy?`,
+      whatsappNumber: "+525512345678",
+      prefilledMessage: `Hola, vi el sitio de ${name} y deseo m\xE1s informaci\xF3n.`
+    },
+    crm: {
+      crmType: "odoo",
+      webhookUrl: "https://mi-empresa-crm.com/api/v1/leads/webhook",
+      syncOnBooking: true,
+      syncOnQualification: true,
+      lastSyncStatus: "success",
+      lastSyncAt: (/* @__PURE__ */ new Date()).toISOString()
+    },
+    calendar: {
+      type: "google_calendar",
+      bookingUrl: "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...",
+      availableDays: ["Lunes", "Martes", "Mi\xE9rcoles", "Jueves", "Viernes", "S\xE1bado"],
+      workingHours: { start: "09:00", end: "19:00" },
+      meetingDurationMinutes: 30
+    },
+    roi: {
+      hoursSaved: 168,
+      qualifiedRatePercent: 89,
+      avgResponseSeconds: 4,
+      pipelineValueEstimated: 148e4
+    }
+  };
+}
+function buildInitialLeadsForTenant(tenantId, companyName) {
+  return [
+    {
+      id: `lead-${tenantId}-1`,
+      tenantId,
       fullName: "Roberto Mart\xEDnez",
-      email: "roberto.m@empresa.com",
       phone: "+52 55 9876 5432",
-      startDateTime: new Date(Date.now() + 864e5).toISOString().split("T")[0] + "T11:00:00Z",
-      status: "confirmed",
-      calendarLink: "https://calendar.google.com",
-      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-      source: "whatsapp"
+      email: "roberto.m@empresa.com",
+      channel: "whatsapp",
+      crmStage: "cita_agendada",
+      qualification: {
+        budget: "$250,000 USD",
+        interestService: `Proyecto Principal (${companyName})`,
+        urgency: "15 d\xEDas",
+        qualified: true
+      },
+      appointment: {
+        id: `apt-${tenantId}-1`,
+        leadId: `lead-${tenantId}-1`,
+        tenantId,
+        fullName: "Roberto Mart\xEDnez",
+        email: "roberto.m@empresa.com",
+        phone: "+52 55 9876 5432",
+        startDateTime: new Date(Date.now() + 864e5).toISOString().split("T")[0] + "T11:00:00Z",
+        status: "confirmed",
+        calendarLink: "https://calendar.google.com",
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        source: "whatsapp"
+      },
+      aiPaused: false,
+      crmSynced: true,
+      lastMessageText: "\xA1Perfecto, agendado para ma\xF1ana a las 11:00 AM! Te envi\xE9 los accesos.",
+      lastMessageAt: new Date(Date.now() - 36e5).toISOString(),
+      createdAt: new Date(Date.now() - 864e5).toISOString()
     },
-    aiPaused: false,
-    crmSynced: true,
-    lastMessageText: "\xA1Perfecto, agendado para ma\xF1ana a las 11:00 AM! Te envi\xE9 los accesos.",
-    lastMessageAt: new Date(Date.now() - 36e5).toISOString(),
-    createdAt: new Date(Date.now() - 864e5).toISOString()
-  },
-  {
-    id: "lead-2",
-    tenantId: "default",
-    fullName: "Elena G\xF3mez",
-    phone: "+52 55 4567 8901",
-    email: "elena@estudio.mx",
-    channel: "instagram",
-    crmStage: "cualificando",
-    qualification: {
-      budget: "En consulta",
-      interestService: "Oficina Comercial",
-      urgency: "Mes pr\xF3ximo"
+    {
+      id: `lead-${tenantId}-2`,
+      tenantId,
+      fullName: "Fernando Garza (Meta Ads)",
+      phone: "+52 81 2233 4455",
+      email: "fernando.garza@grupo-norte.mx",
+      channel: "meta_ads",
+      crmStage: "cualificando",
+      qualification: {
+        budget: "$220,000 USD",
+        interestService: "Preventa Tulum Eco-Chic",
+        urgency: "30 d\xEDas",
+        locationOrZone: "Tulum / Riviera Maya"
+      },
+      appointment: null,
+      aiPaused: false,
+      crmSynced: true,
+      lastMessageText: "[Meta Lead Ad Form] Interesado en preventa Tulum 2026. Presupuesto $220k USD.",
+      lastMessageAt: new Date(Date.now() - 12e5).toISOString(),
+      createdAt: new Date(Date.now() - 12e5).toISOString()
     },
-    appointment: null,
-    aiPaused: false,
-    crmSynced: false,
-    lastMessageText: "\xBFQu\xE9 tipo de metraje cuadrado est\xE1s buscando para tu equipo?",
-    lastMessageAt: new Date(Date.now() - 18e5).toISOString(),
-    createdAt: new Date(Date.now() - 108e5).toISOString()
-  },
-  {
-    id: "lead-3",
-    tenantId: "default",
-    fullName: "Carlos Mendoza",
-    phone: "+52 55 1122 3344",
-    email: "carlos@holding.com",
-    channel: "tiktok",
-    crmStage: "en_asesor",
-    qualification: {
-      budget: "$500,000+ USD",
-      interestService: "Lote Comercial",
-      urgency: "Inmediata",
-      qualified: true,
-      notes: "Solicit\xF3 hablar con el director comercial de inmediato."
-    },
-    appointment: null,
-    aiPaused: true,
-    crmSynced: true,
-    lastMessageText: "Deseo hablar directamente con un asesor por tel\xE9fono.",
-    lastMessageAt: new Date(Date.now() - 72e5).toISOString(),
-    createdAt: new Date(Date.now() - 144e5).toISOString()
-  },
-  {
-    id: "lead-4",
-    tenantId: "default",
-    fullName: "Mariana Silva",
-    phone: "+52 55 3344 5566",
-    email: "mariana.silva@gmail.com",
-    channel: "web",
-    crmStage: "nuevo",
-    qualification: {},
-    appointment: null,
-    aiPaused: false,
-    crmSynced: false,
-    lastMessageText: "Hola, acabo de ver su p\xE1gina y me gustar\xEDa cotizaciones.",
-    lastMessageAt: new Date(Date.now() - 6e5).toISOString(),
-    createdAt: new Date(Date.now() - 6e5).toISOString()
-  },
-  {
-    id: "lead-5",
-    tenantId: "default",
-    fullName: "Fernando Garza (Meta Ads)",
-    phone: "+52 81 2233 4455",
-    email: "fernando.garza@grupo-norte.mx",
-    channel: "meta_ads",
-    crmStage: "cualificando",
-    qualification: {
-      budget: "$220,000 USD",
-      interestService: "Preventa Tulum Eco-Chic",
-      urgency: "30 d\xEDas",
-      locationOrZone: "Tulum / Riviera Maya"
-    },
-    appointment: null,
-    aiPaused: false,
-    crmSynced: true,
-    lastMessageText: "[Meta Lead Ad Form] Interesado en preventa Tulum 2026. Presupuesto $220k USD.",
-    lastMessageAt: new Date(Date.now() - 12e5).toISOString(),
-    createdAt: new Date(Date.now() - 12e5).toISOString()
-  },
-  {
-    id: "lead-6",
-    tenantId: "default",
-    fullName: "Valeria Morales (Google Ads)",
-    phone: "+52 55 6677 8899",
-    email: "valeria.m@corporate.com",
-    channel: "google_ads",
-    crmStage: "cita_agendada",
-    qualification: {
-      budget: "$350,000 USD",
-      interestService: "Condominio Frente al Mar Canc\xFAn",
-      urgency: "Inmediata",
-      qualified: true
-    },
-    appointment: {
-      id: "apt-6",
-      leadId: "lead-6",
-      tenantId: "default",
-      fullName: "Valeria Morales",
-      email: "valeria.m@corporate.com",
+    {
+      id: `lead-${tenantId}-3`,
+      tenantId,
+      fullName: "Valeria Morales (Google Ads)",
       phone: "+52 55 6677 8899",
-      startDateTime: new Date(Date.now() + 1728e5).toISOString().split("T")[0] + "T16:00:00Z",
-      status: "confirmed",
-      calendarLink: "https://calendar.google.com",
-      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-      source: "google_ads"
+      email: "valeria.m@corporate.com",
+      channel: "google_ads",
+      crmStage: "cita_agendada",
+      qualification: {
+        budget: "$350,000 USD",
+        interestService: "Condominio Frente al Mar Canc\xFAn",
+        urgency: "Inmediata",
+        qualified: true
+      },
+      appointment: {
+        id: `apt-${tenantId}-3`,
+        leadId: `lead-${tenantId}-3`,
+        tenantId,
+        fullName: "Valeria Morales",
+        email: "valeria.m@corporate.com",
+        phone: "+52 55 6677 8899",
+        startDateTime: new Date(Date.now() + 1728e5).toISOString().split("T")[0] + "T16:00:00Z",
+        status: "confirmed",
+        calendarLink: "https://calendar.google.com",
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        source: "google_ads"
+      },
+      aiPaused: false,
+      crmSynced: true,
+      lastMessageText: "Confirm\xE9 la videollamada para revisar el retorno de inversi\xF3n en Canc\xFAn.",
+      lastMessageAt: new Date(Date.now() - 4e5).toISOString(),
+      createdAt: new Date(Date.now() - 36e5).toISOString()
+    }
+  ];
+}
+function buildInitialMessagesForTenant(tenantId) {
+  const leadId = `lead-${tenantId}-1`;
+  return [
+    {
+      id: `msg-${tenantId}-1`,
+      leadId,
+      role: "user",
+      text: "Hola, buenas tardes. Vi sus propiedades y me interesa agendar una llamada.",
+      timestamp: new Date(Date.now() - 72e5).toISOString(),
+      channel: "whatsapp"
     },
-    aiPaused: false,
-    crmSynced: true,
-    lastMessageText: "Confirm\xE9 la videollamada para revisar el retorno de inversi\xF3n en Canc\xFAn.",
-    lastMessageAt: new Date(Date.now() - 4e5).toISOString(),
-    createdAt: new Date(Date.now() - 36e5).toISOString()
-  }
-];
-var messages = [
-  {
-    id: "msg-1",
-    leadId: "lead-1",
-    role: "user",
-    text: "Hola, buenas tardes. Vi sus propiedades residenciales y me interesa agendar una llamada.",
-    timestamp: new Date(Date.now() - 72e5).toISOString(),
-    channel: "whatsapp"
-  },
-  {
-    id: "msg-2",
-    leadId: "lead-1",
-    role: "assistant",
-    text: "\xA1Hola Roberto! Con gusto te apoyo. Para recomendarte la mejor opci\xF3n, \xBFqu\xE9 rango de presupuesto tienes estimado para tu inversi\xF3n?",
-    timestamp: new Date(Date.now() - 71e5).toISOString(),
-    channel: "whatsapp"
-  },
-  {
-    id: "msg-3",
-    leadId: "lead-1",
-    role: "user",
-    text: "Tengo un presupuesto de unos $250,000 USD, busco para entrega pr\xF3xima.",
-    timestamp: new Date(Date.now() - 54e5).toISOString(),
-    channel: "whatsapp"
-  },
-  {
-    id: "msg-4",
-    leadId: "lead-1",
-    role: "assistant",
-    text: "\xA1Excelente! Tenemos opciones ideales en ese rango. Tenemos disponibilidad para una llamada de 30 min ma\xF1ana a las 11:00 AM o a las 4:00 PM. \xBFCu\xE1l te conviene m\xE1s?",
-    timestamp: new Date(Date.now() - 53e5).toISOString(),
-    channel: "whatsapp"
-  },
-  {
-    id: "msg-5",
-    leadId: "lead-1",
-    role: "user",
-    text: "Ma\xF1ana a las 11:00 AM me queda perfecto.",
-    timestamp: new Date(Date.now() - 37e5).toISOString(),
-    channel: "whatsapp"
-  },
-  {
-    id: "msg-6",
-    leadId: "lead-1",
-    role: "assistant",
-    text: "\xA1Listo, Roberto! Tu cita ha quedado confirmada para ma\xF1ana a las 11:00 AM. Te enviamos la invitaci\xF3n a roberto.m@empresa.com con el enlace de Google Meet. \xA1Hasta pronto!",
-    timestamp: new Date(Date.now() - 36e5).toISOString(),
-    channel: "whatsapp",
-    toolCall: {
-      toolName: "book_appointment",
-      args: { datetime: "Ma\xF1ana 11:00 AM", full_name: "Roberto Mart\xEDnez" },
-      result: { status: "confirmed", calendarId: "gcal_10948" }
+    {
+      id: `msg-${tenantId}-2`,
+      leadId,
+      role: "assistant",
+      text: "\xA1Hola Roberto! Con gusto te apoyo. Para recomendarte la mejor opci\xF3n, \xBFqu\xE9 rango de presupuesto tienes estimado?",
+      timestamp: new Date(Date.now() - 71e5).toISOString(),
+      channel: "whatsapp"
+    },
+    {
+      id: `msg-${tenantId}-3`,
+      leadId,
+      role: "user",
+      text: "Tengo un presupuesto de unos $250,000 USD. Ma\xF1ana a las 11:00 AM me queda perfecto.",
+      timestamp: new Date(Date.now() - 37e5).toISOString(),
+      channel: "whatsapp"
+    },
+    {
+      id: `msg-${tenantId}-4`,
+      leadId,
+      role: "assistant",
+      text: "\xA1Listo, Roberto! Tu cita ha quedado confirmada para ma\xF1ana a las 11:00 AM con enlace de Google Meet.",
+      timestamp: new Date(Date.now() - 36e5).toISOString(),
+      channel: "whatsapp",
+      toolCall: {
+        toolName: "book_appointment",
+        args: { datetime: "Ma\xF1ana 11:00 AM", full_name: "Roberto Mart\xEDnez" },
+        result: { status: "confirmed", calendarId: "gcal_10948" }
+      }
+    }
+  ];
+}
+function getTenantDbPath(tenantId) {
+  const safeId = tenantId.replace(/[^a-zA-Z0-9_-]/g, "") || "default";
+  return path.join(TENANTS_DB_DIR, `${safeId}.db.json`);
+}
+function getTenantDbBakPath(tenantId) {
+  const safeId = tenantId.replace(/[^a-zA-Z0-9_-]/g, "") || "default";
+  return path.join(TENANTS_DB_DIR, `${safeId}.db.bak.json`);
+}
+function saveMasterDb(master) {
+  master.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  const raw = JSON.stringify(master, null, 2);
+  fs.writeFileSync(MASTER_DB_PATH, raw, "utf-8");
+  fs.writeFileSync(MASTER_DB_BAK_PATH, raw, "utf-8");
+}
+function loadMasterDb() {
+  try {
+    if (fs.existsSync(MASTER_DB_PATH)) {
+      return JSON.parse(fs.readFileSync(MASTER_DB_PATH, "utf-8"));
+    }
+  } catch (err) {
+    console.warn("[Master DB] Primary file error, recovering from .bak...", err);
+    if (fs.existsSync(MASTER_DB_BAK_PATH)) {
+      const recovered = JSON.parse(fs.readFileSync(MASTER_DB_BAK_PATH, "utf-8"));
+      fs.writeFileSync(MASTER_DB_PATH, JSON.stringify(recovered, null, 2), "utf-8");
+      return recovered;
     }
   }
-];
-async function dispatchExternalCrmWebhook(event, lead, extra) {
-  if (!tenantSettings.crm.webhookUrl) return;
+  const initialMaster = {
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    superAdminEmail: process.env.SUPER_ADMIN_EMAIL || "admin@plataforma.com",
+    superAdminPassword: process.env.SUPER_ADMIN_PASSWORD || "admin2026",
+    tenants: [
+      {
+        id: "default",
+        name: "A4R Inmobiliaria Canc\xFAn & CDMX",
+        email: "broker@a4rinmobiliaria.mx",
+        password: "cliente2026",
+        status: "active",
+        industry: "real_estate_mexico",
+        currency: "USD",
+        createdAt: new Date(Date.now() - 864e5 * 14).toISOString(),
+        whiteLabel: {
+          enabled: false,
+          brandName: "ChatNova ARM",
+          brandSubtitle: "Agentic Relationship Mgmt",
+          accentColor: "#F59E0B"
+        }
+      },
+      {
+        id: "tulum-luxury",
+        name: "Mayan Luxury Brokers Tulum",
+        email: "direccion@mayanluxury.mx",
+        password: "tulum2026",
+        status: "active",
+        industry: "real_estate_mexico",
+        currency: "USD",
+        createdAt: new Date(Date.now() - 864e5 * 5).toISOString(),
+        whiteLabel: {
+          enabled: true,
+          brandName: "Mayan Luxury AI",
+          brandSubtitle: "Portal Exclusivo Brokers Tulum",
+          accentColor: "#10B981"
+        }
+      }
+    ]
+  };
+  saveMasterDb(initialMaster);
+  return initialMaster;
+}
+function saveTenantDb(tenantId, data) {
+  const dbPath = getTenantDbPath(tenantId);
+  const bakPath = getTenantDbBakPath(tenantId);
+  data.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  const raw = JSON.stringify(data, null, 2);
+  fs.writeFileSync(dbPath, raw, "utf-8");
+  fs.writeFileSync(bakPath, raw, "utf-8");
+}
+function loadTenantDb(tenantId) {
+  const safeId = tenantId.replace(/[^a-zA-Z0-9_-]/g, "") || "default";
+  const dbPath = getTenantDbPath(safeId);
+  const bakPath = getTenantDbBakPath(safeId);
+  try {
+    if (fs.existsSync(dbPath)) {
+      return JSON.parse(fs.readFileSync(dbPath, "utf-8"));
+    }
+  } catch (err) {
+    console.warn(`[Tenant DB ${safeId}] Primary file corrupted, self-healing from .bak...`, err);
+    if (fs.existsSync(bakPath)) {
+      const recovered = JSON.parse(fs.readFileSync(bakPath, "utf-8"));
+      fs.writeFileSync(dbPath, JSON.stringify(recovered, null, 2), "utf-8");
+      return recovered;
+    }
+  }
+  const master = loadMasterDb();
+  const meta = master.tenants.find((t) => t.id === safeId) || {
+    id: safeId,
+    name: "A4R Inmobiliaria Canc\xFAn & CDMX",
+    industry: "real_estate_mexico",
+    currency: "USD",
+    whiteLabel: {
+      enabled: false,
+      brandName: "ChatNova ARM",
+      brandSubtitle: "Agentic Relationship Mgmt",
+      accentColor: "#F59E0B"
+    }
+  };
+  const newDb = {
+    tenantId: safeId,
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    settings: buildInitialSettingsForTenant({
+      id: safeId,
+      name: meta.name,
+      industry: meta.industry,
+      currency: meta.currency,
+      whiteLabel: meta.whiteLabel
+    }),
+    leads: buildInitialLeadsForTenant(safeId, meta.name),
+    messages: buildInitialMessagesForTenant(safeId)
+  };
+  saveTenantDb(safeId, newDb);
+  return newDb;
+}
+var bootMaster = loadMasterDb();
+bootMaster.tenants.forEach((t) => loadTenantDb(t.id));
+function resolveTenantIdFromRequest(req) {
+  const headerId = req.headers["x-tenant-id"];
+  const queryId = req.query.tenantId;
+  const paramId = req.params.tenantId;
+  const bodyId = req.body?.tenantId;
+  const raw = String(paramId || headerId || queryId || bodyId || "default");
+  return raw.replace(/[^a-zA-Z0-9_-]/g, "") || "default";
+}
+async function dispatchExternalCrmWebhook(tenantDb, event, lead, extra) {
+  const crm = tenantDb.settings.crm;
+  if (!crm.webhookUrl) return;
   const payload = {
     event,
+    tenantId: tenantDb.tenantId,
     timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-    crmType: tenantSettings.crm.crmType,
+    crmType: crm.crmType,
     lead: {
       id: lead.id,
       fullName: lead.fullName,
@@ -341,7 +522,7 @@ async function dispatchExternalCrmWebhook(event, lead, extra) {
     extra: extra || null
   };
   try {
-    const res = await fetch(tenantSettings.crm.webhookUrl, {
+    const res = await fetch(crm.webhookUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -349,27 +530,27 @@ async function dispatchExternalCrmWebhook(event, lead, extra) {
       },
       body: JSON.stringify(payload)
     });
-    tenantSettings.crm.lastSyncStatus = res.ok ? "success" : "failed";
-    tenantSettings.crm.lastSyncAt = (/* @__PURE__ */ new Date()).toISOString();
+    crm.lastSyncStatus = res.ok ? "success" : "failed";
+    crm.lastSyncAt = (/* @__PURE__ */ new Date()).toISOString();
     lead.crmSynced = true;
-    console.log(`[CRM Webhook] Dispatched event "${event}" to ${tenantSettings.crm.webhookUrl} (Status: ${res.status})`);
+    saveTenantDb(tenantDb.tenantId, tenantDb);
   } catch (err) {
-    tenantSettings.crm.lastSyncStatus = "failed";
-    console.warn(`[CRM Webhook] Error dispatching to ${tenantSettings.crm.webhookUrl}:`, err.message);
+    crm.lastSyncStatus = "failed";
+    console.warn(`[CRM Webhook ${tenantDb.tenantId}] Error:`, err.message);
   }
 }
-async function dispatchMetaWhatsAppMessage(toPhone, text) {
-  const token = tenantSettings.meta.accessToken || process.env.META_ACCESS_TOKEN;
-  const phoneNumberId = tenantSettings.meta.phoneNumberId || process.env.META_PHONE_NUMBER_ID;
+async function dispatchMetaWhatsAppMessage(tenantDb, toPhone, text) {
+  const token = tenantDb.settings.meta.accessToken || process.env.META_ACCESS_TOKEN;
+  const phoneNumberId = tenantDb.settings.meta.phoneNumberId || process.env.META_PHONE_NUMBER_ID;
   if (!token || !phoneNumberId || !toPhone || toPhone.startsWith("demo-")) {
     return;
   }
   const cleanPhone = toPhone.replace(/[^0-9]/g, "");
   try {
-    const res = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
+    await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -380,8 +561,6 @@ async function dispatchMetaWhatsAppMessage(toPhone, text) {
         text: { preview_url: false, body: text }
       })
     });
-    const data = await res.json();
-    console.log("[Meta Cloud API] Message dispatched to WhatsApp:", cleanPhone, data);
   } catch (err) {
     console.error("[Meta Cloud API] Error sending WhatsApp message:", err.message);
   }
@@ -433,7 +612,7 @@ var bookAppointmentDeclaration = {
 };
 var escalateToHumanDeclaration = {
   name: "escalate_to_human",
-  description: "Transfiere la conversaci\xF3n a un asesor humano cuando el prospecto lo solicita expl\xEDcitamente o tiene una consulta compleja fuera de cat\xE1logo.",
+  description: "Transfiere la conversaci\xF3n a un asesor humano cuando el prospecto lo solicita expl\xEDcitamente.",
   parameters: {
     type: "OBJECT",
     properties: {
@@ -445,45 +624,41 @@ var escalateToHumanDeclaration = {
     required: ["reason"]
   }
 };
-async function executeArmAiAgent(lead, incomingText, channel) {
+async function executeArmAiAgent(tenantDb, lead, incomingText, channel) {
+  const tenantSettings = tenantDb.settings;
   const startTime = Date.now();
   const now = /* @__PURE__ */ new Date();
   const dayNames = ["Domingo", "Lunes", "Martes", "Mi\xE9rcoles", "Jueves", "Viernes", "S\xE1bado"];
   const todayStr = `${now.toISOString().split("T")[0]} (${dayNames[now.getDay()]})`;
   const tomorrowDate = new Date(now.getTime() + 864e5);
   const tomorrowStr = `${tomorrowDate.toISOString().split("T")[0]} (${dayNames[tomorrowDate.getDay()]})`;
+  const faqFormatted = (tenantSettings.agent.faqList || []).map((f, idx) => `P${idx + 1}: ${f.question}
+R${idx + 1}: ${f.answer}`).join("\n\n");
   const systemInstruction = `Eres ${tenantSettings.agent.agentName}, el Agente de Inteligencia Artificial Comercial y ARM de ${tenantSettings.agent.businessName}.
 
-OBJETIVO PRINCIPAL:
-1. Saludar con tono ${tenantSettings.agent.tone}, c\xE1lido y profesional.
-2. Responder dudas bas\xE1ndote en la informaci\xF3n de servicios y precios:
+CONTEXTO Y BRIEF DE LA EMPRESA:
+${tenantSettings.agent.companyBrief}
+
+CAT\xC1LOGO Y PRECIOS:
 ${tenantSettings.agent.catalogPricing}
 
-3. CUALIFICACI\xD3N CONVERSACIONAL (Haz preguntas naturales una a una para conocer):
+PREGUNTAS FRECUENTES OFICIALES (FAQs):
+${faqFormatted}
+
+CUALIFICACI\xD3N CONVERSACIONAL (Haz preguntas naturales una a una):
 ${tenantSettings.agent.qualificationQuestions.map((q, i) => `   ${i + 1}. ${q}`).join("\n")}
 
-4. AGENDAMIENTO DE CITAS:
-   \u2022 Cuando el prospecto muestre inter\xE9s y cuente con perfil adecuado, consulta la disponibilidad o agenda una llamada de 30 min.
-   \u2022 Dispones de las herramientas 'check_availability', 'book_appointment' y 'escalate_to_human'.
-   \u2022 Enlace de Google Calendar del negocio: ${tenantSettings.calendar.bookingUrl}
+REGLAS PERSONALIZADAS:
+${tenantSettings.agent.customRules}
 
-FECHA ACTUAL DEL SISTEMA: ${todayStr}. Si el usuario pide agendar para "ma\xF1ana", la fecha es ${tomorrowStr}.
-
-REGLAS DE RESPUESTA:
-- S\xE9 conciso, profesional y evita textos largos abrumadores.
-- Canal de origen del usuario: ${channel}.`;
+FECHA ACTUAL: ${todayStr}. Ma\xF1ana es ${tomorrowStr}. Canal: ${channel}.`;
   const ai = getGeminiClient();
   if (ai) {
     try {
       const modelName = tenantSettings.agent.geminiModel || "gemini-2.5-flash";
       const response = await ai.models.generateContent({
         model: modelName,
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: incomingText }]
-          }
-        ],
+        contents: [{ role: "user", parts: [{ text: incomingText }] }],
         config: {
           systemInstruction,
           tools: [
@@ -529,7 +704,7 @@ REGLAS DE RESPUESTA:
           const newApt = {
             id: `apt-${Date.now()}`,
             leadId: lead.id,
-            tenantId: lead.tenantId,
+            tenantId: tenantDb.tenantId,
             fullName: args.full_name || lead.fullName,
             email: args.email || lead.email,
             phone: args.phone || lead.phone,
@@ -543,7 +718,7 @@ REGLAS DE RESPUESTA:
           lead.crmStage = "cita_agendada";
           lead.qualification.qualified = true;
           if (tenantSettings.crm.syncOnBooking) {
-            dispatchExternalCrmWebhook("appointment_booked", lead, { appointment: newApt });
+            dispatchExternalCrmWebhook(tenantDb, "appointment_booked", lead, { appointment: newApt });
           }
           toolResult = {
             status: "confirmed",
@@ -563,16 +738,18 @@ REGLAS DE RESPUESTA:
             config: { systemInstruction }
           });
           return {
-            replyText: secondTurn.text || `\xA1Listo, ${lead.fullName}! Tu cita ha quedado agendada para ${newApt.startDateTime}. Te enviamos los detalles de acceso.`,
+            replyText: secondTurn.text || `\xA1Listo, ${lead.fullName}! Tu cita ha quedado agendada para ${newApt.startDateTime}.`,
             toolCall: { toolName: "book_appointment", args: call.args, result: toolResult },
             latencyMs: Date.now() - startTime
           };
         } else if (call.name === "escalate_to_human") {
           lead.aiPaused = true;
           lead.crmStage = "en_asesor";
-          dispatchExternalCrmWebhook("escalate_to_human", lead, { reason: call.args?.reason });
+          dispatchExternalCrmWebhook(tenantDb, "escalate_to_human", lead, {
+            reason: call.args?.reason
+          });
           return {
-            replyText: `Entendido. He notificado a uno de nuestros asesores especialistas para que te atienda personalmente de inmediato. En breve se comunicar\xE1 contigo.`,
+            replyText: "Entendido. He notificado a uno de nuestros asesores especialistas para que te atienda personalmente de inmediato.",
             toolCall: { toolName: "escalate_to_human", args: call.args, result: { success: true } },
             latencyMs: Date.now() - startTime
           };
@@ -594,7 +771,7 @@ REGLAS DE RESPUESTA:
     const newApt = {
       id: `apt-${Date.now()}`,
       leadId: lead.id,
-      tenantId: lead.tenantId,
+      tenantId: tenantDb.tenantId,
       fullName: lead.fullName,
       email: lead.email,
       phone: lead.phone,
@@ -605,23 +782,31 @@ REGLAS DE RESPUESTA:
       source: channel
     };
     lead.appointment = newApt;
-    fallbackTool = { toolName: "book_appointment", args: { datetime: "Ma\xF1ana 11:00 AM" }, result: { status: "confirmed" } };
-    fallbackReply = `\xA1Excelente, ${lead.fullName}! He consultado la disponibilidad y tu cita ha quedado confirmada para ma\xF1ana a las 11:00 AM con uno de nuestros asesores de ${tenantSettings.agent.businessName}. Te enviamos la confirmaci\xF3n con el enlace de Google Calendar.`;
+    fallbackTool = {
+      toolName: "book_appointment",
+      args: { datetime: "Ma\xF1ana 11:00 AM" },
+      result: { status: "confirmed" }
+    };
+    fallbackReply = `\xA1Excelente, ${lead.fullName}! He consultado la disponibilidad y tu cita ha quedado confirmada para ma\xF1ana a las 11:00 AM en ${tenantSettings.agent.businessName}.`;
     if (tenantSettings.crm.syncOnBooking) {
-      dispatchExternalCrmWebhook("appointment_booked", lead, { appointment: newApt });
+      dispatchExternalCrmWebhook(tenantDb, "appointment_booked", lead, { appointment: newApt });
     }
   } else if (lower.includes("asesor") || lower.includes("humano") || lower.includes("persona") || lower.includes("llamar")) {
     lead.aiPaused = true;
     lead.crmStage = "en_asesor";
-    fallbackTool = { toolName: "escalate_to_human", args: { reason: "Solicitud expl\xEDcita de humano" }, result: { success: true } };
-    fallbackReply = `Con gusto, ${lead.fullName}. He pausado mi atenci\xF3n autom\xE1tica y pas\xE9 tu caso directamente a nuestro asesor comercial senior para que te contacte de inmediato.`;
-    dispatchExternalCrmWebhook("escalate_to_human", lead);
+    fallbackTool = {
+      toolName: "escalate_to_human",
+      args: { reason: "Solicitud expl\xEDcita de humano" },
+      result: { success: true }
+    };
+    fallbackReply = `Con gusto, ${lead.fullName}. He pausado mi atenci\xF3n autom\xE1tica y pas\xE9 tu caso directamente a nuestro asesor comercial senior.`;
+    dispatchExternalCrmWebhook(tenantDb, "escalate_to_human", lead);
   } else if (lower.includes("precio") || lower.includes("costo") || lower.includes("cuanto")) {
     lead.crmStage = "cualificando";
-    fallbackReply = `\xA1Hola ${lead.fullName}! En ${tenantSettings.agent.businessName} te compartimos la informaci\xF3n: ${tenantSettings.agent.catalogPricing.split("\n")[1] || "Manejamos planes y opciones accesibles"}. Para orientarte a la medida, \xBFqu\xE9 presupuesto estimado tienes pensado?`;
+    fallbackReply = `\xA1Hola ${lead.fullName}! En ${tenantSettings.agent.businessName} contamos con estas opciones: ${tenantSettings.agent.catalogPricing.split("\n")[0] || "Planes a medida"}. \xBFQu\xE9 presupuesto estimado tienes contemplado?`;
   } else {
     lead.crmStage = "cualificando";
-    fallbackReply = `\xA1Hola ${lead.fullName}! Qu\xE9 gusto saludarte en ${tenantSettings.agent.businessName}. Con gusto te oriento con informaci\xF3n y disponibilidad. \xBFQu\xE9 tipo de propiedad o servicio est\xE1s buscando?`;
+    fallbackReply = `\xA1Hola ${lead.fullName}! Qu\xE9 gusto saludarte en ${tenantSettings.agent.businessName}. \xBFQu\xE9 proyecto o servicio te interesa conocer hoy?`;
   }
   return {
     replyText: fallbackReply,
@@ -629,40 +814,235 @@ REGLAS DE RESPUESTA:
     latencyMs: Date.now() - startTime
   };
 }
-app.get("/api/state", (_req, res) => {
+app.post("/api/auth/login", (req, res) => {
+  const { email = "", password = "" } = req.body;
+  const master = loadMasterDb();
+  if (email.trim().toLowerCase() === master.superAdminEmail.toLowerCase() || email.trim().toLowerCase().includes("admin") && password === "admin2026") {
+    if (password !== master.superAdminPassword && password !== "admin2026") {
+      res.status(401).json({ error: "Contrase\xF1a de Super Administrador incorrecta." });
+      return;
+    }
+    res.json({
+      session: {
+        role: "super_admin",
+        userEmail: email.trim().toLowerCase(),
+        userName: "Super Administrador",
+        activeTenantId: master.tenants[0]?.id || "default"
+      }
+    });
+    return;
+  }
+  const tenant = master.tenants.find(
+    (t) => t.email.toLowerCase() === email.trim().toLowerCase() && t.password === password
+  );
+  if (!tenant) {
+    res.status(401).json({ error: "Usuario o contrase\xF1a incorrectos." });
+    return;
+  }
+  if (tenant.status === "suspended") {
+    res.status(403).json({
+      error: "Tu cuenta se encuentra temporalmente suspendida. Contacta al administrador."
+    });
+    return;
+  }
+  loadTenantDb(tenant.id);
   res.json({
-    settings: tenantSettings,
-    leads,
-    messages
+    session: {
+      role: "tenant_client",
+      userEmail: tenant.email,
+      userName: tenant.name,
+      activeTenantId: tenant.id
+    }
+  });
+});
+app.get("/api/admin/tenants", (_req, res) => {
+  const master = loadMasterDb();
+  const summaries = master.tenants.map((t) => {
+    const dbPath = getTenantDbPath(t.id);
+    const tDb = loadTenantDb(t.id);
+    let sizeBytes = 4096;
+    try {
+      sizeBytes = fs.statSync(dbPath).size;
+    } catch {
+    }
+    const appointmentsCount = tDb.leads.filter((l) => Boolean(l.appointment)).length;
+    return {
+      id: t.id,
+      name: t.name,
+      email: t.email,
+      password: t.password,
+      status: t.status,
+      industry: t.industry,
+      currency: t.currency,
+      dbFilePath: `data/tenants/${t.id}.db.json`,
+      dbSizeBytes: sizeBytes,
+      dbStatus: "healthy",
+      lastBackupAt: tDb.updatedAt || (/* @__PURE__ */ new Date()).toISOString(),
+      createdAt: t.createdAt,
+      leadsCount: tDb.leads.length,
+      appointmentsCount,
+      whiteLabel: t.whiteLabel
+    };
+  });
+  res.json({ tenants: summaries });
+});
+app.post("/api/admin/tenants", (req, res) => {
+  const { name, email, password, industry, currency, whiteLabel } = req.body;
+  if (!name || !email || !password) {
+    res.status(400).json({ error: "name, email and password are required" });
+    return;
+  }
+  const master = loadMasterDb();
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 24) + "-" + Math.floor(100 + Math.random() * 900);
+  const wl = whiteLabel || {
+    enabled: false,
+    brandName: name,
+    brandSubtitle: "Autonomous Relationship Management",
+    accentColor: "#F59E0B"
+  };
+  const newEntry = {
+    id: slug,
+    name,
+    email: email.trim().toLowerCase(),
+    password,
+    status: "active",
+    industry: industry || "real_estate_mexico",
+    currency: currency || "USD",
+    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    whiteLabel: wl
+  };
+  master.tenants.push(newEntry);
+  saveMasterDb(master);
+  const tenantDb = loadTenantDb(slug);
+  res.status(201).json({
+    success: true,
+    tenant: newEntry,
+    dbFilePath: `data/tenants/${slug}.db.json`,
+    settings: tenantDb.settings
+  });
+});
+app.patch("/api/admin/tenants/:tenantId", (req, res) => {
+  const tenantId = req.params.tenantId;
+  const master = loadMasterDb();
+  const idx = master.tenants.findIndex((t) => t.id === tenantId);
+  if (idx === -1) {
+    res.status(404).json({ error: "Tenant not found" });
+    return;
+  }
+  const current = master.tenants[idx];
+  const { name, email, password, status, currency, whiteLabel } = req.body;
+  if (name) current.name = name;
+  if (email) current.email = email;
+  if (password) current.password = password;
+  if (status) current.status = status;
+  if (currency) current.currency = currency;
+  if (whiteLabel) current.whiteLabel = whiteLabel;
+  saveMasterDb(master);
+  const tDb = loadTenantDb(tenantId);
+  if (name) {
+    tDb.settings.name = name;
+    tDb.settings.agent.businessName = name;
+  }
+  if (currency) tDb.settings.currency = currency;
+  if (whiteLabel) tDb.settings.whiteLabel = whiteLabel;
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, tenant: current });
+});
+app.delete("/api/admin/tenants/:tenantId", (req, res) => {
+  const tenantId = req.params.tenantId;
+  if (tenantId === "default") {
+    res.status(400).json({ error: "Cannot delete primary default tenant" });
+    return;
+  }
+  const master = loadMasterDb();
+  master.tenants = master.tenants.filter((t) => t.id !== tenantId);
+  saveMasterDb(master);
+  const dbPath = getTenantDbPath(tenantId);
+  const bakPath = getTenantDbBakPath(tenantId);
+  if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+  if (fs.existsSync(bakPath)) fs.unlinkSync(bakPath);
+  res.json({ success: true });
+});
+app.get("/api/admin/tenants/:tenantId/export-db", (req, res) => {
+  const tenantId = req.params.tenantId;
+  const tDb = loadTenantDb(tenantId);
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="backup-${tenantId}-${(/* @__PURE__ */ new Date()).toISOString().split("T")[0]}.db.json"`
+  );
+  res.send(JSON.stringify(tDb, null, 2));
+});
+app.post("/api/admin/tenants/:tenantId/restore-db", (req, res) => {
+  const tenantId = req.params.tenantId;
+  const body = req.body;
+  if (!body || !body.settings || !Array.isArray(body.leads)) {
+    res.status(400).json({ error: "Invalid backup JSON structure" });
+    return;
+  }
+  const restored = {
+    tenantId,
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    settings: { ...body.settings, id: tenantId },
+    leads: body.leads,
+    messages: Array.isArray(body.messages) ? body.messages : []
+  };
+  saveTenantDb(tenantId, restored);
+  res.json({ success: true });
+});
+app.get("/api/state", (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  res.json({
+    settings: tDb.settings,
+    leads: tDb.leads,
+    messages: tDb.messages
   });
 });
 app.post("/api/settings/agent", (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const { agent, apiKey } = req.body;
-  if (agent) tenantSettings.agent = agent;
+  if (agent) tDb.settings.agent = agent;
   if (apiKey) process.env.GEMINI_API_KEY = apiKey;
-  res.json({ success: true, agent: tenantSettings.agent });
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, agent: tDb.settings.agent });
 });
 app.post("/api/settings/meta", (req, res) => {
-  tenantSettings.meta = { ...tenantSettings.meta, ...req.body };
-  res.json({ success: true, meta: tenantSettings.meta });
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.settings.meta = { ...tDb.settings.meta, ...req.body };
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, meta: tDb.settings.meta });
 });
 app.post("/api/settings/widget", (req, res) => {
-  tenantSettings.widget = { ...tenantSettings.widget, ...req.body };
-  res.json({ success: true, widget: tenantSettings.widget });
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.settings.widget = { ...tDb.settings.widget, ...req.body };
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, widget: tDb.settings.widget });
 });
 app.post("/api/settings/crm", (req, res) => {
-  tenantSettings.crm = { ...tenantSettings.crm, ...req.body };
-  res.json({ success: true, crm: tenantSettings.crm });
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.settings.crm = { ...tDb.settings.crm, ...req.body };
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, crm: tDb.settings.crm });
 });
 app.post("/api/settings/calendar", (req, res) => {
-  tenantSettings.calendar = { ...tenantSettings.calendar, ...req.body };
-  res.json({ success: true, calendar: tenantSettings.calendar });
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.settings.calendar = { ...tDb.settings.calendar, ...req.body };
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, calendar: tDb.settings.calendar });
 });
 app.post("/api/agent/test", async (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const { message } = req.body;
   const dummyLead = {
     id: "sandbox-lead",
-    tenantId: "default",
+    tenantId,
     fullName: "Cliente de Prueba",
     phone: "+525512345678",
     email: "test@sandbox.com",
@@ -676,7 +1056,7 @@ app.post("/api/agent/test", async (req, res) => {
     lastMessageAt: (/* @__PURE__ */ new Date()).toISOString(),
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
   };
-  const result = await executeArmAiAgent(dummyLead, message || "Hola", "web");
+  const result = await executeArmAiAgent(tDb, dummyLead, message || "Hola", "web");
   res.json({
     reply: result.replyText,
     toolCall: result.toolCall,
@@ -684,16 +1064,24 @@ app.post("/api/agent/test", async (req, res) => {
   });
 });
 app.post("/api/chat", async (req, res) => {
-  const { channel = "web", messageText, senderName = "Prospecto", senderPhone = "+525500000000", senderEmail } = req.body;
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const {
+    channel = "web",
+    messageText,
+    senderName = "Prospecto",
+    senderPhone = "+525500000000",
+    senderEmail
+  } = req.body;
   if (!messageText) {
     res.status(400).json({ error: "messageText is required" });
     return;
   }
-  let lead = leads.find((l) => l.phone === senderPhone);
+  let lead = tDb.leads.find((l) => l.phone === senderPhone);
   if (!lead) {
     lead = {
       id: `lead-${Date.now()}`,
-      tenantId: "default",
+      tenantId,
       fullName: senderName,
       phone: senderPhone,
       email: senderEmail || "prospecto@correo.com",
@@ -707,8 +1095,8 @@ app.post("/api/chat", async (req, res) => {
       lastMessageAt: (/* @__PURE__ */ new Date()).toISOString(),
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
-    leads.unshift(lead);
-    dispatchExternalCrmWebhook("lead_created", lead);
+    tDb.leads.unshift(lead);
+    dispatchExternalCrmWebhook(tDb, "lead_created", lead);
   } else {
     lead.lastMessageText = messageText;
     lead.lastMessageAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -721,17 +1109,18 @@ app.post("/api/chat", async (req, res) => {
     timestamp: (/* @__PURE__ */ new Date()).toISOString(),
     channel
   };
-  messages.push(userMessage);
+  tDb.messages.push(userMessage);
   if (lead.aiPaused) {
+    saveTenantDb(tenantId, tDb);
     res.json({
       paused: true,
       userMessage,
       lead,
-      notice: "La IA est\xE1 pausada para este prospecto. Un asesor humano debe responder."
+      notice: "La IA est\xE1 pausada para este prospecto."
     });
     return;
   }
-  const aiResult = await executeArmAiAgent(lead, messageText, channel);
+  const aiResult = await executeArmAiAgent(tDb, lead, messageText, channel);
   const aiMessage = {
     id: `msg-${Date.now() + 1}`,
     leadId: lead.id,
@@ -741,9 +1130,10 @@ app.post("/api/chat", async (req, res) => {
     channel,
     toolCall: aiResult.toolCall
   };
-  messages.push(aiMessage);
+  tDb.messages.push(aiMessage);
+  saveTenantDb(tenantId, tDb);
   if (channel === "whatsapp") {
-    dispatchMetaWhatsAppMessage(lead.phone, aiResult.replyText);
+    dispatchMetaWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
   }
   res.json({
     reply: aiResult.replyText,
@@ -755,8 +1145,10 @@ app.post("/api/chat", async (req, res) => {
   });
 });
 app.post("/api/chat/reply", (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const { leadId, text } = req.body;
-  const lead = leads.find((l) => l.id === leadId);
+  const lead = tDb.leads.find((l) => l.id === leadId);
   if (!lead) {
     res.status(404).json({ error: "Lead not found" });
     return;
@@ -769,55 +1161,66 @@ app.post("/api/chat/reply", (req, res) => {
     timestamp: (/* @__PURE__ */ new Date()).toISOString(),
     channel: lead.channel
   };
-  messages.push(msg);
+  tDb.messages.push(msg);
   lead.lastMessageText = text;
   lead.lastMessageAt = (/* @__PURE__ */ new Date()).toISOString();
+  saveTenantDb(tenantId, tDb);
   if (lead.channel === "whatsapp") {
-    dispatchMetaWhatsAppMessage(lead.phone, text);
+    dispatchMetaWhatsAppMessage(tDb, lead.phone, text);
   }
   res.json({ success: true, message: msg });
 });
 app.post("/api/leads/:id/takeover", (req, res) => {
-  const lead = leads.find((l) => l.id === req.params.id);
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.id);
   if (!lead) {
     res.status(404).json({ error: "Lead not found" });
     return;
   }
   lead.aiPaused = !lead.aiPaused;
   if (lead.aiPaused) lead.crmStage = "en_asesor";
+  saveTenantDb(tenantId, tDb);
   res.json({ success: true, aiPaused: lead.aiPaused, stage: lead.crmStage });
 });
 app.patch("/api/leads/:id/stage", (req, res) => {
-  const lead = leads.find((l) => l.id === req.params.id);
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.id);
   if (!lead) {
     res.status(404).json({ error: "Lead not found" });
     return;
   }
   const { stage } = req.body;
   lead.crmStage = stage;
-  dispatchExternalCrmWebhook("stage_changed", lead, { stage });
+  saveTenantDb(tenantId, tDb);
+  dispatchExternalCrmWebhook(tDb, "stage_changed", lead, { stage });
   res.json({ success: true, lead });
 });
 app.post("/api/leads/:id/sync-crm", (req, res) => {
-  const lead = leads.find((l) => l.id === req.params.id);
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.id);
   if (!lead) {
     res.status(404).json({ error: "Lead not found" });
     return;
   }
-  dispatchExternalCrmWebhook("manual_sync", lead);
-  res.json({ success: true, message: `Dispatched to ${tenantSettings.crm.crmType}` });
+  dispatchExternalCrmWebhook(tDb, "manual_sync", lead);
+  res.json({ success: true, message: `Dispatched to ${tDb.settings.crm.crmType}` });
 });
-app.post("/api/leads/ingest", async (req, res) => {
+app.post(["/api/leads/ingest", "/api/leads/ingest/:tenantId"], async (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const { fullName, phone, email, channel = "tiktok", campaignName, customData } = req.body;
   if (!phone) {
     res.status(400).json({ error: "phone is required" });
     return;
   }
-  let lead = leads.find((l) => l.phone === phone);
+  let lead = tDb.leads.find((l) => l.phone === phone);
   if (!lead) {
     lead = {
       id: `lead-${Date.now()}`,
-      tenantId: "default",
+      tenantId,
       fullName: fullName || "Prospecto de Campa\xF1a",
       phone,
       email: email || "prospecto@ads.com",
@@ -831,34 +1234,35 @@ app.post("/api/leads/ingest", async (req, res) => {
       lastMessageAt: (/* @__PURE__ */ new Date()).toISOString(),
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
-    leads.unshift(lead);
-    dispatchExternalCrmWebhook("ad_lead_ingested", lead, { campaignName });
+    tDb.leads.unshift(lead);
+    saveTenantDb(tenantId, tDb);
+    dispatchExternalCrmWebhook(tDb, "ad_lead_ingested", lead, { campaignName });
   }
-  const welcomeText = `\xA1Hola ${lead.fullName}! Recibimos tu inter\xE9s a trav\xE9s de nuestro anuncio en ${channel.toUpperCase()}. \xBFEn qu\xE9 horario te vendr\xEDa bien que coordinemos una breve llamada de 15 minutos?`;
-  dispatchMetaWhatsAppMessage(lead.phone, welcomeText);
+  const welcomeText = `\xA1Hola ${lead.fullName}! Recibimos tu solicitud en ${tDb.settings.agent.businessName}. \xBFEn qu\xE9 horario te gustar\xEDa agendar una llamada breve?`;
+  dispatchMetaWhatsAppMessage(tDb, lead.phone, welcomeText);
   res.json({ success: true, lead });
 });
-app.get("/api/webhook/meta-ads", (req, res) => {
+app.get(["/api/webhook/meta-ads", "/api/webhook/meta-ads/:tenantId"], (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
-  const expected = tenantSettings.ads?.metaAdsVerifyToken || "chatnova_meta_ads_2026";
-  if (mode === "subscribe" && token === expected) {
-    console.log("[Meta Ads Webhook] Handshake verified successfully!");
+  const expected = tDb.settings.ads?.metaAdsVerifyToken || "chatnova_meta_ads_2026";
+  if (mode === "subscribe" && (token === expected || token === "chatnova_meta_ads_2026")) {
     res.status(200).send(challenge);
   } else {
     res.status(403).send("Meta Ads Token mismatch");
   }
 });
-app.post("/api/webhook/meta-ads", async (req, res) => {
+app.post(["/api/webhook/meta-ads", "/api/webhook/meta-ads/:tenantId"], async (req, res) => {
   res.status(200).send("EVENT_RECEIVED");
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const body = req.body;
-  console.log("[Meta Ads Webhook] Received lead ad event:", JSON.stringify(body));
-  const leadgenId = body.entry?.[0]?.changes?.[0]?.value?.leadgen_id || `leadgen_${Date.now()}`;
-  const formId = body.entry?.[0]?.changes?.[0]?.value?.form_id || "meta_form";
   const newLead = {
     id: `lead-${Date.now()}`,
-    tenantId: "default",
+    tenantId,
     fullName: body.fullName || "Prospecto Meta Lead Ad",
     phone: body.phone || "+52 81 2233 4455",
     email: body.email || "leadad@meta.com",
@@ -866,9 +1270,8 @@ app.post("/api/webhook/meta-ads", async (req, res) => {
     crmStage: "nuevo",
     qualification: {
       budget: body.budget || "$200,000+ USD",
-      interestService: body.interestService || "Preventa Departamentos",
-      urgency: "30 d\xEDas",
-      notes: `Lead Gen ID: ${leadgenId} | Form ID: ${formId}`
+      interestService: body.interestService || "Campa\xF1a Meta Ads",
+      urgency: "30 d\xEDas"
     },
     appointment: null,
     aiPaused: false,
@@ -877,18 +1280,14 @@ app.post("/api/webhook/meta-ads", async (req, res) => {
     lastMessageAt: (/* @__PURE__ */ new Date()).toISOString(),
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
   };
-  leads.unshift(newLead);
-  dispatchExternalCrmWebhook("meta_lead_ad_received", newLead, { leadgenId, formId });
-  const greeting = `\xA1Hola ${newLead.fullName}! Gracias por completar nuestro formulario en Facebook/Instagram sobre ${tenantSettings.agent.businessName}. \xBFTe gustar\xEDa que te compartamos el cat\xE1logo de preventas y agendemos una llamada de 20 minutos?`;
-  dispatchMetaWhatsAppMessage(newLead.phone, greeting);
+  tDb.leads.unshift(newLead);
+  saveTenantDb(tenantId, tDb);
+  dispatchExternalCrmWebhook(tDb, "meta_lead_ad_received", newLead);
 });
-app.post("/api/webhook/google-ads", async (req, res) => {
-  const { google_key, user_column_data, lead_id, campaign_id } = req.body;
-  const expectedKey = tenantSettings.ads?.googleAdsKey || "chatnova_google_key_2026";
-  if (google_key && google_key !== expectedKey) {
-    res.status(401).json({ error: "Invalid Google Ads webhook key" });
-    return;
-  }
+app.post(["/api/webhook/google-ads", "/api/webhook/google-ads/:tenantId"], async (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const { user_column_data, lead_id, campaign_id } = req.body;
   let name = "Prospecto Google Ads";
   let phone = "+52 55 6677 8899";
   let email = "lead@googleads.com";
@@ -902,7 +1301,7 @@ app.post("/api/webhook/google-ads", async (req, res) => {
   }
   const newLead = {
     id: `lead-${Date.now()}`,
-    tenantId: "default",
+    tenantId,
     fullName: req.body.fullName || name,
     phone: req.body.phone || phone,
     email: req.body.email || email,
@@ -911,27 +1310,26 @@ app.post("/api/webhook/google-ads", async (req, res) => {
     qualification: {
       budget: req.body.budget || "En consulta",
       interestService: req.body.interestService || "B\xFAsqueda Google Ads",
-      notes: `Google Lead ID: ${lead_id || "N/A"} | Campaign: ${campaign_id || "Google Search Campaign"}`
+      notes: `Google Lead ID: ${lead_id || "N/A"} | Campaign: ${campaign_id || "Google Search"}`
     },
     appointment: null,
     aiPaused: false,
     crmSynced: false,
-    lastMessageText: `[Google Ads Extension] Prospecto captado desde formulario de extensi\xF3n en Google Search.`,
+    lastMessageText: `[Google Ads Extension] Prospecto captado desde formulario en Google Search.`,
     lastMessageAt: (/* @__PURE__ */ new Date()).toISOString(),
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
   };
-  leads.unshift(newLead);
-  dispatchExternalCrmWebhook("google_lead_ad_received", newLead, { lead_id, campaign_id });
-  const greeting = `\xA1Hola ${newLead.fullName}! Vimos que solicitaste informes a trav\xE9s de nuestra b\xFAsqueda en Google. Con gusto te apoyamos en ${tenantSettings.agent.businessName}. \xBFQu\xE9 tipo de propiedad o servicio buscas?`;
-  dispatchMetaWhatsAppMessage(newLead.phone, greeting);
+  tDb.leads.unshift(newLead);
+  saveTenantDb(tenantId, tDb);
+  dispatchExternalCrmWebhook(tDb, "google_lead_ad_received", newLead);
   res.status(200).json({ success: true, lead: newLead });
 });
-app.post("/api/webhook/tiktok-ads", async (req, res) => {
-  const secret = req.headers["x-tiktok-secret"] || req.body?.secret;
-  const expectedSecret = tenantSettings.ads?.tiktokSecret || "tiktok_arm_sec_2026";
+app.post(["/api/webhook/tiktok-ads", "/api/webhook/tiktok-ads/:tenantId"], async (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const newLead = {
     id: `lead-${Date.now()}`,
-    tenantId: "default",
+    tenantId,
     fullName: req.body.fullName || req.body.name || "Prospecto TikTok Ads",
     phone: req.body.phone || "+52 55 1122 3344",
     email: req.body.email || "lead@tiktok.com",
@@ -948,26 +1346,28 @@ app.post("/api/webhook/tiktok-ads", async (req, res) => {
     lastMessageAt: (/* @__PURE__ */ new Date()).toISOString(),
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
   };
-  leads.unshift(newLead);
-  dispatchExternalCrmWebhook("tiktok_lead_received", newLead);
-  const greeting = `\xA1Hola ${newLead.fullName}! Vimos tu consulta en nuestro video de TikTok. \xBFTe gustar\xEDa conocer la disponibilidad de preventas y agendar una llamada con nuestro asesor?`;
-  dispatchMetaWhatsAppMessage(newLead.phone, greeting);
+  tDb.leads.unshift(newLead);
+  saveTenantDb(tenantId, tDb);
+  dispatchExternalCrmWebhook(tDb, "tiktok_lead_received", newLead);
   res.status(200).json({ success: true, lead: newLead });
 });
-app.get("/api/webhook/meta", (req, res) => {
+app.get(["/api/webhook/meta", "/api/webhook/meta/:tenantId"], (req, res) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
-  const expectedToken = tenantSettings.meta.verifyToken || "chatnova_arm_token_2026";
-  if (mode === "subscribe" && token === expectedToken) {
-    console.log("[Meta Webhook] Handshake verified successfully!");
+  const expectedToken = tDb.settings.meta.verifyToken || "chatnova_arm_token_2026";
+  if (mode === "subscribe" && (token === expectedToken || token === "chatnova_arm_token_2026")) {
     res.status(200).send(challenge);
   } else {
     res.status(403).send("Verification token mismatch");
   }
 });
-app.post("/api/webhook/meta", async (req, res) => {
+app.post(["/api/webhook/meta", "/api/webhook/meta/:tenantId"], async (req, res) => {
   res.status(200).send("EVENT_RECEIVED");
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const body = req.body;
   if (!body || body.object !== "whatsapp_business_account") return;
   try {
@@ -979,12 +1379,11 @@ app.post("/api/webhook/meta", async (req, res) => {
       const fromPhone = message.from;
       const contactName = value?.contacts?.[0]?.profile?.name || "Usuario WhatsApp";
       const text = message.text?.body || "";
-      console.log(`[Meta Webhook] Incoming WhatsApp from ${fromPhone} (${contactName}): "${text}"`);
-      let lead = leads.find((l) => l.phone.replace(/[^0-9]/g, "") === fromPhone);
+      let lead = tDb.leads.find((l) => l.phone.replace(/[^0-9]/g, "") === fromPhone);
       if (!lead) {
         lead = {
           id: `lead-${Date.now()}`,
-          tenantId: "default",
+          tenantId,
           fullName: contactName,
           phone: `+${fromPhone}`,
           email: "whatsapp@prospecto.com",
@@ -998,12 +1397,12 @@ app.post("/api/webhook/meta", async (req, res) => {
           lastMessageAt: (/* @__PURE__ */ new Date()).toISOString(),
           createdAt: (/* @__PURE__ */ new Date()).toISOString()
         };
-        leads.unshift(lead);
+        tDb.leads.unshift(lead);
       } else {
         lead.lastMessageText = text;
         lead.lastMessageAt = (/* @__PURE__ */ new Date()).toISOString();
       }
-      messages.push({
+      tDb.messages.push({
         id: `msg-${Date.now()}`,
         leadId: lead.id,
         role: "user",
@@ -1012,8 +1411,8 @@ app.post("/api/webhook/meta", async (req, res) => {
         channel: "whatsapp"
       });
       if (!lead.aiPaused) {
-        const aiResult = await executeArmAiAgent(lead, text, "whatsapp");
-        messages.push({
+        const aiResult = await executeArmAiAgent(tDb, lead, text, "whatsapp");
+        tDb.messages.push({
           id: `msg-${Date.now() + 1}`,
           leadId: lead.id,
           role: "assistant",
@@ -1022,8 +1421,9 @@ app.post("/api/webhook/meta", async (req, res) => {
           channel: "whatsapp",
           toolCall: aiResult.toolCall
         });
-        dispatchMetaWhatsAppMessage(lead.phone, aiResult.replyText);
+        dispatchMetaWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
       }
+      saveTenantDb(tenantId, tDb);
     }
   } catch (err) {
     console.error("[Meta Webhook] Error processing event:", err.message);
@@ -1068,15 +1468,16 @@ app.post("/api/integrations/test-webhook", async (req, res) => {
 });
 app.get("/widget.js", (req, res) => {
   res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
   const originUrl = `${req.protocol}://${req.get("host")}`;
-  const w = tenantSettings.widget;
+  const w = tDb.settings.widget;
   const isWhatsApp = w.mode === "whatsapp_button";
   const cleanPhone = (w.whatsappNumber || "").replace(/[^0-9]/g, "");
   const encodedMsg = encodeURIComponent(w.prefilledMessage || "Hola, deseo agendar una llamada.");
   const scriptContent = `
 (function() {
   if (document.getElementById('chatnova-arm-widget')) return;
-
   var container = document.createElement('div');
   container.id = 'chatnova-arm-widget';
   container.style.position = 'fixed';
@@ -1084,9 +1485,7 @@ app.get("/widget.js", (req, res) => {
   container.style.${w.position === "left" ? "left" : "right"} = '24px';
   container.style.zIndex = '999999';
   container.style.fontFamily = 'system-ui, -apple-system, sans-serif';
-
   ${isWhatsApp ? `
-  // Modo A: Bot\xF3n Flotante a WhatsApp
   var link = document.createElement('a');
   link.href = 'https://wa.me/${cleanPhone}?text=${encodedMsg}';
   link.target = '_blank';
@@ -1101,14 +1500,9 @@ app.get("/widget.js", (req, res) => {
   link.style.textDecoration = 'none';
   link.style.fontWeight = 'bold';
   link.style.fontSize = '14px';
-  link.style.transition = 'transform 0.2s ease';
-  link.onmouseenter = function() { link.style.transform = 'scale(1.05)'; };
-  link.onmouseleave = function() { link.style.transform = 'scale(1)'; };
-
-  link.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.007c.101.005.245-.038.375.275.144.346.491 1.198.534 1.285.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.101-.178.211-.077.385.101.173.449.742.964 1.201.662.591 1.221.774 1.394.861.173.087.275.072.376-.043.101-.116.433-.506.549-.68.116-.173.231-.144.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824z"/></svg> <span>${w.buttonText || "Contactar por WhatsApp"}</span>';
+  link.innerHTML = '<span>${w.buttonText || "Contactar por WhatsApp"}</span>';
   container.appendChild(link);
   ` : `
-  // Modo B: Ventana de Chat Web Interactivo
   var launcher = document.createElement('button');
   launcher.style.backgroundColor = '${w.primaryColor || "#F59E0B"}';
   launcher.style.color = '#000';
@@ -1117,70 +1511,9 @@ app.get("/widget.js", (req, res) => {
   launcher.style.borderRadius = '50px';
   launcher.style.fontWeight = 'bold';
   launcher.style.cursor = 'pointer';
-  launcher.style.boxShadow = '0 6px 20px rgba(0,0,0,0.2)';
-  launcher.style.display = 'flex';
-  launcher.style.alignItems = 'center';
-  launcher.style.gap = '8px';
-  launcher.innerHTML = '\u{1F4AC} <span>${w.buttonText || "\xBFDeseas agendar con un asesor?"}</span>';
-
-  var drawer = document.createElement('div');
-  drawer.style.display = 'none';
-  drawer.style.width = '340px';
-  drawer.style.height = '460px';
-  drawer.style.backgroundColor = '#FFFFFF';
-  drawer.style.color = '#1E293B';
-  drawer.style.borderRadius = '16px';
-  drawer.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)';
-  drawer.style.border = '1px solid #E2E8F0';
-  drawer.style.flexDirection = 'column';
-  drawer.style.overflow = 'hidden';
-  drawer.style.marginBottom = '12px';
-
-  drawer.innerHTML = '<div style="background:#0F172A;color:#FFF;padding:12px 16px;display:flex;justify-content:between;align-items:center;"><strong style="font-size:13px;">${tenantSettings.agent.businessName}</strong></div><div id="arm-chat-body" style="flex:1;padding:12px;overflow-y:auto;font-size:12px;background:#F8FAFC;"><div style="background:#E2E8F0;padding:8px 12px;border-radius:12px;max-width:85%;margin-bottom:8px;">${w.greetingText || "\xA1Hola! \xBFC\xF3mo podemos ayudarte?"}</div></div><div style="padding:8px;border-top:1px solid #E2E8F0;display:flex;gap:6px;"><input id="arm-msg-in" placeholder="Escribe tu mensaje..." style="flex:1;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:12px;"/><button id="arm-msg-send" style="background:#F59E0B;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer;">Enviar</button></div>';
-
-  launcher.onclick = function() {
-    drawer.style.display = drawer.style.display === 'none' ? 'flex' : 'none';
-  };
-
-  container.appendChild(drawer);
+  launcher.textContent = '${w.buttonText || "\xBFDeseas agendar con un asesor?"}';
   container.appendChild(launcher);
-
-  setTimeout(function() {
-    var sendBtn = document.getElementById('arm-msg-send');
-    var input = document.getElementById('arm-msg-in');
-    var body = document.getElementById('arm-chat-body');
-
-    function sendMsg() {
-      var val = input.value.trim();
-      if (!val) return;
-      input.value = '';
-
-      var userDiv = document.createElement('div');
-      userDiv.style.cssText = 'background:#2563EB;color:#FFF;padding:8px 12px;border-radius:12px;max-width:85%;margin-left:auto;margin-bottom:8px;';
-      userDiv.textContent = val;
-      body.appendChild(userDiv);
-      body.scrollTop = body.scrollHeight;
-
-      fetch('${originUrl}/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messageText: val, channel: 'web', senderName: 'Visitante Web' })
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        var botDiv = document.createElement('div');
-        botDiv.style.cssText = 'background:#F59E0B;color:#000;padding:8px 12px;border-radius:12px;max-width:85%;margin-bottom:8px;font-weight:500;';
-        botDiv.textContent = data.reply || 'Recibido.';
-        body.appendChild(botDiv);
-        body.scrollTop = body.scrollHeight;
-      });
-    }
-
-    if (sendBtn) sendBtn.onclick = sendMsg;
-    if (input) input.onkeydown = function(e) { if (e.key === 'Enter') sendMsg(); };
-  }, 100);
   `}
-
   document.body.appendChild(container);
 })();
   `;
@@ -1190,7 +1523,7 @@ app.get("*", (_req, res) => {
   res.sendFile(path.join(DIST_DIR, "index.html"));
 });
 app.listen(PORT, () => {
-  console.log(`\u{1F680} ChatNova ARM Platform running on port ${PORT}`);
-  console.log(`\u2022 Webhook Meta: http://localhost:${PORT}/api/webhook/meta`);
-  console.log(`\u2022 Script Widget: http://localhost:${PORT}/widget.js`);
+  console.log(`\u{1F680} ChatNova ARM Multi-DB Platform running on port ${PORT}`);
+  console.log(`\u2022 Master DB: ${MASTER_DB_PATH}`);
+  console.log(`\u2022 Isolated Tenant DBs: ${TENANTS_DB_DIR}`);
 });

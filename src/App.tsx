@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Navbar } from './components/ARM/Navbar';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Navbar, ArmNavTab } from './components/ARM/Navbar';
 import { LiveInbox } from './components/ARM/LiveInbox';
 import { PipelineKanban } from './components/ARM/PipelineKanban';
 import { AgentStudio } from './components/ARM/AgentStudio';
 import { IntegrationsHub } from './components/ARM/IntegrationsHub';
 import { ManualGuideModal } from './components/ARM/ManualGuideModal';
+import { SuperAdminTenants } from './components/ARM/SuperAdminTenants';
+import { LoginModal } from './components/ARM/LoginModal';
 import { playArmSound } from './utils/audioAlert';
 import { 
   Lead, 
@@ -17,9 +19,10 @@ import {
   WidgetSettings,
   ExternalCrmSettings,
   CalendarSettings,
-  FaqItem,
-  AdsIntegrationsSettings,
-  RoiMetrics
+  TenantAccountSummary,
+  AuthSession,
+  IndustryTemplateId,
+  WhiteLabelBranding
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
@@ -27,6 +30,12 @@ const INITIAL_SETTINGS: TenantSettings = {
   name: 'A4R Inmobiliaria México & Riviera Maya',
   specialization: 'real_estate_mexico',
   currency: 'USD',
+  whiteLabel: {
+    enabled: false,
+    brandName: 'ChatNova ARM',
+    brandSubtitle: 'Agentic Relationship Mgmt',
+    accentColor: '#F59E0B'
+  },
   agent: {
     agentName: 'Sofía',
     businessName: 'A4R Inmobiliaria Cancún & CDMX',
@@ -118,6 +127,53 @@ const INITIAL_SETTINGS: TenantSettings = {
     pipelineValueEstimated: 1480000
   }
 };
+
+const INITIAL_TENANTS: TenantAccountSummary[] = [
+  {
+    id: 'default',
+    name: 'A4R Inmobiliaria Cancún & CDMX',
+    email: 'broker@a4rinmobiliaria.mx',
+    password: 'cliente2026',
+    status: 'active',
+    industry: 'real_estate_mexico',
+    currency: 'USD',
+    dbFilePath: 'data/tenants/default.db.json',
+    dbSizeBytes: 18432,
+    dbStatus: 'healthy',
+    lastBackupAt: new Date().toISOString(),
+    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
+    leadsCount: 6,
+    appointmentsCount: 2,
+    whiteLabel: {
+      enabled: false,
+      brandName: 'ChatNova ARM',
+      brandSubtitle: 'Agentic Relationship Mgmt',
+      accentColor: '#F59E0B'
+    }
+  },
+  {
+    id: 'tulum-luxury',
+    name: 'Mayan Luxury Brokers Tulum',
+    email: 'direccion@mayanluxury.mx',
+    password: 'tulum2026',
+    status: 'active',
+    industry: 'real_estate_mexico',
+    currency: 'USD',
+    dbFilePath: 'data/tenants/tulum-luxury.db.json',
+    dbSizeBytes: 12288,
+    dbStatus: 'healthy',
+    lastBackupAt: new Date().toISOString(),
+    createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+    leadsCount: 2,
+    appointmentsCount: 1,
+    whiteLabel: {
+      enabled: true,
+      brandName: 'Mayan Luxury AI',
+      brandSubtitle: 'Portal Exclusivo Brokers Tulum',
+      accentColor: '#10B981'
+    }
+  }
+];
 
 const INITIAL_LEADS: Lead[] = [
   {
@@ -324,13 +380,32 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'inbox' | 'pipeline' | 'agent' | 'integrations'>('inbox');
+  const [activeTab, setActiveTab] = useState<ArmNavTab>('inbox');
   const [isDark, setIsDark] = useState(true);
   const [isManualOpen, setIsManualOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+
+  const [session, setSession] = useState<AuthSession>({
+    role: 'super_admin',
+    userEmail: 'admin@plataforma.com',
+    userName: 'Super Administrador',
+    activeTenantId: 'default'
+  });
+
+  const [tenants, setTenants] = useState<TenantAccountSummary[]>(INITIAL_TENANTS);
   const [settings, setSettings] = useState<TenantSettings>(INITIAL_SETTINGS);
   const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>('lead-1');
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+
+  const tenantHeaders = useCallback(
+    (extra: Record<string, string> = {}) => ({
+      'Content-Type': 'application/json',
+      'x-tenant-id': session.activeTenantId,
+      ...extra
+    }),
+    [session.activeTenantId]
+  );
 
   // Sync dark class on document
   useEffect(() => {
@@ -341,23 +416,179 @@ export function App() {
     }
   }, [isDark]);
 
-  // Load backend state on mount
-  useEffect(() => {
-    fetch('/api/state')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          if (data.settings) setSettings(data.settings);
-          if (data.leads && data.leads.length > 0) setLeads(data.leads);
-          if (data.messages && data.messages.length > 0) setMessages(data.messages);
+  // Load Master DB tenants list
+  const fetchTenantsList = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/tenants');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.tenants) && data.tenants.length > 0) {
+          setTenants(data.tenants);
         }
-      })
-      .catch(() => {
-        console.log('Operando con datos locales de inicialización rápida');
-      });
+      }
+    } catch {
+      // fallback to local
+    }
   }, []);
 
-  // Handlers
+  // Load Active Tenant Independent DB State
+  const fetchTenantState = useCallback(async (tenantId: string) => {
+    try {
+      const res = await fetch(`/api/state?tenantId=${encodeURIComponent(tenantId)}`, {
+        headers: { 'x-tenant-id': tenantId }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.settings) setSettings(data.settings);
+        if (Array.isArray(data.leads)) {
+          setLeads(data.leads);
+          setSelectedLeadId(data.leads[0]?.id || null);
+        }
+        if (Array.isArray(data.messages)) setMessages(data.messages);
+      }
+    } catch {
+      console.log('Operando con datos locales de inicialización rápida');
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchTenantsList();
+  }, [fetchTenantsList]);
+
+  useEffect(() => {
+    fetchTenantState(session.activeTenantId);
+  }, [session.activeTenantId, fetchTenantState]);
+
+  const handleSwitchTenant = (tenantId: string) => {
+    setSession((prev) => ({
+      ...prev,
+      activeTenantId: tenantId,
+      impersonating: prev.role === 'super_admin'
+    }));
+  };
+
+  const handleLogin = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.session) {
+        return { ok: false, error: data.error || 'Credenciales incorrectas.' };
+      }
+      setSession(data.session);
+      if (data.session.role === 'tenant_client') {
+        setActiveTab('inbox');
+      }
+      return { ok: true };
+    } catch {
+      // Local fallback authentication
+      if (email.toLowerCase().includes('admin') && password === 'admin2026') {
+        setSession({
+          role: 'super_admin',
+          userEmail: email,
+          userName: 'Super Administrador',
+          activeTenantId: 'default'
+        });
+        return { ok: true };
+      }
+      const match = tenants.find(
+        (t) => t.email.toLowerCase() === email.toLowerCase() && (t.password || 'cliente2026') === password
+      );
+      if (match) {
+        if (match.status === 'suspended') {
+          return { ok: false, error: 'Esta cuenta se encuentra suspendida por el administrador.' };
+        }
+        setSession({
+          role: 'tenant_client',
+          userEmail: match.email,
+          userName: match.name,
+          activeTenantId: match.id
+        });
+        setActiveTab('inbox');
+        return { ok: true };
+      }
+      return { ok: false, error: 'Usuario o contraseña incorrectos.' };
+    }
+  };
+
+  // Super Admin Tenant & Independent DB Handlers
+  const handleCreateTenant = async (payload: {
+    name: string;
+    email: string;
+    password: string;
+    industry: IndustryTemplateId;
+    currency: 'USD' | 'MXN' | 'BS';
+    whiteLabel: WhiteLabelBranding;
+  }) => {
+    const res = await fetch('/api/admin/tenants', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      await fetchTenantsList();
+      if (data.tenant?.id) {
+        handleSwitchTenant(data.tenant.id);
+      }
+    }
+  };
+
+  const handleUpdateTenant = async (
+    tenantId: string,
+    payload: Partial<{
+      name: string;
+      email: string;
+      password: string;
+      status: 'active' | 'suspended';
+      currency: 'USD' | 'MXN' | 'BS';
+      whiteLabel: WhiteLabelBranding;
+    }>
+  ) => {
+    const res = await fetch(`/api/admin/tenants/${encodeURIComponent(tenantId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      await fetchTenantsList();
+      if (tenantId === session.activeTenantId) {
+        await fetchTenantState(tenantId);
+      }
+    }
+  };
+
+  const handleDeleteTenant = async (tenantId: string) => {
+    const res = await fetch(`/api/admin/tenants/${encodeURIComponent(tenantId)}`, {
+      method: 'DELETE'
+    });
+    if (res.ok) {
+      await fetchTenantsList();
+      if (session.activeTenantId === tenantId) {
+        handleSwitchTenant('default');
+      }
+    }
+  };
+
+  const handleRestoreTenantDb = async (tenantId: string, backupData: any) => {
+    const res = await fetch(`/api/admin/tenants/${encodeURIComponent(tenantId)}/restore-db`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(backupData)
+    });
+    if (res.ok) {
+      await fetchTenantsList();
+      if (session.activeTenantId === tenantId) {
+        await fetchTenantState(tenantId);
+      }
+      alert('Base de datos independiente restaurada exitosamente.');
+    }
+  };
+
+  // Standard ARM Handlers (Scoped to activeTenantId's Independent DB)
   const handleSendMessage = async (leadId: string, text: string) => {
     const lead = leads.find((l) => l.id === leadId);
     if (!lead) return;
@@ -381,11 +612,10 @@ export function App() {
       )
     );
 
-    // Persist to server
     fetch(`/api/chat/reply`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ leadId, text, role: 'advisor' })
+      headers: tenantHeaders(),
+      body: JSON.stringify({ leadId, text, role: 'advisor', tenantId: session.activeTenantId })
     }).catch(console.error);
   };
 
@@ -406,7 +636,10 @@ export function App() {
     });
     setLeads(updated);
 
-    fetch(`/api/leads/${leadId}/takeover`, { method: 'POST' }).catch(console.error);
+    fetch(`/api/leads/${leadId}/takeover`, {
+      method: 'POST',
+      headers: tenantHeaders()
+    }).catch(console.error);
   };
 
   const handleUpdateStage = async (leadId: string, stage: CrmStage) => {
@@ -416,7 +649,7 @@ export function App() {
 
     fetch(`/api/leads/${leadId}/stage`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify({ stage })
     }).catch(console.error);
   };
@@ -426,7 +659,10 @@ export function App() {
     if (!lead) return;
 
     try {
-      const res = await fetch(`/api/leads/${leadId}/sync-crm`, { method: 'POST' });
+      const res = await fetch(`/api/leads/${leadId}/sync-crm`, {
+        method: 'POST',
+        headers: tenantHeaders()
+      });
       if (res.ok) {
         setLeads((prev) =>
           prev.map((l) => (l.id === leadId ? { ...l, crmSynced: true } : l))
@@ -452,8 +688,9 @@ export function App() {
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: tenantHeaders(),
         body: JSON.stringify({
+          tenantId: session.activeTenantId,
           channel,
           messageText: text,
           senderName: name,
@@ -463,7 +700,6 @@ export function App() {
 
       const data = await res.json();
       if (data && data.lead) {
-        // Trigger synthesized speed-to-lead sound alert
         if (data.lead.appointment || data.lead.crmStage === 'cita_agendada') {
           playArmSound('booking');
         } else if (data.lead.crmStage === 'en_asesor' || data.lead.aiPaused) {
@@ -483,49 +719,10 @@ export function App() {
         if (data.userMessage && data.aiMessage) {
           setMessages((prev) => [...prev, data.userMessage, data.aiMessage]);
         }
+        fetchTenantsList();
       }
     } catch {
-      // Local fallback simulation
       playArmSound('message');
-      const newLeadId = `lead-${Date.now()}`;
-      const newLead: Lead = {
-        id: newLeadId,
-        tenantId: 'default',
-        fullName: name,
-        phone,
-        email: 'test@demo.com',
-        channel,
-        crmStage: 'cualificando',
-        qualification: { interestService: 'Consulta general' },
-        appointment: null,
-        aiPaused: false,
-        crmSynced: false,
-        lastMessageText: text,
-        lastMessageAt: new Date().toISOString(),
-        createdAt: new Date().toISOString()
-      };
-
-      const userMsg: ChatMessage = {
-        id: `msg-${Date.now()}`,
-        leadId: newLeadId,
-        role: 'user',
-        text,
-        timestamp: new Date().toISOString(),
-        channel
-      };
-
-      const aiMsg: ChatMessage = {
-        id: `msg-${Date.now() + 1}`,
-        leadId: newLeadId,
-        role: 'assistant',
-        text: `¡Hola ${name}! Con gusto te ayudamos en ${settings.agent.businessName}. Con respecto a tu consulta ("${text}"), ¿qué presupuesto tienes estimado o prefieres agendar llamada directa?`,
-        timestamp: new Date().toISOString(),
-        channel
-      };
-
-      setLeads((prev) => [newLead, ...prev]);
-      setSelectedLeadId(newLeadId);
-      setMessages((prev) => [...prev, userMsg, aiMsg]);
     }
   };
 
@@ -535,7 +732,7 @@ export function App() {
 
     await fetch('/api/settings/agent', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify({ agent, apiKey })
     });
   };
@@ -543,7 +740,7 @@ export function App() {
   const handleTestAgent = async (message: string) => {
     const res = await fetch('/api/agent/test', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify({ message, agent: settings.agent })
     });
     return await res.json();
@@ -553,17 +750,17 @@ export function App() {
     setSettings({ ...settings, meta });
     await fetch('/api/settings/meta', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify(meta)
     });
-    alert('Credenciales de Meta guardadas exitosamente.');
+    alert('Credenciales de Meta guardadas en la base de datos independiente de este cliente.');
   };
 
   const handleSaveWidget = async (widget: WidgetSettings) => {
     setSettings({ ...settings, widget });
     await fetch('/api/settings/widget', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify(widget)
     });
     alert('Ajustes del Widget web guardados.');
@@ -573,7 +770,7 @@ export function App() {
     setSettings({ ...settings, crm });
     await fetch('/api/settings/crm', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify(crm)
     });
     alert('Configuración de CRM externo guardada.');
@@ -583,7 +780,7 @@ export function App() {
     setSettings({ ...settings, calendar });
     await fetch('/api/settings/calendar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify(calendar)
     });
     alert('Configuración de calendario guardada.');
@@ -592,13 +789,17 @@ export function App() {
   const handleTestCrmWebhook = async (url: string) => {
     const res = await fetch('/api/integrations/test-webhook', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify({ url })
     });
     return await res.json();
   };
 
-  const viewMetadata: Record<'inbox' | 'pipeline' | 'agent' | 'integrations', { title: string; subtitle: string }> = {
+  const viewMetadata: Record<ArmNavTab, { title: string; subtitle: string }> = {
+    tenants: {
+      title: 'Clientes & Bases de Datos Independientes',
+      subtitle: 'Super Admin · Aprovisionamiento físico de BDs aisladas, credenciales de clientes y Marca Blanca'
+    },
     inbox: {
       title: 'Bandeja Omnicanal en Vivo',
       subtitle: 'WhatsApp API · Instagram · Messenger · TikTok · Google Ads · Meta Ads · Web'
@@ -626,7 +827,11 @@ export function App() {
         setIsDark={setIsDark}
         settings={settings}
         leadsCount={leads.length}
+        session={session}
+        tenants={tenants}
+        onSwitchTenant={handleSwitchTenant}
         onOpenManual={() => setIsManualOpen(true)}
+        onOpenLogin={() => setIsLoginOpen(true)}
       />
 
       {/* Main Content Area offset by Left Vertical Sidebar on Desktop */}
@@ -644,13 +849,13 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>WhatsApp Coexistencia</span>
+              <span>BD: {session.activeTenantId}.db.json</span>
             </div>
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              <span>Google & Meta Ads</span>
+              <span>WhatsApp & Ads Activos</span>
             </div>
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
@@ -660,6 +865,22 @@ export function App() {
         </header>
 
         <main className="flex-1">
+          {activeTab === 'tenants' && session.role === 'super_admin' && (
+            <SuperAdminTenants
+              tenants={tenants}
+              activeTenantId={session.activeTenantId}
+              platformMode={settings.specialization}
+              onSelectTenantWorkspace={(id) => {
+                handleSwitchTenant(id);
+                setActiveTab('inbox');
+              }}
+              onCreateTenant={handleCreateTenant}
+              onUpdateTenant={handleUpdateTenant}
+              onDeleteTenant={handleDeleteTenant}
+              onRestoreTenantDb={handleRestoreTenantDb}
+            />
+          )}
+
           {activeTab === 'inbox' && (
             <LiveInbox
               leads={leads}
@@ -712,6 +933,14 @@ export function App() {
         isOpen={isManualOpen}
         onClose={() => setIsManualOpen(false)}
         specialization={settings.specialization}
+      />
+
+      {/* Multi-Tenant Login & Role Switcher Modal */}
+      <LoginModal
+        isOpen={isLoginOpen}
+        onClose={() => setIsLoginOpen(false)}
+        tenants={tenants}
+        onLogin={handleLogin}
       />
     </div>
   );

@@ -1,0 +1,234 @@
+{
+  "tenantId": "tulum-luxury",
+  "updatedAt": "2026-11-09T22:13:09.202Z",
+  "settings": {
+    "id": "tulum-luxury",
+    "name": "Mayan Luxury Brokers Tulum",
+    "specialization": "real_estate_mexico",
+    "currency": "USD",
+    "whiteLabel": {
+      "enabled": true,
+      "brandName": "Mayan Luxury AI",
+      "brandSubtitle": "Portal Exclusivo Brokers Tulum",
+      "accentColor": "#10B981"
+    },
+    "agent": {
+      "agentName": "Sofía",
+      "businessName": "Mayan Luxury Brokers Tulum",
+      "tone": "consultivo",
+      "companyBrief": "Mayan Luxury Brokers Tulum es una firma inmobiliaria especializada en preventas exclusivas, condominios residenciales y desarrollos frente al mar en México (Cancún, Tulum, Playa del Carmen, CDMX, Monterrey) y EE.UU. Manejamos financiamiento directo sin intereses, créditos hipotecarios y fideicomisos bancarios para compradores extranjeros con administración para rentas en Airbnb.",
+      "catalogPricing": "• Preventa Departamentos Tulum & Riviera Maya: Desde $185,000 USD (Alberca privada y amenidades).\n• Condominios Frente al Mar Cancún: Desde $340,000 USD (2 y 3 recámaras).\n• Residencial CDMX & Monterrey: Desde $4,800,000 MXN / $260,000 USD.\n• Lotes Residenciales en Privada: Desde $85,000 USD con 20% de enganche.\n• Agendamiento: Sesiones de 30 min por Google Meet o recorrido virtual 3D.",
+      "faqList": [
+        {
+          "id": "faq-1",
+          "question": "¿Puedo comprar como extranjero en México?",
+          "answer": "Sí, tramitamos tu Fideicomiso Bancario (Bank Trust) otorgándote titularidad legal y patrimonial 100% segura."
+        },
+        {
+          "id": "faq-2",
+          "question": "¿Las propiedades se pueden rentar en Airbnb?",
+          "answer": "Sí, cuentan con operación de Property Management llave en mano para rentas vacacionales en USD."
+        },
+        {
+          "id": "faq-3",
+          "question": "¿Qué esquemas de financiamiento manejan?",
+          "answer": "Enganche desde el 20%, mensualidades sin intereses durante la obra y saldo contra escritura."
+        }
+      ],
+      "qualificationQuestions": [
+        "¿Qué rango de presupuesto en USD o MXN tienes contemplado para tu inversión?",
+        "¿Buscas la propiedad para uso vacacional o como inversión para rentas en Airbnb?",
+        "¿Prefieres entrega inmediata o preventa con pagos mensuales sin intereses?"
+      ],
+      "customRules": "Responde como broker inmobiliario senior. Califica presupuesto y ofrece agendar videollamada en Google Meet.",
+      "geminiModel": "gemini-2.5-flash"
+    },
+    "meta": {
+      "phoneNumberId": "104829105829102",
+      "wabaId": "295819284910294",
+      "accessToken": "",
+      "verifyToken": "verify_tulum-luxury_2026",
+      "coexistenceMode": true,
+      "connected": true
+    },
+    "ads": {
+      "metaAdsVerifyToken": "meta_ads_tulum-luxury_2026",
+      "googleAdsKey": "google_key_tulum-luxury_2026",
+      "tiktokSecret": "tiktok_sec_tulum-luxury_2026"
+    },
+    "widget": {
+      "mode": "whatsapp_button",
+      "primaryColor": "#10B981",
+      "position": "right",
+      "buttonText": "¿Deseas atención inmediata en Mayan Luxury Brokers Tulum?",
+      "greetingText": "¡Hola! Soy Sofía de Mayan Luxury Brokers Tulum. ¿En qué podemos apoyarte hoy?",
+      "whatsappNumber": "+525512345678",
+      "prefilledMessage": "Hola, vi el sitio de Mayan Luxury Brokers Tulum y deseo más información."
+    },
+    "crm": {
+      "crmType": "odoo",
+      "webhookUrl": "https://mi-empresa-crm.com/api/v1/leads/webhook",
+      "syncOnBooking": true,
+      "syncOnQualification": true,
+      "lastSyncStatus": "success",
+      "lastSyncAt": "2026-11-09T22:13:09.202Z"
+    },
+    "calendar": {
+      "type": "google_calendar",
+      "bookingUrl": "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...",
+      "availableDays": [
+        "Lunes",
+        "Martes",
+        "Miércoles",
+        "Jueves",
+        "Viernes",
+        "Sábado"
+      ],
+      "workingHours": {
+        "start": "09:00",
+        "end": "19:00"
+      },
+      "meetingDurationMinutes": 30
+    },
+    "roi": {
+      "hoursSaved": 168,
+      "qualifiedRatePercent": 89,
+      "avgResponseSeconds": 4,
+      "pipelineValueEstimated": 1480000
+    }
+  },
+  "leads": [
+    {
+      "id": "lead-tulum-luxury-1",
+      "tenantId": "tulum-luxury",
+      "fullName": "Roberto Martínez",
+      "phone": "+52 55 9876 5432",
+      "email": "roberto.m@empresa.com",
+      "channel": "whatsapp",
+      "crmStage": "cita_agendada",
+      "qualification": {
+        "budget": "$250,000 USD",
+        "interestService": "Proyecto Principal (Mayan Luxury Brokers Tulum)",
+        "urgency": "15 días",
+        "qualified": true
+      },
+      "appointment": {
+        "id": "apt-tulum-luxury-1",
+        "leadId": "lead-tulum-luxury-1",
+        "tenantId": "tulum-luxury",
+        "fullName": "Roberto Martínez",
+        "email": "roberto.m@empresa.com",
+        "phone": "+52 55 9876 5432",
+        "startDateTime": "2026-11-10T11:00:00Z",
+        "status": "confirmed",
+        "calendarLink": "https://calendar.google.com",
+        "createdAt": "2026-11-09T22:13:09.202Z",
+        "source": "whatsapp"
+      },
+      "aiPaused": false,
+      "crmSynced": true,
+      "lastMessageText": "¡Perfecto, agendado para mañana a las 11:00 AM! Te envié los accesos.",
+      "lastMessageAt": "2026-11-09T21:13:09.202Z",
+      "createdAt": "2026-11-08T22:13:09.202Z"
+    },
+    {
+      "id": "lead-tulum-luxury-2",
+      "tenantId": "tulum-luxury",
+      "fullName": "Fernando Garza (Meta Ads)",
+      "phone": "+52 81 2233 4455",
+      "email": "fernando.garza@grupo-norte.mx",
+      "channel": "meta_ads",
+      "crmStage": "cualificando",
+      "qualification": {
+        "budget": "$220,000 USD",
+        "interestService": "Preventa Tulum Eco-Chic",
+        "urgency": "30 días",
+        "locationOrZone": "Tulum / Riviera Maya"
+      },
+      "appointment": null,
+      "aiPaused": false,
+      "crmSynced": true,
+      "lastMessageText": "[Meta Lead Ad Form] Interesado en preventa Tulum 2026. Presupuesto $220k USD.",
+      "lastMessageAt": "2026-11-09T21:53:09.202Z",
+      "createdAt": "2026-11-09T21:53:09.202Z"
+    },
+    {
+      "id": "lead-tulum-luxury-3",
+      "tenantId": "tulum-luxury",
+      "fullName": "Valeria Morales (Google Ads)",
+      "phone": "+52 55 6677 8899",
+      "email": "valeria.m@corporate.com",
+      "channel": "google_ads",
+      "crmStage": "cita_agendada",
+      "qualification": {
+        "budget": "$350,000 USD",
+        "interestService": "Condominio Frente al Mar Cancún",
+        "urgency": "Inmediata",
+        "qualified": true
+      },
+      "appointment": {
+        "id": "apt-tulum-luxury-3",
+        "leadId": "lead-tulum-luxury-3",
+        "tenantId": "tulum-luxury",
+        "fullName": "Valeria Morales",
+        "email": "valeria.m@corporate.com",
+        "phone": "+52 55 6677 8899",
+        "startDateTime": "2026-11-11T16:00:00Z",
+        "status": "confirmed",
+        "calendarLink": "https://calendar.google.com",
+        "createdAt": "2026-11-09T22:13:09.202Z",
+        "source": "google_ads"
+      },
+      "aiPaused": false,
+      "crmSynced": true,
+      "lastMessageText": "Confirmé la videollamada para revisar el retorno de inversión en Cancún.",
+      "lastMessageAt": "2026-11-09T22:06:29.202Z",
+      "createdAt": "2026-11-09T21:13:09.202Z"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-tulum-luxury-1",
+      "leadId": "lead-tulum-luxury-1",
+      "role": "user",
+      "text": "Hola, buenas tardes. Vi sus propiedades y me interesa agendar una llamada.",
+      "timestamp": "2026-11-09T20:13:09.202Z",
+      "channel": "whatsapp"
+    },
+    {
+      "id": "msg-tulum-luxury-2",
+      "leadId": "lead-tulum-luxury-1",
+      "role": "assistant",
+      "text": "¡Hola Roberto! Con gusto te apoyo. Para recomendarte la mejor opción, ¿qué rango de presupuesto tienes estimado?",
+      "timestamp": "2026-11-09T20:14:49.202Z",
+      "channel": "whatsapp"
+    },
+    {
+      "id": "msg-tulum-luxury-3",
+      "leadId": "lead-tulum-luxury-1",
+      "role": "user",
+      "text": "Tengo un presupuesto de unos $250,000 USD. Mañana a las 11:00 AM me queda perfecto.",
+      "timestamp": "2026-11-09T21:11:29.202Z",
+      "channel": "whatsapp"
+    },
+    {
+      "id": "msg-tulum-luxury-4",
+      "leadId": "lead-tulum-luxury-1",
+      "role": "assistant",
+      "text": "¡Listo, Roberto! Tu cita ha quedado confirmada para mañana a las 11:00 AM con enlace de Google Meet.",
+      "timestamp": "2026-11-09T21:13:09.202Z",
+      "channel": "whatsapp",
+      "toolCall": {
+        "toolName": "book_appointment",
+        "args": {
+          "datetime": "Mañana 11:00 AM",
+          "full_name": "Roberto Martínez"
+        },
+        "result": {
+          "status": "confirmed",
+          "calendarId": "gcal_10948"
+        }
+      }
+    }
+  ]
+}

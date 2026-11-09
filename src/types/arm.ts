@@ -14,6 +14,47 @@ export type CrmStage =
   | 'en_asesor' 
   | 'ganado';
 
+export type IndustryTemplateId =
+  | 'real_estate_mexico'
+  | 'dental_clinic'
+  | 'optical_center'
+  | 'photo_events'
+  | 'auto_repair'
+  | 'agency_b2b';
+
+export interface WhiteLabelBranding {
+  enabled: boolean;
+  brandName: string;
+  brandSubtitle: string;
+  accentColor: string;
+}
+
+export interface TenantAccountSummary {
+  id: string;
+  name: string;
+  email: string;
+  password?: string;
+  status: 'active' | 'suspended';
+  industry: IndustryTemplateId;
+  currency: 'USD' | 'MXN' | 'BS';
+  dbFilePath: string;
+  dbSizeBytes: number;
+  dbStatus: 'healthy' | 'recovered_from_backup' | 'error';
+  lastBackupAt: string;
+  createdAt: string;
+  leadsCount: number;
+  appointmentsCount: number;
+  whiteLabel: WhiteLabelBranding;
+}
+
+export interface AuthSession {
+  role: 'super_admin' | 'tenant_client';
+  userEmail: string;
+  userName: string;
+  activeTenantId: string;
+  impersonating?: boolean;
+}
+
 export interface FaqItem {
   id: string;
   question: string;
@@ -145,6 +186,7 @@ export interface TenantSettings {
   name: string;
   specialization: 'real_estate_mexico' | 'general_agency';
   currency: 'USD' | 'MXN' | 'BS';
+  whiteLabel?: WhiteLabelBranding;
   agent: AgentTraining;
   meta: MetaSettings;
   ads: AdsIntegrationsSettings;
@@ -152,4 +194,12 @@ export interface TenantSettings {
   crm: ExternalCrmSettings;
   calendar: CalendarSettings;
   roi: RoiMetrics;
+}
+
+export interface TenantDatabaseFile {
+  tenantId: string;
+  updatedAt: string;
+  settings: TenantSettings;
+  leads: Lead[];
+  messages: ChatMessage[];
 }

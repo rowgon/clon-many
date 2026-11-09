@@ -1,0 +1,879 @@
+import React, { useState } from 'react';
+import {
+  Database,
+  ShieldCheck,
+  UserPlus,
+  Building2,
+  Stethoscope,
+  Eye,
+  Camera,
+  Wrench,
+  Briefcase,
+  Download,
+  Upload,
+  KeyRound,
+  Palette,
+  Power,
+  ArrowUpRight,
+  Copy,
+  Check,
+  Trash2,
+  Edit3,
+  HardDrive,
+  RefreshCw,
+  X
+} from 'lucide-react';
+import {
+  TenantAccountSummary,
+  IndustryTemplateId,
+  WhiteLabelBranding
+} from '../../types/arm';
+
+interface SuperAdminTenantsProps {
+  tenants: TenantAccountSummary[];
+  activeTenantId: string;
+  platformMode: 'real_estate_mexico' | 'general_agency';
+  onSelectTenantWorkspace: (tenantId: string) => void;
+  onCreateTenant: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    industry: IndustryTemplateId;
+    currency: 'USD' | 'MXN' | 'BS';
+    whiteLabel: WhiteLabelBranding;
+  }) => Promise<void>;
+  onUpdateTenant: (
+    tenantId: string,
+    payload: Partial<{
+      name: string;
+      email: string;
+      password: string;
+      status: 'active' | 'suspended';
+      currency: 'USD' | 'MXN' | 'BS';
+      whiteLabel: WhiteLabelBranding;
+    }>
+  ) => Promise<void>;
+  onDeleteTenant: (tenantId: string) => Promise<void>;
+  onRestoreTenantDb: (tenantId: string, backupData: any) => Promise<void>;
+}
+
+const INDUSTRY_OPTIONS: Array<{
+  id: IndustryTemplateId;
+  label: string;
+  desc: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  {
+    id: 'real_estate_mexico',
+    label: 'Inmobiliaria / Preventas / Airbnb',
+    desc: 'Desarrollos, lotes, fideicomisos y rentas vacacionales (MX & US)',
+    icon: Building2
+  },
+  {
+    id: 'dental_clinic',
+    label: 'Clínica Odontológica / Salud',
+    desc: 'Ortodoncia, implantes, diseño de sonrisa y valoración',
+    icon: Stethoscope
+  },
+  {
+    id: 'optical_center',
+    label: 'Óptica & Centro Visual',
+    desc: 'Examen computarizado, monturas y cristales progresivos',
+    icon: Eye
+  },
+  {
+    id: 'photo_events',
+    label: 'Fotografía & Agencia de Eventos',
+    desc: 'Bodas, XV años, sesiones corporativas y reserva de fechas',
+    icon: Camera
+  },
+  {
+    id: 'auto_repair',
+    label: 'Taller Mecánico & Autopartes',
+    desc: 'Diagnóstico por escáner, mantenimiento y repuestos',
+    icon: Wrench
+  },
+  {
+    id: 'agency_b2b',
+    label: 'Agencia de Marketing / B2B SaaS',
+    desc: 'Embudos omnicanal, pauta digital y automatización',
+    icon: Briefcase
+  }
+];
+
+const ACCENT_PRESETS = [
+  { label: 'Ámbar Ejecutivo', hex: '#F59E0B' },
+  { label: 'Esmeralda Salud', hex: '#10B981' },
+  { label: 'Azul Corporativo', hex: '#3B82F6' },
+  { label: 'Violeta SaaS', hex: '#8B5CF6' },
+  { label: 'Rosa Estudio', hex: '#EC4899' }
+];
+
+export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
+  tenants,
+  activeTenantId,
+  platformMode,
+  onSelectTenantWorkspace,
+  onCreateTenant,
+  onUpdateTenant,
+  onDeleteTenant,
+  onRestoreTenantDb
+}) => {
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingTenant, setEditingTenant] = useState<TenantAccountSummary | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Create Form State
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newIndustry, setNewIndustry] = useState<IndustryTemplateId>(
+    platformMode === 'real_estate_mexico' ? 'real_estate_mexico' : 'dental_clinic'
+  );
+  const [newCurrency, setNewCurrency] = useState<'USD' | 'MXN' | 'BS'>('USD');
+  const [newWlEnabled, setNewWlEnabled] = useState(false);
+  const [newWlBrandName, setNewWlBrandName] = useState('');
+  const [newWlSubtitle, setNewWlSubtitle] = useState('Autonomous Relationship Management');
+  const [newWlColor, setNewWlColor] = useState('#F59E0B');
+
+  // Edit Form State
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [editCurrency, setEditCurrency] = useState<'USD' | 'MXN' | 'BS'>('USD');
+  const [editWlEnabled, setEditWlEnabled] = useState(false);
+  const [editWlBrandName, setEditWlBrandName] = useState('');
+  const [editWlSubtitle, setEditWlSubtitle] = useState('');
+  const [editWlColor, setEditWlColor] = useState('#F59E0B');
+
+  const totalLeads = tenants.reduce((acc, t) => acc + (t.leadsCount || 0), 0);
+  const totalAppointments = tenants.reduce((acc, t) => acc + (t.appointmentsCount || 0), 0);
+  const activeCount = tenants.filter((t) => t.status === 'active').length;
+
+  const copyCredentials = (t: TenantAccountSummary) => {
+    const text = `Acceso Plataforma ARM\nEmpresa: ${t.name}\nUsuario: ${t.email}\nContraseña: ${t.password || 'cliente123'}\nBase de Datos Aislada: ${t.dbFilePath}`;
+    navigator.clipboard.writeText(text);
+    setCopiedId(t.id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleOpenEdit = (t: TenantAccountSummary) => {
+    setEditingTenant(t);
+    setEditName(t.name);
+    setEditEmail(t.email);
+    setEditPassword(t.password || '');
+    setEditCurrency(t.currency);
+    setEditWlEnabled(t.whiteLabel?.enabled || false);
+    setEditWlBrandName(t.whiteLabel?.brandName || t.name);
+    setEditWlSubtitle(t.whiteLabel?.brandSubtitle || 'Autonomous Relationship Management');
+    setEditWlColor(t.whiteLabel?.accentColor || '#F59E0B');
+  };
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || !newEmail.trim() || !newPassword.trim()) return;
+    setIsSubmitting(true);
+    try {
+      await onCreateTenant({
+        name: newName.trim(),
+        email: newEmail.trim().toLowerCase(),
+        password: newPassword.trim(),
+        industry: newIndustry,
+        currency: newCurrency,
+        whiteLabel: {
+          enabled: newWlEnabled,
+          brandName: newWlBrandName.trim() || newName.trim(),
+          brandSubtitle: newWlSubtitle.trim() || 'Autonomous Relationship Management',
+          accentColor: newWlColor
+        }
+      });
+      setIsCreateOpen(false);
+      setNewName('');
+      setNewEmail('');
+      setNewPassword('');
+      setNewWlEnabled(false);
+      setNewWlBrandName('');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTenant) return;
+    setIsSubmitting(true);
+    try {
+      await onUpdateTenant(editingTenant.id, {
+        name: editName.trim(),
+        email: editEmail.trim().toLowerCase(),
+        password: editPassword.trim() || undefined,
+        currency: editCurrency,
+        whiteLabel: {
+          enabled: editWlEnabled,
+          brandName: editWlBrandName.trim() || editName.trim(),
+          brandSubtitle: editWlSubtitle.trim() || 'Autonomous Relationship Management',
+          accentColor: editWlColor
+        }
+      });
+      setEditingTenant(null);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDownloadDb = (tenantId: string) => {
+    window.open(`/api/admin/tenants/${tenantId}/export-db`, '_blank');
+  };
+
+  const handleUploadDbFile = (tenantId: string, file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const parsed = JSON.parse(String(ev.target?.result || '{}'));
+        await onRestoreTenantDb(tenantId, parsed);
+      } catch {
+        alert('El archivo seleccionado no es un respaldo JSON válido.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const formatBytes = (bytes: number) => {
+    if (!bytes || bytes < 1024) return `${bytes || 512} B`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  };
+
+  return (
+    <div className="p-6 max-w-[1600px] mx-auto space-y-6">
+      {/* Header & Executive Action */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 font-mono text-[10px] font-bold uppercase tracking-wider">
+              Super Admin · Arquitectura Multi-DB
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              1 Base Maestra + 1 Base de Datos Física Independiente por Cliente
+            </span>
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
+            Centro de Control de Clientes & Bases de Datos Aisladas
+          </h2>
+        </div>
+
+        <button
+          onClick={() => setIsCreateOpen(true)}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all cursor-pointer"
+        >
+          <UserPlus className="w-4 h-4" />
+          <span>Crear Cliente + Aprovisionar Base de Datos</span>
+        </button>
+      </div>
+
+      {/* Unified Multi-DB Telemetry Strip */}
+      <div className="bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800/80 rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-6">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center border border-emerald-500/20">
+            <HardDrive className="w-4 h-4" />
+          </div>
+          <div>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+              Base de Datos Principal (Master Registry)
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold font-mono text-slate-900 dark:text-white">
+                data/master.db.json
+              </span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                BLINDADA
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-8">
+          <div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+              Bases de Datos de Clientes
+            </span>
+            <span className="text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+              {tenants.length} independientes ({activeCount} activas)
+            </span>
+          </div>
+
+          <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+
+          <div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+              Aislamiento Ante Fallos
+            </span>
+            <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4" />
+              <span>100% Físico + Auto-Backup (.bak)</span>
+            </span>
+          </div>
+
+          <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+
+          <div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+              Volumen Global Operado
+            </span>
+            <span className="text-lg font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+              {totalLeads} Leads · {totalAppointments} Citas
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Tenant Cards Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {tenants.map((tenant) => {
+          const isCurrent = tenant.id === activeTenantId;
+          const indMeta =
+            INDUSTRY_OPTIONS.find((i) => i.id === tenant.industry) || INDUSTRY_OPTIONS[0];
+          const IndIcon = indMeta.icon;
+
+          return (
+            <div
+              key={tenant.id}
+              className={`bg-white dark:bg-[#111722] rounded-xl border transition-all p-5 flex flex-col justify-between gap-4 ${
+                isCurrent
+                  ? 'border-amber-500/60 ring-1 ring-amber-500/30'
+                  : 'border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
+              }`}
+            >
+              {/* Top Row: Company Info & Status */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-slate-950 font-bold shadow-sm"
+                    style={{
+                      backgroundColor: tenant.whiteLabel?.enabled
+                        ? tenant.whiteLabel.accentColor
+                        : '#F59E0B'
+                    }}
+                  >
+                    <IndIcon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                        {tenant.name}
+                      </h3>
+                      {isCurrent && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                          EN INSPECCIÓN
+                        </span>
+                      )}
+                      {tenant.whiteLabel?.enabled && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center gap-1">
+                          <Palette className="w-3 h-3" />
+                          <span>Marca Blanca: {tenant.whiteLabel.brandName}</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {indMeta.label} · Moneda: <strong className="font-mono">{tenant.currency}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Status Badge & Kill Switch */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() =>
+                      onUpdateTenant(tenant.id, {
+                        status: tenant.status === 'active' ? 'suspended' : 'active'
+                      })
+                    }
+                    title={
+                      tenant.status === 'active'
+                        ? 'Suspender acceso y bot de este cliente'
+                        : 'Reactivar acceso y bot de este cliente'
+                    }
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
+                      tenant.status === 'active'
+                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500/20'
+                        : 'bg-rose-500/10 text-rose-500 border-rose-500/20 hover:bg-rose-500/20'
+                    }`}
+                  >
+                    <Power className="w-3 h-3" />
+                    <span>{tenant.status === 'active' ? 'ACTIVO' : 'SUSPENDIDO'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Middle Row: Isolated Database Telemetry & Client Credentials */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200/70 dark:border-slate-800/80 text-xs">
+                {/* Physical DB Box */}
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    <Database className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Base de Datos Independiente</span>
+                  </div>
+                  <p className="font-mono text-[11px] text-slate-800 dark:text-slate-200 truncate">
+                    {tenant.dbFilePath}
+                  </p>
+                  <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                    <span>Tamaño: {formatBytes(tenant.dbSizeBytes)}</span>
+                    <span>·</span>
+                    <span>{tenant.leadsCount} Leads</span>
+                    <span>·</span>
+                    <span>{tenant.appointmentsCount} Citas</span>
+                  </div>
+                </div>
+
+                {/* Client Login Credentials Box */}
+                <div className="space-y-1 sm:border-l sm:border-slate-200 dark:sm:border-slate-800 sm:pl-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      <KeyRound className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Acceso del Cliente</span>
+                    </div>
+                    <button
+                      onClick={() => copyCredentials(tenant)}
+                      className="flex items-center gap-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                    >
+                      {copiedId === tenant.id ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-500" />
+                          <span className="text-emerald-500">Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copiar acceso</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="font-mono text-[11px] text-slate-800 dark:text-slate-200 truncate">
+                    Usuario: {tenant.email}
+                  </p>
+                  <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    Clave: {tenant.password || '••••••••'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Bottom Actions Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => onSelectTenantWorkspace(tenant.id)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition-all cursor-pointer"
+                  >
+                    <span>Gestionar Panel del Cliente</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    onClick={() => handleOpenEdit(tenant)}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#161F30] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Acceso & Marca Blanca</span>
+                  </button>
+                </div>
+
+                {/* Independent DB Backup / Restore / Delete */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => handleDownloadDb(tenant.id)}
+                    title="Descargar respaldo JSON de la base de datos independiente de este cliente"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#161F30] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Backup BD</span>
+                  </button>
+
+                  <label
+                    title="Restaurar base de datos de este cliente desde un archivo JSON sin afectar a los demás"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#161F30] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-blue-500" />
+                    <span>Restaurar</span>
+                    <input
+                      type="file"
+                      accept=".json"
+                      className="hidden"
+                      onChange={(e) => handleUploadDbFile(tenant.id, e.target.files?.[0] || null)}
+                    />
+                  </label>
+
+                  {tenant.id !== 'default' && (
+                    <button
+                      onClick={() => {
+                        if (
+                          confirm(
+                            `¿Eliminar la cuenta "${tenant.name}" y su base de datos independiente?`
+                          )
+                        ) {
+                          onDeleteTenant(tenant.id);
+                        }
+                      }}
+                      title="Eliminar cliente"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* MODAL: CREATE NEW TENANT + INDEPENDENT DB */}
+      {isCreateOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-[#0D131F]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                    Alta de Nuevo Cliente + Base de Datos Independiente
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Se creará un archivo de base de datos físico aislado con respaldo automático (.bak)
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsCreateOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSubmit} className="p-6 overflow-y-auto space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Nombre Comercial del Cliente *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="Ej: Grupo Inmobiliario Mayan / Clínica Dental Sonrisa"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Moneda Principal
+                  </label>
+                  <select
+                    value={newCurrency}
+                    onChange={(e) => setNewCurrency(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="USD">USD ($ Dólares)</option>
+                    <option value="MXN">MXN ($ Pesos Mexicanos)</option>
+                    <option value="BS">BS (Bolívares / Multimoneda)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Usuario / Correo de Inicio de Sesión *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    placeholder="cliente@empresa.com"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Contraseña de Acceso *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Ej: Maya2026*"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              {/* Industry Playbook Selection */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Plantilla de Entrenamiento Inicial (Pre-carga su Base de Datos con Brief y FAQs del sector)
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {INDUSTRY_OPTIONS.map((opt) => {
+                    const Icon = opt.icon;
+                    const selected = newIndustry === opt.id;
+                    return (
+                      <button
+                        type="button"
+                        key={opt.id}
+                        onClick={() => setNewIndustry(opt.id)}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-amber-500/10 border-amber-500 text-slate-900 dark:text-white'
+                            : 'bg-slate-50 dark:bg-[#0D131F] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        <Icon
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            selected ? 'text-amber-500' : 'text-slate-400'
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <span className="font-bold block text-[11px] truncate">{opt.label}</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                            {opt.desc}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* White-Label Toggle */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-amber-500" />
+                    <div>
+                      <span className="font-bold text-slate-900 dark:text-white block">
+                        Personalización de Marca Blanca para este Cliente
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Si lo activas, cuando el cliente inicie sesión verá su propio nombre de marca y color
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={newWlEnabled}
+                    onChange={(e) => setNewWlEnabled(e.target.checked)}
+                    className="w-4 h-4 accent-amber-500"
+                  />
+                </div>
+
+                {newWlEnabled && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <div>
+                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Nombre de Marca en Sidebar
+                      </label>
+                      <input
+                        type="text"
+                        value={newWlBrandName}
+                        onChange={(e) => setNewWlBrandName(e.target.value)}
+                        placeholder={newName || 'Ej: Mayan Luxury CRM'}
+                        className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Color de Acento
+                      </label>
+                      <div className="flex items-center gap-2">
+                        {ACCENT_PRESETS.map((p) => (
+                          <button
+                            type="button"
+                            key={p.hex}
+                            onClick={() => setNewWlColor(p.hex)}
+                            className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                              newWlColor === p.hex
+                                ? 'scale-110 border-white ring-2 ring-amber-500'
+                                : 'border-transparent'
+                            }`}
+                            style={{ backgroundColor: p.hex }}
+                            title={p.label}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(false)}
+                  className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm cursor-pointer"
+                >
+                  {isSubmitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Crear Cliente y Base de Datos</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: EDIT TENANT CREDENTIALS & WHITE-LABEL */}
+      {editingTenant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-[#0D131F]">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                Editar Accesos & Marca Blanca · {editingTenant.name}
+              </h3>
+              <button
+                onClick={() => setEditingTenant(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSubmit} className="p-6 space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Nombre de la Empresa
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Usuario / Correo
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Contraseña
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    Activar Marca Blanca Propia del Cliente
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={editWlEnabled}
+                    onChange={(e) => setEditWlEnabled(e.target.checked)}
+                    className="w-4 h-4 accent-amber-500"
+                  />
+                </div>
+
+                {editWlEnabled && (
+                  <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <div>
+                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Nombre de Marca Visible
+                      </label>
+                      <input
+                        type="text"
+                        value={editWlBrandName}
+                        onChange={(e) => setEditWlBrandName(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Subtítulo de Marca
+                      </label>
+                      <input
+                        type="text"
+                        value={editWlSubtitle}
+                        onChange={(e) => setEditWlSubtitle(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Color Principal
+                      </label>
+                      <div className="flex items-center gap-2">
+                        {ACCENT_PRESETS.map((p) => (
+                          <button
+                            type="button"
+                            key={p.hex}
+                            onClick={() => setEditWlColor(p.hex)}
+                            className={`w-6 h-6 rounded-full border-2 ${
+                              editWlColor === p.hex
+                                ? 'scale-110 border-white ring-2 ring-amber-500'
+                                : 'border-transparent'
+                            }`}
+                            style={{ backgroundColor: p.hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingTenant(null)}
+                  className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm cursor-pointer"
+                >
+                  Guardar Cambios
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
