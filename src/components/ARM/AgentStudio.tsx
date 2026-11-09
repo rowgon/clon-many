@@ -299,7 +299,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
             </div>
           </div>
 
-          {/* Block 2: Products, Services & Pricing */}
+          {/* Block 2: Products, Services, Catalog & Company Brief */}
           <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <DollarSign className="w-4 h-4 text-emerald-500" />
@@ -310,38 +310,142 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Información de lo que vendes (Planes, Rango de Precios y FAQs)
+                Catálogo de Productos / Servicios y Rango de Precios
               </label>
               <textarea
-                rows={5}
+                rows={4}
                 value={agentForm.catalogPricing}
                 onChange={(e) => setAgentForm({ ...agentForm, catalogPricing: e.target.value })}
-                placeholder="Ejemplo:&#10;• Plan Inicial: $499 USD - Setup de agente IA y WhatsApp&#10;• Plan Pro: $950 USD - CRM omnicanal y agendamiento automático&#10;• Preguntas Frecuentes: Se implementa en 48 horas y no requiere conocimientos técnicos."
+                placeholder="Ejemplo:&#10;• Departamentos en Preventa: Desde $150,000 USD (Enganche 20%)&#10;• Casas Residenciales: Desde $280,000 USD con crédito bancario&#10;• Modalidad Airbnb: Unidades con administración incluida"
+                className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Brief de la Empresa / Políticas Comerciales / Garantías
+              </label>
+              <textarea
+                rows={4}
+                value={agentForm.companyBrief || ''}
+                onChange={(e) => setAgentForm({ ...agentForm, companyBrief: e.target.value })}
+                placeholder="Pega aquí información de la empresa para que Gemini la conozca a fondo:&#10;• Desarrolladora con 12 años de trayectoria en México y EEUU.&#10;• Entregas garantizadas con fideicomiso bancario.&#10;• Aceptamos créditos Infonavit, bancarios y recursos propios."
                 className="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
               />
               <p className="text-[11px] text-slate-400 mt-1">
-                Gemini usará esta base para responder dudas exactas sin inventar datos.
+                La IA consultará este brief para resolver dudas complejas y argumentar objeciones con respaldo oficial.
               </p>
             </div>
           </div>
 
-          {/* Block 3: Qualification Flow */}
+          {/* Block 3: Dynamic FAQs (Preguntas Frecuentes Ilimitadas) */}
           <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <Sliders className="w-4 h-4 text-purple-500" />
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                3. Preguntas de Cualificación Obligatorias
-              </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-amber-500" />
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                  3. Preguntas Frecuentes (FAQs) Dinámicas
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const newFaq = {
+                    id: `faq-${Date.now()}`,
+                    question: '',
+                    answer: ''
+                  };
+                  setAgentForm({
+                    ...agentForm,
+                    faqList: [...(agentForm.faqList || []), newFaq]
+                  });
+                }}
+                className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold text-xs border border-amber-500/20 flex items-center gap-1"
+              >
+                <span>+ Agregar FAQ</span>
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {(agentForm.faqList || []).map((faq, idx) => (
+                <div key={faq.id || idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-400">Pregunta {idx + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = (agentForm.faqList || []).filter((_, i) => i !== idx);
+                        setAgentForm({ ...agentForm, faqList: updated });
+                      }}
+                      className="text-red-500 hover:text-red-600 text-xs font-semibold"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={faq.question}
+                    onChange={(e) => {
+                      const updated = [...(agentForm.faqList || [])];
+                      updated[idx].question = e.target.value;
+                      setAgentForm({ ...agentForm, faqList: updated });
+                    }}
+                    placeholder="Ej: ¿Qué formas de pago o enganche aceptan?"
+                    className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                  />
+                  <textarea
+                    rows={2}
+                    value={faq.answer}
+                    onChange={(e) => {
+                      const updated = [...(agentForm.faqList || [])];
+                      updated[idx].answer = e.target.value;
+                      setAgentForm({ ...agentForm, faqList: updated });
+                    }}
+                    placeholder="Respuesta recomendada para que la IA la adapte al cliente..."
+                    className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  />
+                </div>
+              ))}
+
+              {(!agentForm.faqList || agentForm.faqList.length === 0) && (
+                <p className="text-xs text-slate-400 italic">
+                  No hay preguntas frecuentes aún. Puedes agregar tantas como necesites (5, 10 o más).
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Block 4: Dynamic Qualification Flow */}
+          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-purple-500" />
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                  4. Preguntas de Cualificación Obligatorias
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAgentForm({
+                    ...agentForm,
+                    qualificationQuestions: [...agentForm.qualificationQuestions, '']
+                  });
+                }}
+                className="px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 font-bold text-xs border border-purple-500/20 flex items-center gap-1"
+              >
+                <span>+ Agregar Pregunta</span>
+              </button>
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Antes de agendar una llamada con tu asesor, la IA le hará estas preguntas al prospecto para filtrar leads sin presupuesto o curiosos:
+              Antes de agendar una llamada con tu asesor, la IA le hará estas preguntas al prospecto para filtrar clientes calificados:
             </p>
 
             <div className="space-y-2">
               {agentForm.qualificationQuestions.map((q, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-xs flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-xs flex items-center justify-center shrink-0">
                     {idx + 1}
                   </span>
                   <input
@@ -354,17 +458,30 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
                     }}
                     className="flex-1 px-3 py-1.5 rounded-lg border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
+                  {agentForm.qualificationQuestions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = agentForm.qualificationQuestions.filter((_, i) => i !== idx);
+                        setAgentForm({ ...agentForm, qualificationQuestions: updated });
+                      }}
+                      className="p-1 text-slate-400 hover:text-red-500"
+                      title="Eliminar pregunta"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Block 4: Google AI Studio API Key & Engine */}
+          {/* Block 5: Google AI Studio API Key & Engine */}
           <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <Key className="w-4 h-4 text-amber-500" />
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                4. Motor Google AI Studio (Gemini 2.5 Flash)
+                5. Motor Google AI Studio (Gemini 2.5 Flash)
               </h3>
             </div>
 
@@ -454,12 +571,26 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
           </div>
 
           {/* Sandbox Input Form */}
-          <form onSubmit={handleSandboxSubmit} className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 bg-white dark:bg-slate-900">
+          <div className="p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-between gap-2 text-[11px] px-3">
+            <span className="text-slate-400 font-medium">Prueba rápida:</span>
+            <button
+              type="button"
+              onClick={() => {
+                const audioSample = "🎤 [Nota de Voz WhatsApp · 14s]: 'Hola, buenas tardes, voy manejando por eso les mando audio. Me interesa saber qué promociones o descuentos tienen vigentes y si podemos agendar una llamada mañana.'";
+                setSandboxInput(audioSample);
+              }}
+              className="px-2 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold flex items-center gap-1 transition-all"
+            >
+              <span>🎤 Simular Audio / Nota de Voz</span>
+            </button>
+          </div>
+
+          <form onSubmit={handleSandboxSubmit} className="p-3 flex items-center gap-2 bg-white dark:bg-slate-900">
             <input
               type="text"
               value={sandboxInput}
               onChange={(e) => setSandboxInput(e.target.value)}
-              placeholder="Escribe como si fueras un cliente..."
+              placeholder="Escribe o simula una nota de voz..."
               className="flex-1 px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <button

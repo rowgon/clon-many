@@ -41,7 +41,9 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   onSaveCalendar,
   onTestCrmWebhook
 }) => {
-  const [activeTab, setActiveTab] = useState<'meta' | 'widget' | 'crm' | 'calendar' | 'ads'>('meta');
+  const [activeTab, setActiveTab] = useState<
+    'meta' | 'meta_ads' | 'google_ads' | 'tiktok_ads' | 'widget' | 'crm' | 'calendar'
+  >('meta');
 
   // Meta Form State
   const [metaForm, setMetaForm] = useState<MetaSettings>(settings.meta);
@@ -145,10 +147,12 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
         <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-1">
           {[
             { id: 'meta', label: 'Meta & WhatsApp Oficial' },
+            { id: 'meta_ads', label: 'Meta Lead Ads (FB/IG)' },
+            { id: 'google_ads', label: 'Google Ads' },
+            { id: 'tiktok_ads', label: 'TikTok Ads' },
             { id: 'widget', label: 'Widget & Botón Web' },
             { id: 'crm', label: 'Sincronizar CRM (Odoo / Perfex)' },
-            { id: 'calendar', label: 'Google Calendar' },
-            { id: 'ads', label: 'TikTok & Ads Webhooks' }
+            { id: 'calendar', label: 'Google Calendar' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -628,34 +632,185 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
         </div>
       )}
 
-      {/* TAB 5: ADS WEBHOOKS */}
-      {activeTab === 'ads' && (
+      {/* TAB: META LEAD ADS (FACEBOOK & INSTAGRAM) */}
+      {activeTab === 'meta_ads' && (
         <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
           <div>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-1">
-              Ingesta de Leads desde TikTok Ads, Meta Lead Ads y Google Ads
-            </h3>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm">
+                f
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                Meta Lead Ads · Formularios Instantáneos de Facebook & Instagram
+              </h3>
+            </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Conecta los formularios de clientes potenciales de tus anuncios publicitarios para que la IA comience a cualificarlos y agendarlos en el segundo 1.
+              Conecta los formularios de anuncios de Meta para que la IA le envíe un WhatsApp de bienvenida y cualificación al prospecto en menos de 3 segundos tras enviar el anuncio.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                Webhook URL para Meta Lead Ads:
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={`${adsIngestUrl}?source=meta_ads`}
+                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
+                />
+                <button
+                  onClick={() => copyToClipboard(`${adsIngestUrl}?source=meta_ads`, 'meta_ads_url')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
+                >
+                  {metaCopied === 'meta_ads_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                Verify Token (Clave Secreta):
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value="chatnova_meta_ads_2026"
+                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
+                />
+                <button
+                  onClick={() => copyToClipboard('chatnova_meta_ads_2026', 'meta_ads_tok')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
+                >
+                  {metaCopied === 'meta_ads_tok' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+            <h5 className="font-bold text-slate-900 dark:text-white">Paso a Paso en Meta Business Suite:</h5>
+            <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-400">
+              <li>Ingresa a <strong>Meta Business Suite ➔ Todos los clientes potenciales ➔ Configuración de CRM</strong>.</li>
+              <li>O en tu App de Meta Developers, añade el producto <strong>Webhooks</strong> y suscríbete al campo <code>leadgen</code> de tu página.</li>
+              <li>Pega la Webhook URL y el Verify Token arriba indicados.</li>
+              <li>Al recibir el lead, ChatNova ARM creará el contacto en la columna <em>1. Nuevo Prospecto</em> y activará la cualificación automática.</li>
+            </ol>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: GOOGLE ADS LEAD FORMS */}
+      {activeTab === 'google_ads' && (
+        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-sm">
+                G
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                Google Ads · Extensión de Formulario de Clientes Potenciales
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Recibe automáticamente a los prospectos que completan formularios en anuncios de búsqueda de Google, YouTube o campañas Máximo Rendimiento (Performance Max).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                URL de Webhook de Google Ads:
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={`${adsIngestUrl}?source=google_ads`}
+                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
+                />
+                <button
+                  onClick={() => copyToClipboard(`${adsIngestUrl}?source=google_ads`, 'gads_url')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
+                >
+                  {metaCopied === 'gads_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                Clave de Webhook de Google Ads (Key):
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value="chatnova_google_key_2026"
+                  className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
+                />
+                <button
+                  onClick={() => copyToClipboard('chatnova_google_key_2026', 'gads_key')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
+                >
+                  {metaCopied === 'gads_key' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+            <h5 className="font-bold text-slate-900 dark:text-white">Paso a Paso en Google Ads:</h5>
+            <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-400">
+              <li>En Google Ads, abre tu campaña y ve a <strong>Recursos (Assets) ➔ Formularios de clientes potenciales</strong>.</li>
+              <li>Despliega la sección <em>"Exportar clientes potenciales a través de un webhook"</em>.</li>
+              <li>Pega la <strong>URL del webhook</strong> y la <strong>Clave del webhook</strong>.</li>
+              <li>Pulsa el botón <strong>"Enviar datos de prueba"</strong> en Google Ads: verás el lead llegar de inmediato a tu bandeja de ChatNova ARM.</li>
+            </ol>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: TIKTOK ADS */}
+      {activeTab === 'tiktok_ads' && (
+        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-950 flex items-center justify-center font-bold text-sm">
+                TK
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                TikTok Ads · Lead Generation
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Captura prospectos de tus anuncios de TikTok y conviértelos en citas en Google Calendar al instante.
             </p>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Endpoint Único de Ingesta (Método POST):
+              Webhook URL para TikTok Ads (o vía Zapier/Make):
             </label>
             <div className="flex items-center gap-2">
               <input
                 type="text"
                 readOnly
-                value={adsIngestUrl}
+                value={`${adsIngestUrl}?source=tiktok`}
                 className="w-full px-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200"
               />
               <button
-                onClick={() => copyToClipboard(adsIngestUrl, 'ads')}
+                onClick={() => copyToClipboard(`${adsIngestUrl}?source=tiktok`, 'tk_url')}
                 className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold transition-all flex items-center gap-1"
               >
-                {metaCopied === 'ads' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                {metaCopied === 'tk_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>Copiar</span>
               </button>
             </div>
@@ -663,18 +818,18 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
 
           <div className="p-4 rounded-xl bg-slate-900 text-white space-y-2">
             <span className="text-xs font-mono text-amber-400">
-              Formato JSON aceptado (desde TikTok Ads, Zapier o Meta Leads):
+              Ejemplo de payload JSON enviado a este webhook:
             </span>
             <pre className="text-xs font-mono text-slate-300 overflow-x-auto p-2 bg-slate-950/80 rounded-lg">
 {`{
-  "fullName": "Juan Pérez",
-  "phone": "+525512345678",
-  "email": "juan@correo.com",
-  "channel": "tiktok", // o 'meta_ads', 'google_ads'
-  "campaignName": "Campaña Noviembre",
+  "fullName": "Alejandro Torres",
+  "phone": "+525588990011",
+  "email": "alejandro@correo.com",
+  "channel": "tiktok",
+  "campaignName": "Campaña Departamentos Preventa",
   "customData": {
-    "budget": "$1,000 USD",
-    "interest": "Servicio de Automatización"
+    "budget": "$180,000 USD",
+    "interest": "Preventa Riviera Maya"
   }
 }`}
             </pre>

@@ -4,6 +4,8 @@ import { LiveInbox } from './components/ARM/LiveInbox';
 import { PipelineKanban } from './components/ARM/PipelineKanban';
 import { AgentStudio } from './components/ARM/AgentStudio';
 import { IntegrationsHub } from './components/ARM/IntegrationsHub';
+import { ManualGuideModal } from './components/ARM/ManualGuideModal';
+import { playArmSound } from './utils/audioAlert';
 import { 
   Lead, 
   ChatMessage, 
@@ -14,26 +16,62 @@ import {
   MetaSettings,
   WidgetSettings,
   ExternalCrmSettings,
-  CalendarSettings
+  CalendarSettings,
+  FaqItem,
+  AdsIntegrationsSettings,
+  RoiMetrics
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
   id: 'default',
-  name: 'A4R Inmobiliaria & Comercial',
+  name: 'A4R Inmobiliaria México & Riviera Maya',
+  specialization: 'real_estate_mexico',
+  currency: 'USD',
   agent: {
     agentName: 'Sofía',
-    businessName: 'A4R Inmobiliaria',
+    businessName: 'A4R Inmobiliaria Cancún & CDMX',
     tone: 'consultivo',
-    catalogPricing: `• Asesoría de Adquisición Inmobiliaria: Sin costo inicial.
-• Plan Comercial Residencial: Propiedades desde $150,000 USD con alta plusvalía.
-• Plan Comercial Corporativo: Renta y venta de oficinas y locales.
-• Agendamiento: Sesiones de diagnóstico de 30 minutos vía Google Meet con un asesor senior.`,
-    qualificationQuestions: [
-      '¿Qué rango de presupuesto tienes contemplado para tu inversión?',
-      '¿Buscas una propiedad para vivir o como inversión de renta?',
-      '¿En qué plazo estimas tomar la decisión de compra?'
+    companyBrief: `A4R Desarrollos e Inversiones Inmobiliarias es una firma líder especializada en preventas exclusivas, condominios frente al mar en Cancún y la Riviera Maya (Tulum, Playa del Carmen), así como residenciales de alta plusvalía en Polanco, CDMX y San Pedro Garza García (Monterrey). Manejamos esquemas de financiamiento directo a 36 meses sin intereses, créditos bancarios hipotecarios y asesoría para compradores extranjeros (EE.UU., Canadá y Europa) con fideicomiso en zona restringida. Todas las unidades cuentan con administración llave en mano para rentas vacacionales tipo Airbnb con proyecciones de ROI entre 10% y 14% anual.`,
+    catalogPricing: `• Preventa Departamentos Tulum Eco-Chic: Desde $185,000 USD (Estudios y 1 recámara con alberca privada).
+• Condominios Frente al Mar Cancún Hotel Zone: Desde $340,000 USD (2 y 3 recámaras, acceso directo a playa).
+• Residencial Polanco & Roma Norte (CDMX): Desde $4,800,000 MXN / $260,000 USD (Alta plusvalía y renta corporativa).
+• Lotes Residenciales en Privada Riviera Maya: Desde $85,000 USD con enganche del 20% y 48 mensualidades.
+• Asesoría Legal y Fideicomiso Extranjeros: Incluida sin costo en la compra de cualquier unidad.
+• Agendamiento: Sesiones de diagnóstico de 30 minutos vía Google Meet o recorrido virtual interactivo.`,
+    faqList: [
+      {
+        id: 'faq-1',
+        question: '¿Puedo comprar como extranjero en Cancún o Tulum?',
+        answer: '¡Totalmente sí! Gestionamos tu Fideicomiso Bancario (Bank Trust) conforme al Artículo 27 constitucional mexicano, lo que te otorga propiedad plena y segura al 100% como titular.'
+      },
+      {
+        id: 'faq-2',
+        question: '¿Qué esquemas de pago tienen disponibles?',
+        answer: 'Ofrecemos enganche desde el 20%, 50% en mensualidades sin intereses durante la obra, y 30% contra entrega de llaves. También tramitamos créditos con banca mexicana y prestamistas internacionales.'
+      },
+      {
+        id: 'faq-3',
+        question: '¿Las propiedades se pueden rentar en Airbnb?',
+        answer: 'Sí, todas nuestras propiedades de la Riviera Maya cuentan con amenidades de hotel y servicio de Property Management integral para operar en Airbnb, VRBO y Booking generando ingresos en dólares.'
+      },
+      {
+        id: 'faq-4',
+        question: '¿Cuánto tiempo tarda la sesión de asesoría virtual?',
+        answer: 'Dura 30 minutos por Google Meet. Nuestro broker te mostrará planos, renders 3D, cálculos de retorno de inversión (ROI) y disponibilidad de lotes/unidades en tiempo real.'
+      },
+      {
+        id: 'faq-5',
+        question: '¿Aceptan crédito Infonavit o Cofinavit?',
+        answer: 'Para nuestros desarrollos residenciales en CDMX y Monterrey sí aceptamos Cofinavit y crédito bancario con los principales bancos del país.'
+      }
     ],
-    customRules: 'Responde de forma cálida, profesional y concisa. Si el cliente tiene presupuesto adecuado, ofrécele agendar una llamada de 30 minutos de inmediato.',
+    qualificationQuestions: [
+      '¿Qué rango de presupuesto en USD o MXN tienes contemplado para tu inversión?',
+      '¿Buscas la propiedad para uso personal/vacacional o 100% para inversión y rentas en Airbnb?',
+      '¿Prefieres entrega inmediata o preventa con financiamiento a plazos sin intereses?',
+      '¿En qué plazo estimas tomar la decisión de compra o agendar el recorrido virtual?'
+    ],
+    customRules: 'Responde de forma cálida, profesional y consultiva. Si el prospecto cuenta con presupuesto desde $85,000 USD o busca preventas en México, ofrécele de inmediato agendar una sesión de 30 minutos por Google Meet.',
     geminiModel: 'gemini-2.5-flash'
   },
   meta: {
@@ -44,14 +82,19 @@ const INITIAL_SETTINGS: TenantSettings = {
     coexistenceMode: true,
     connected: true
   },
+  ads: {
+    metaAdsVerifyToken: 'chatnova_meta_ads_2026',
+    googleAdsKey: 'chatnova_google_key_2026',
+    tiktokSecret: 'tiktok_arm_sec_2026'
+  },
   widget: {
     mode: 'whatsapp_button',
     primaryColor: '#F59E0B',
     position: 'right',
-    buttonText: '¿Deseas agendar con un asesor?',
-    greetingText: '¡Hola! Soy Sofía de A4R. ¿Cómo podemos apoyarte hoy?',
+    buttonText: '¿Buscas invertir en Cancún o Riviera Maya?',
+    greetingText: '¡Hola! Soy Sofía de A4R Inmobiliaria. ¿Te gustaría conocer nuestras preventas con entrega 2026-2027?',
     whatsappNumber: '+525512345678',
-    prefilledMessage: 'Hola, vi sus propiedades en la web y quiero información de precios y agendar llamada.'
+    prefilledMessage: 'Hola, vi sus departamentos en la web y quiero información de precios en preventa y agendar llamada.'
   },
   crm: {
     crmType: 'odoo',
@@ -64,9 +107,15 @@ const INITIAL_SETTINGS: TenantSettings = {
   calendar: {
     type: 'google_calendar',
     bookingUrl: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...',
-    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
-    workingHours: { start: '09:00', end: '18:00' },
+    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
+    workingHours: { start: '09:00', end: '19:00' },
     meetingDurationMinutes: 30
+  },
+  roi: {
+    hoursSaved: 168,
+    qualifiedRatePercent: 89,
+    avgResponseSeconds: 4,
+    pipelineValueEstimated: 1480000
   }
 };
 
@@ -161,6 +210,60 @@ const INITIAL_LEADS: Lead[] = [
     lastMessageText: 'Hola, acabo de ver su página y me gustaría cotizaciones.',
     lastMessageAt: new Date(Date.now() - 600000).toISOString(),
     createdAt: new Date(Date.now() - 600000).toISOString()
+  },
+  {
+    id: 'lead-5',
+    tenantId: 'default',
+    fullName: 'Fernando Garza (Meta Ads)',
+    phone: '+52 81 2233 4455',
+    email: 'fernando.garza@grupo-norte.mx',
+    channel: 'meta_ads',
+    crmStage: 'cualificando',
+    qualification: {
+      budget: '$220,000 USD',
+      interestService: 'Preventa Tulum Eco-Chic',
+      urgency: '30 días',
+      locationOrZone: 'Tulum / Riviera Maya'
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: true,
+    lastMessageText: '[Meta Lead Ad Form] Interesado en preventa Tulum 2026. Presupuesto $220k USD.',
+    lastMessageAt: new Date(Date.now() - 1200000).toISOString(),
+    createdAt: new Date(Date.now() - 1200000).toISOString()
+  },
+  {
+    id: 'lead-6',
+    tenantId: 'default',
+    fullName: 'Valeria Morales (Google Ads)',
+    phone: '+52 55 6677 8899',
+    email: 'valeria.m@corporate.com',
+    channel: 'google_ads',
+    crmStage: 'cita_agendada',
+    qualification: {
+      budget: '$350,000 USD',
+      interestService: 'Condominio Frente al Mar Cancún',
+      urgency: 'Inmediata',
+      qualified: true
+    },
+    appointment: {
+      id: 'apt-6',
+      leadId: 'lead-6',
+      tenantId: 'default',
+      fullName: 'Valeria Morales',
+      email: 'valeria.m@corporate.com',
+      phone: '+52 55 6677 8899',
+      startDateTime: new Date(Date.now() + 172800000).toISOString().split('T')[0] + 'T16:00:00Z',
+      status: 'confirmed',
+      calendarLink: 'https://calendar.google.com',
+      createdAt: new Date().toISOString(),
+      source: 'google_ads'
+    },
+    aiPaused: false,
+    crmSynced: true,
+    lastMessageText: 'Confirmé la videollamada para revisar el retorno de inversión en Cancún.',
+    lastMessageAt: new Date(Date.now() - 400000).toISOString(),
+    createdAt: new Date(Date.now() - 3600000).toISOString()
   }
 ];
 
@@ -223,6 +326,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 export function App() {
   const [activeTab, setActiveTab] = useState<'inbox' | 'pipeline' | 'agent' | 'integrations'>('inbox');
   const [isDark, setIsDark] = useState(true);
+  const [isManualOpen, setIsManualOpen] = useState(false);
   const [settings, setSettings] = useState<TenantSettings>(INITIAL_SETTINGS);
   const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>('lead-1');
@@ -289,6 +393,9 @@ export function App() {
     const updated = leads.map((l) => {
       if (l.id === leadId) {
         const nextState = !l.aiPaused;
+        if (nextState) {
+          playArmSound('advisor');
+        }
         return {
           ...l,
           aiPaused: nextState,
@@ -356,6 +463,15 @@ export function App() {
 
       const data = await res.json();
       if (data && data.lead) {
+        // Trigger synthesized speed-to-lead sound alert
+        if (data.lead.appointment || data.lead.crmStage === 'cita_agendada') {
+          playArmSound('booking');
+        } else if (data.lead.crmStage === 'en_asesor' || data.lead.aiPaused) {
+          playArmSound('advisor');
+        } else {
+          playArmSound('message');
+        }
+
         setLeads((prev) => {
           const exists = prev.some((l) => l.id === data.lead.id);
           return exists
@@ -370,6 +486,7 @@ export function App() {
       }
     } catch {
       // Local fallback simulation
+      playArmSound('message');
       const newLeadId = `lead-${Date.now()}`;
       const newLead: Lead = {
         id: newLeadId,
@@ -490,6 +607,7 @@ export function App() {
         setIsDark={setIsDark}
         settings={settings}
         leadsCount={leads.length}
+        onOpenManual={() => setIsManualOpen(true)}
       />
 
       <main>
@@ -538,6 +656,13 @@ export function App() {
           />
         )}
       </main>
+
+      {/* Interactive Flow & Configuration Guide Modal */}
+      <ManualGuideModal
+        isOpen={isManualOpen}
+        onClose={() => setIsManualOpen(false)}
+        specialization={settings.specialization}
+      />
     </div>
   );
 }

@@ -32,21 +32,54 @@ app.use(express.static(path.join(__dirname, 'public')));
 // -----------------------------------------------------------------------------
 let tenantSettings: TenantSettings = {
   id: 'default',
-  name: 'A4R Inmobiliaria & Comercial',
+  name: 'A4R Inmobiliaria México & Riviera Maya',
+  specialization: 'real_estate_mexico',
+  currency: 'USD',
   agent: {
     agentName: 'Sofía',
-    businessName: 'A4R Inmobiliaria',
+    businessName: 'A4R Inmobiliaria Cancún & CDMX',
     tone: 'consultivo',
-    catalogPricing: `• Asesoría Inmobiliaria y Comercial: Diagnóstico inicial sin costo.
-• Departamentos Residenciales: Unidades desde $150,000 USD con alta rentabilidad.
-• Locales y Oficinas Corporativas: Renta y venta en corredores prime.
-• Agendamiento: Sesiones de diagnóstico de 30 minutos vía Google Meet.`,
-    qualificationQuestions: [
-      '¿Qué rango de presupuesto tienes contemplado para tu inversión?',
-      '¿Buscas una propiedad para habitar o como inversión de renta?',
-      '¿En qué plazo estimas tomar la decisión de compra?'
+    companyBrief: `A4R Desarrollos e Inversiones Inmobiliarias es una firma líder especializada en preventas exclusivas, condominios frente al mar en Cancún y la Riviera Maya (Tulum, Playa del Carmen), así como residenciales de alta plusvalía en Polanco, CDMX y San Pedro Garza García (Monterrey). Manejamos esquemas de financiamiento directo a 36 meses sin intereses, créditos bancarios hipotecarios y asesoría para compradores extranjeros (EE.UU., Canadá y Europa) con fideicomiso en zona restringida. Todas las unidades cuentan con administración llave en mano para rentas vacacionales tipo Airbnb con proyecciones de ROI entre 10% y 14% anual.`,
+    catalogPricing: `• Preventa Departamentos Tulum Eco-Chic: Desde $185,000 USD (Estudios y 1 recámara con alberca privada).
+• Condominios Frente al Mar Cancún Hotel Zone: Desde $340,000 USD (2 y 3 recámaras, acceso directo a playa).
+• Residencial Polanco & Roma Norte (CDMX): Desde $4,800,000 MXN / $260,000 USD (Alta plusvalía y renta corporativa).
+• Lotes Residenciales en Privada Riviera Maya: Desde $85,000 USD con enganche del 20% y 48 mensualidades.
+• Asesoría Legal y Fideicomiso Extranjeros: Incluida sin costo en la compra de cualquier unidad.
+• Agendamiento: Sesiones de diagnóstico de 30 minutos vía Google Meet o recorrido virtual interactivo.`,
+    faqList: [
+      {
+        id: 'faq-1',
+        question: '¿Puedo comprar como extranjero en Cancún o Tulum?',
+        answer: '¡Totalmente sí! Gestionamos tu Fideicomiso Bancario (Bank Trust) conforme al Artículo 27 constitucional mexicano, lo que te otorga propiedad plena y segura al 100% como titular.'
+      },
+      {
+        id: 'faq-2',
+        question: '¿Qué esquemas de pago tienen disponibles?',
+        answer: 'Ofrecemos enganche desde el 20%, 50% en mensualidades sin intereses durante la obra, y 30% contra entrega de llaves. También tramitamos créditos con banca mexicana y prestamistas internacionales.'
+      },
+      {
+        id: 'faq-3',
+        question: '¿Las propiedades se pueden rentar en Airbnb?',
+        answer: 'Sí, todas nuestras propiedades de la Riviera Maya cuentan con amenidades de hotel y servicio de Property Management integral para operar en Airbnb, VRBO y Booking generando ingresos en dólares.'
+      },
+      {
+        id: 'faq-4',
+        question: '¿Cuánto tiempo tarda la sesión de asesoría virtual?',
+        answer: 'Dura 30 minutos por Google Meet. Nuestro broker te mostrará planos, renders 3D, cálculos de retorno de inversión (ROI) y disponibilidad de lotes/unidades en tiempo real.'
+      },
+      {
+        id: 'faq-5',
+        question: '¿Aceptan crédito Infonavit o Cofinavit?',
+        answer: 'Para nuestros desarrollos residenciales en CDMX y Monterrey sí aceptamos Cofinavit y crédito bancario con los principales bancos del país.'
+      }
     ],
-    customRules: 'Responde de forma cálida, profesional y concisa. Si el cliente tiene presupuesto adecuado, ofrécele agendar una llamada de 30 minutos de inmediato.',
+    qualificationQuestions: [
+      '¿Qué rango de presupuesto en USD o MXN tienes contemplado para tu inversión?',
+      '¿Buscas la propiedad para uso personal/vacacional o 100% para inversión y rentas en Airbnb?',
+      '¿Prefieres entrega inmediata o preventa con financiamiento a plazos sin intereses?',
+      '¿En qué plazo estimas tomar la decisión de compra o agendar el recorrido virtual?'
+    ],
+    customRules: 'Responde de forma cálida, profesional y consultiva. Si el prospecto cuenta con presupuesto desde $85,000 USD o busca preventas en México, ofrécele de inmediato agendar una sesión de 30 minutos por Google Meet.',
     geminiModel: 'gemini-2.5-flash'
   },
   meta: {
@@ -57,14 +90,19 @@ let tenantSettings: TenantSettings = {
     coexistenceMode: true,
     connected: true
   },
+  ads: {
+    metaAdsVerifyToken: process.env.META_ADS_VERIFY_TOKEN || 'chatnova_meta_ads_2026',
+    googleAdsKey: process.env.GOOGLE_ADS_KEY || 'chatnova_google_key_2026',
+    tiktokSecret: process.env.TIKTOK_SECRET || 'tiktok_arm_sec_2026'
+  },
   widget: {
     mode: 'whatsapp_button',
     primaryColor: '#F59E0B',
     position: 'right',
-    buttonText: '¿Deseas agendar con un asesor?',
-    greetingText: '¡Hola! Soy Sofía de A4R. ¿Cómo podemos apoyarte hoy?',
+    buttonText: '¿Buscas invertir en Cancún o Riviera Maya?',
+    greetingText: '¡Hola! Soy Sofía de A4R Inmobiliaria. ¿Te gustaría conocer nuestras preventas con entrega 2026-2027?',
     whatsappNumber: '+525512345678',
-    prefilledMessage: 'Hola, vi su web y deseo informes de precios y agendar llamada.'
+    prefilledMessage: 'Hola, vi sus departamentos en la web y quiero información de precios en preventa y agendar llamada.'
   },
   crm: {
     crmType: 'odoo',
@@ -77,9 +115,15 @@ let tenantSettings: TenantSettings = {
   calendar: {
     type: 'google_calendar',
     bookingUrl: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...',
-    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
-    workingHours: { start: '09:00', end: '18:00' },
+    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
+    workingHours: { start: '09:00', end: '19:00' },
     meetingDurationMinutes: 30
+  },
+  roi: {
+    hoursSaved: 168,
+    qualifiedRatePercent: 89,
+    avgResponseSeconds: 4,
+    pipelineValueEstimated: 1480000
   }
 };
 
@@ -174,6 +218,60 @@ let leads: Lead[] = [
     lastMessageText: 'Hola, acabo de ver su página y me gustaría cotizaciones.',
     lastMessageAt: new Date(Date.now() - 600000).toISOString(),
     createdAt: new Date(Date.now() - 600000).toISOString()
+  },
+  {
+    id: 'lead-5',
+    tenantId: 'default',
+    fullName: 'Fernando Garza (Meta Ads)',
+    phone: '+52 81 2233 4455',
+    email: 'fernando.garza@grupo-norte.mx',
+    channel: 'meta_ads',
+    crmStage: 'cualificando',
+    qualification: {
+      budget: '$220,000 USD',
+      interestService: 'Preventa Tulum Eco-Chic',
+      urgency: '30 días',
+      locationOrZone: 'Tulum / Riviera Maya'
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: true,
+    lastMessageText: '[Meta Lead Ad Form] Interesado en preventa Tulum 2026. Presupuesto $220k USD.',
+    lastMessageAt: new Date(Date.now() - 1200000).toISOString(),
+    createdAt: new Date(Date.now() - 1200000).toISOString()
+  },
+  {
+    id: 'lead-6',
+    tenantId: 'default',
+    fullName: 'Valeria Morales (Google Ads)',
+    phone: '+52 55 6677 8899',
+    email: 'valeria.m@corporate.com',
+    channel: 'google_ads',
+    crmStage: 'cita_agendada',
+    qualification: {
+      budget: '$350,000 USD',
+      interestService: 'Condominio Frente al Mar Cancún',
+      urgency: 'Inmediata',
+      qualified: true
+    },
+    appointment: {
+      id: 'apt-6',
+      leadId: 'lead-6',
+      tenantId: 'default',
+      fullName: 'Valeria Morales',
+      email: 'valeria.m@corporate.com',
+      phone: '+52 55 6677 8899',
+      startDateTime: new Date(Date.now() + 172800000).toISOString().split('T')[0] + 'T16:00:00Z',
+      status: 'confirmed',
+      calendarLink: 'https://calendar.google.com',
+      createdAt: new Date().toISOString(),
+      source: 'google_ads'
+    },
+    aiPaused: false,
+    crmSynced: true,
+    lastMessageText: 'Confirmé la videollamada para revisar el retorno de inversión en Cancún.',
+    lastMessageAt: new Date(Date.now() - 400000).toISOString(),
+    createdAt: new Date(Date.now() - 3600000).toISOString()
   }
 ];
 
@@ -843,6 +941,148 @@ app.post('/api/leads/ingest', async (req: Request, res: Response) => {
   dispatchMetaWhatsAppMessage(lead.phone, welcomeText);
 
   res.json({ success: true, lead });
+});
+
+// 7.1 Meta Lead Ads Webhook (Facebook / Instagram Lead Gen)
+app.get('/api/webhook/meta-ads', (req: Request, res: Response) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+  const expected = tenantSettings.ads?.metaAdsVerifyToken || 'chatnova_meta_ads_2026';
+
+  if (mode === 'subscribe' && token === expected) {
+    console.log('[Meta Ads Webhook] Handshake verified successfully!');
+    res.status(200).send(challenge);
+  } else {
+    res.status(403).send('Meta Ads Token mismatch');
+  }
+});
+
+app.post('/api/webhook/meta-ads', async (req: Request, res: Response) => {
+  res.status(200).send('EVENT_RECEIVED');
+  const body = req.body;
+  console.log('[Meta Ads Webhook] Received lead ad event:', JSON.stringify(body));
+
+  const leadgenId = body.entry?.[0]?.changes?.[0]?.value?.leadgen_id || `leadgen_${Date.now()}`;
+  const formId = body.entry?.[0]?.changes?.[0]?.value?.form_id || 'meta_form';
+
+  const newLead: Lead = {
+    id: `lead-${Date.now()}`,
+    tenantId: 'default',
+    fullName: body.fullName || 'Prospecto Meta Lead Ad',
+    phone: body.phone || '+52 81 2233 4455',
+    email: body.email || 'leadad@meta.com',
+    channel: 'meta_ads',
+    crmStage: 'nuevo',
+    qualification: {
+      budget: body.budget || '$200,000+ USD',
+      interestService: body.interestService || 'Preventa Departamentos',
+      urgency: '30 días',
+      notes: `Lead Gen ID: ${leadgenId} | Form ID: ${formId}`
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: `[Meta Lead Ad] Nuevo prospecto registrado desde anuncio de Facebook/Instagram.`,
+    lastMessageAt: new Date().toISOString(),
+    createdAt: new Date().toISOString()
+  };
+
+  leads.unshift(newLead);
+  dispatchExternalCrmWebhook('meta_lead_ad_received', newLead, { leadgenId, formId });
+
+  // Auto-reachout via WhatsApp
+  const greeting = `¡Hola ${newLead.fullName}! Gracias por completar nuestro formulario en Facebook/Instagram sobre ${tenantSettings.agent.businessName}. ¿Te gustaría que te compartamos el catálogo de preventas y agendemos una llamada de 20 minutos?`;
+  dispatchMetaWhatsAppMessage(newLead.phone, greeting);
+});
+
+// 7.2 Google Ads Lead Form Webhook Extension
+app.post('/api/webhook/google-ads', async (req: Request, res: Response) => {
+  const { google_key, user_column_data, lead_id, campaign_id } = req.body;
+  const expectedKey = tenantSettings.ads?.googleAdsKey || 'chatnova_google_key_2026';
+
+  if (google_key && google_key !== expectedKey) {
+    res.status(401).json({ error: 'Invalid Google Ads webhook key' });
+    return;
+  }
+
+  // Parse Google Ads user columns (Full Name, Phone, Email)
+  let name = 'Prospecto Google Ads';
+  let phone = '+52 55 6677 8899';
+  let email = 'lead@googleads.com';
+
+  if (Array.isArray(user_column_data)) {
+    user_column_data.forEach((col: any) => {
+      const colId = (col.column_id || '').toUpperCase();
+      if (colId.includes('NAME')) name = col.string_value || name;
+      if (colId.includes('PHONE')) phone = col.string_value || phone;
+      if (colId.includes('EMAIL')) email = col.string_value || email;
+    });
+  }
+
+  const newLead: Lead = {
+    id: `lead-${Date.now()}`,
+    tenantId: 'default',
+    fullName: req.body.fullName || name,
+    phone: req.body.phone || phone,
+    email: req.body.email || email,
+    channel: 'google_ads',
+    crmStage: 'nuevo',
+    qualification: {
+      budget: req.body.budget || 'En consulta',
+      interestService: req.body.interestService || 'Búsqueda Google Ads',
+      notes: `Google Lead ID: ${lead_id || 'N/A'} | Campaign: ${campaign_id || 'Google Search Campaign'}`
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: `[Google Ads Extension] Prospecto captado desde formulario de extensión en Google Search.`,
+    lastMessageAt: new Date().toISOString(),
+    createdAt: new Date().toISOString()
+  };
+
+  leads.unshift(newLead);
+  dispatchExternalCrmWebhook('google_lead_ad_received', newLead, { lead_id, campaign_id });
+
+  // Auto-reachout via WhatsApp
+  const greeting = `¡Hola ${newLead.fullName}! Vimos que solicitaste informes a través de nuestra búsqueda en Google. Con gusto te apoyamos en ${tenantSettings.agent.businessName}. ¿Qué tipo de propiedad o servicio buscas?`;
+  dispatchMetaWhatsAppMessage(newLead.phone, greeting);
+
+  res.status(200).json({ success: true, lead: newLead });
+});
+
+// 7.3 TikTok Ads Lead Generation Webhook
+app.post('/api/webhook/tiktok-ads', async (req: Request, res: Response) => {
+  const secret = req.headers['x-tiktok-secret'] || req.body?.secret;
+  const expectedSecret = tenantSettings.ads?.tiktokSecret || 'tiktok_arm_sec_2026';
+
+  const newLead: Lead = {
+    id: `lead-${Date.now()}`,
+    tenantId: 'default',
+    fullName: req.body.fullName || req.body.name || 'Prospecto TikTok Ads',
+    phone: req.body.phone || '+52 55 1122 3344',
+    email: req.body.email || 'lead@tiktok.com',
+    channel: 'tiktok',
+    crmStage: 'nuevo',
+    qualification: {
+      urgency: 'Inmediata',
+      notes: 'Lead captado vía TikTok Instant Form'
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: `[TikTok Ads] Prospecto captado desde anuncio en TikTok.`,
+    lastMessageAt: new Date().toISOString(),
+    createdAt: new Date().toISOString()
+  };
+
+  leads.unshift(newLead);
+  dispatchExternalCrmWebhook('tiktok_lead_received', newLead);
+
+  const greeting = `¡Hola ${newLead.fullName}! Vimos tu consulta en nuestro video de TikTok. ¿Te gustaría conocer la disponibilidad de preventas y agendar una llamada con nuestro asesor?`;
+  dispatchMetaWhatsAppMessage(newLead.phone, greeting);
+
+  res.status(200).json({ success: true, lead: newLead });
 });
 
 // 8. Official Meta Webhook Handshake & Receiver

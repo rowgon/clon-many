@@ -14,12 +14,20 @@ export type CrmStage =
   | 'en_asesor' 
   | 'ganado';
 
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
 export interface LeadQualification {
   budget?: string;
   urgency?: string;
   interestService?: string;
+  locationOrZone?: string;
   qualified?: boolean;
   notes?: string;
+  rawAnswers?: Record<string, string>;
 }
 
 export interface Appointment {
@@ -61,6 +69,8 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   channel: ChannelType;
+  isAudio?: boolean;
+  audioDurationSeconds?: number;
   toolCall?: {
     toolName: string;
     args: any;
@@ -87,6 +97,12 @@ export interface MetaSettings {
   connected: boolean;
 }
 
+export interface AdsIntegrationsSettings {
+  metaAdsVerifyToken: string;
+  googleAdsKey: string;
+  tiktokSecret: string;
+}
+
 export interface ExternalCrmSettings {
   crmType: 'odoo' | 'perfex' | 'custom';
   webhookUrl: string;
@@ -110,17 +126,30 @@ export interface AgentTraining {
   businessName: string;
   tone: 'amable' | 'profesional' | 'consultivo' | 'persuasivo';
   catalogPricing: string;
+  companyBrief: string;
+  faqList: FaqItem[];
   qualificationQuestions: string[];
   customRules: string;
   geminiModel: string;
 }
 
+export interface RoiMetrics {
+  hoursSaved: number;
+  qualifiedRatePercent: number;
+  avgResponseSeconds: number;
+  pipelineValueEstimated: number;
+}
+
 export interface TenantSettings {
   id: string;
   name: string;
+  specialization: 'real_estate_mexico' | 'general_agency';
+  currency: 'USD' | 'MXN' | 'BS';
   agent: AgentTraining;
   meta: MetaSettings;
+  ads: AdsIntegrationsSettings;
   widget: WidgetSettings;
   crm: ExternalCrmSettings;
   calendar: CalendarSettings;
+  roi: RoiMetrics;
 }
