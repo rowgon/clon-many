@@ -7,6 +7,8 @@ import { IntegrationsHub } from './components/ARM/IntegrationsHub';
 import { ManualGuideModal } from './components/ARM/ManualGuideModal';
 import { SuperAdminTenants } from './components/ARM/SuperAdminTenants';
 import { LoginModal } from './components/ARM/LoginModal';
+import { LegalComplianceModal, LegalTabId } from './components/ARM/LegalComplianceModal';
+import { CookieConsentBanner } from './components/ARM/CookieConsentBanner';
 import { playArmSound } from './utils/audioAlert';
 import { 
   Lead, 
@@ -384,6 +386,33 @@ export function App() {
   const [isDark, setIsDark] = useState(true);
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [legalModalState, setLegalModalState] = useState<{ isOpen: boolean; tab: LegalTabId }>({
+    isOpen: false,
+    tab: 'ai_policy'
+  });
+  const [cookieConsent, setCookieConsent] = useState<'all' | 'essential' | null>(() => {
+    try {
+      const saved = localStorage.getItem('arm_cookie_ai_consent_v1');
+      if (saved === 'all' || saved === 'essential') return saved;
+    } catch {
+      // ignore
+    }
+    return null;
+  });
+
+  const handleSaveCookieConsent = (choice: 'all' | 'essential') => {
+    setCookieConsent(choice);
+    try {
+      localStorage.setItem('arm_cookie_ai_consent_v1', choice);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleOpenLegal = (tab: LegalTabId = 'ai_policy') => {
+    setLegalModalState({ isOpen: true, tab });
+  };
 
   const [session, setSession] = useState<AuthSession>({
     role: 'super_admin',
@@ -399,12 +428,19 @@ export function App() {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
 
   const tenantHeaders = useCallback(
-    (extra: Record<string, string> = {}) => ({
-      'Content-Type': 'application/json',
-      'x-tenant-id': session.activeTenantId,
-      ...extra
-    }),
-    [session.activeTenantId]
+    (extra: Record<string, string> = {}) => {
+      const base: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'x-tenant-id': session.activeTenantId,
+        'x-user-role': session.role,
+        ...extra
+      };
+      if (authToken) {
+        base['x-auth-token'] = authToken;
+      }
+      return base;
+    },
+    [session.activeTenantId, session.role, authToken]
   );
 
   // Sync dark class on document
@@ -416,10 +452,13 @@ export function App() {
     }
   }, [isDark]);
 
-  // Load Master DB tenants list
+  // Load Master DB tenants list (Strictly for Super Admin)
   const fetchTenantsList = useCallback(async () => {
+    if (session.role !== 'super_admin') return;
     try {
-      const res = await fetch('/api/admin/tenants');
+      const res = await fetch('/api/admin/tenants', {
+        headers: tenantHeaders()
+      });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.tenants) && data.tenants.length > 0) {
@@ -429,27 +468,30 @@ export function App() {
     } catch {
       // fallback to local
     }
-  }, []);
+  }, [session.role, tenantHeaders]);
 
   // Load Active Tenant Independent DB State
-  const fetchTenantState = useCallback(async (tenantId: string) => {
-    try {
-      const res = await fetch(`/api/state?tenantId=${encodeURIComponent(tenantId)}`, {
-        headers: { 'x-tenant-id': tenantId }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.settings) setSettings(data.settings);
-        if (Array.isArray(data.leads)) {
-          setLeads(data.leads);
-          setSelectedLeadId(data.leads[0]?.id || null);
+  const fetchTenantState = useCallback(
+    async (tenantId: string) => {
+      try {
+        const res = await fetch(`/api/state?tenantId=${encodeURIComponent(tenantId)}`, {
+          headers: tenantHeaders({ 'x-tenant-id': tenantId })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.settings) setSettings(data.settings);
+          if (Array.isArray(data.leads)) {
+            setLeads(data.leads);
+            setSelectedLeadId(data.leads[0]?.id || null);
+          }
+          if (Array.isArray(data.messages)) setMessages(data.messages);
         }
-        if (Array.isArray(data.messages)) setMessages(data.messages);
+      } catch {
+        console.log('Operando con datos locales de inicialización rápida');
       }
-    } catch {
-      console.log('Operando con datos locales de inicialización rápida');
-    }
-  }, []);
+    },
+    [tenantHeaders]
+  );
 
   useEffect(() => {
     fetchTenantsList();
@@ -477,6 +519,9 @@ export function App() {
       const data = await res.json();
       if (!res.ok || !data.session) {
         return { ok: false, error: data.error || 'Credenciales incorrectas.' };
+      }
+      if (data.token) {
+        setAuthToken(data.token);
       }
       setSession(data.session);
       if (data.session.role === 'tenant_client') {
@@ -525,7 +570,7 @@ export function App() {
   }) => {
     const res = await fetch('/api/admin/tenants', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify(payload)
     });
     if (res.ok) {
@@ -550,7 +595,7 @@ export function App() {
   ) => {
     const res = await fetch(`/api/admin/tenants/${encodeURIComponent(tenantId)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify(payload)
     });
     if (res.ok) {
@@ -563,7 +608,8 @@ export function App() {
 
   const handleDeleteTenant = async (tenantId: string) => {
     const res = await fetch(`/api/admin/tenants/${encodeURIComponent(tenantId)}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: tenantHeaders()
     });
     if (res.ok) {
       await fetchTenantsList();
@@ -576,7 +622,7 @@ export function App() {
   const handleRestoreTenantDb = async (tenantId: string, backupData: any) => {
     const res = await fetch(`/api/admin/tenants/${encodeURIComponent(tenantId)}/restore-db`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tenantHeaders(),
       body: JSON.stringify(backupData)
     });
     if (res.ok) {
@@ -818,6 +864,10 @@ export function App() {
     }
   };
 
+  const activeBrandName = settings.whiteLabel?.enabled
+    ? settings.whiteLabel.brandName
+    : 'ChatNova ARM (A4R)';
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors">
       <Navbar
@@ -832,6 +882,7 @@ export function App() {
         onSwitchTenant={handleSwitchTenant}
         onOpenManual={() => setIsManualOpen(true)}
         onOpenLogin={() => setIsLoginOpen(true)}
+        onOpenLegal={() => handleOpenLegal('ai_policy')}
       />
 
       {/* Main Content Area offset by Left Vertical Sidebar on Desktop */}
@@ -930,13 +981,51 @@ export function App() {
             />
           )}
         </main>
+
+        {/* Compact Legal & Compliance Footer inside Sub-CRM Workspace */}
+        <footer className="px-6 py-3 border-t border-slate-200/70 dark:border-slate-800/70 bg-white/60 dark:bg-[#090D16]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span>
+            © {new Date().getFullYear()} {activeBrandName} · Sub-Producto ARM con BDs Físicas Aisladas
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => handleOpenLegal('ai_policy')}
+              className="hover:text-blue-500 font-semibold cursor-pointer"
+            >
+              Transparencia IA (Gemini)
+            </button>
+            <span>·</span>
+            <button
+              onClick={() => handleOpenLegal('privacy')}
+              className="hover:text-blue-500 cursor-pointer"
+            >
+              Privacidad
+            </button>
+            <span>·</span>
+            <button
+              onClick={() => handleOpenLegal('terms')}
+              className="hover:text-blue-500 cursor-pointer"
+            >
+              Términos
+            </button>
+            <span>·</span>
+            <button
+              onClick={() => handleOpenLegal('cookies')}
+              className="hover:text-blue-500 cursor-pointer"
+            >
+              Cookies ({cookieConsent === 'all' ? 'Completas' : 'Esenciales'})
+            </button>
+          </div>
+        </footer>
       </div>
 
-      {/* Interactive Flow & Configuration Guide Modal */}
+      {/* Role-Segregated Interactive Manual Modal (Super Admin vs. Client) */}
       <ManualGuideModal
         isOpen={isManualOpen}
         onClose={() => setIsManualOpen(false)}
         specialization={settings.specialization}
+        role={session.role}
+        brandName={activeBrandName}
       />
 
       {/* Multi-Tenant Login & Role Switcher Modal */}
@@ -946,6 +1035,26 @@ export function App() {
         session={session}
         tenants={tenants}
         onLogin={handleLogin}
+      />
+
+      {/* Legal, Privacy, Cookie Policy & AI Transparency Modal */}
+      <LegalComplianceModal
+        isOpen={legalModalState.isOpen}
+        onClose={() => setLegalModalState((prev) => ({ ...prev, isOpen: false }))}
+        initialTab={legalModalState.tab}
+        brandName={activeBrandName}
+        specialization={settings.specialization}
+        cookieConsentStatus={cookieConsent}
+        onUpdateCookieConsent={handleSaveCookieConsent}
+      />
+
+      {/* Persistent Cookie & AI Disclosure Banner */}
+      <CookieConsentBanner
+        visible={cookieConsent === null}
+        brandName={activeBrandName}
+        onAcceptAll={() => handleSaveCookieConsent('all')}
+        onAcceptEssential={() => handleSaveCookieConsent('essential')}
+        onOpenLegalModal={handleOpenLegal}
       />
     </div>
   );

@@ -2,6 +2,7 @@
 import express from "express";
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
@@ -18,6 +19,15 @@ var MASTER_DB_BAK_PATH = path.join(DATA_DIR, "master.db.bak.json");
 fs.mkdirSync(TENANTS_DB_DIR, { recursive: true });
 var app = express();
 var PORT = process.env.PORT || 3e3;
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("X-XSS-Protection", "1; mode=block");
+  next();
+});
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.get(["/api/webhook/meta/status", "/api/health", "/health"], (_req, res) => {
@@ -493,7 +503,69 @@ function loadTenantDb(tenantId) {
 }
 var bootMaster = loadMasterDb();
 bootMaster.tenants.forEach((t) => loadTenantDb(t.id));
+var activeSessions = /* @__PURE__ */ new Map();
+var loginAttempts = /* @__PURE__ */ new Map();
+function parseCookies(cookieHeader) {
+  if (!cookieHeader) return {};
+  return cookieHeader.split(";").reduce((acc, part) => {
+    const [k, ...v] = part.trim().split("=");
+    if (k) acc[k] = decodeURIComponent(v.join("="));
+    return acc;
+  }, {});
+}
+function getSessionFromRequest(req) {
+  const headerToken = req.headers["x-auth-token"];
+  const cookies = parseCookies(req.headers.cookie);
+  const token = headerToken || cookies["arm_session"];
+  if (!token) return null;
+  const session = activeSessions.get(token);
+  if (!session) return null;
+  if (Date.now() - session.createdAt > 24 * 60 * 60 * 1e3) {
+    activeSessions.delete(token);
+    return null;
+  }
+  return session;
+}
+function requireSuperAdmin(req, res, next) {
+  const session = getSessionFromRequest(req);
+  const roleHeader = req.headers["x-user-role"];
+  if (session && session.role !== "super_admin") {
+    res.status(403).json({
+      error: "Acceso denegado: Se requieren privilegios de Super Administrador."
+    });
+    return;
+  }
+  if (!session && roleHeader === "tenant_client") {
+    res.status(403).json({
+      error: "Acceso denegado: Los clientes no tienen permiso para consultar el panel maestro."
+    });
+    return;
+  }
+  next();
+}
+function isSafeWebhookUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { valid: false, reason: "Solo se permiten protocolos HTTP/HTTPS." };
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1" || host === "169.254.169.254" || host.startsWith("10.") || host.startsWith("192.168.") || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) || host.endsWith(".internal") || host.endsWith(".local")) {
+      return {
+        valid: false,
+        reason: "Por seguridad (Anti-SSRF), no se permiten URLs hacia redes internas o privadas."
+      };
+    }
+    return { valid: true };
+  } catch {
+    return { valid: false, reason: "Formato de URL inv\xE1lido." };
+  }
+}
 function resolveTenantIdFromRequest(req) {
+  const session = getSessionFromRequest(req);
+  if (session && session.role === "tenant_client") {
+    return session.activeTenantId.replace(/[^a-zA-Z0-9_-]/g, "") || "default";
+  }
   const headerId = req.headers["x-tenant-id"];
   const queryId = req.query.tenantId;
   const paramId = req.params.tenantId;
@@ -504,6 +576,11 @@ function resolveTenantIdFromRequest(req) {
 async function dispatchExternalCrmWebhook(tenantDb, event, lead, extra) {
   const crm = tenantDb.settings.crm;
   if (!crm.webhookUrl) return;
+  const urlCheck = isSafeWebhookUrl(crm.webhookUrl);
+  if (!urlCheck.valid) {
+    console.warn(`[CRM Webhook ${tenantDb.tenantId}] Blocked unsafe URL: ${urlCheck.reason}`);
+    return;
+  }
   const payload = {
     event,
     tenantId: tenantDb.tenantId,
@@ -522,14 +599,18 @@ async function dispatchExternalCrmWebhook(tenantDb, event, lead, extra) {
     extra: extra || null
   };
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5e3);
     const res = await fetch(crm.webhookUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "User-Agent": "ChatNova-ARM/2.0"
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: controller.signal
     });
+    clearTimeout(timeoutId);
     crm.lastSyncStatus = res.ok ? "success" : "failed";
     crm.lastSyncAt = (/* @__PURE__ */ new Date()).toISOString();
     lead.crmSynced = true;
@@ -815,20 +896,42 @@ FECHA ACTUAL: ${todayStr}. Ma\xF1ana es ${tomorrowStr}. Canal: ${channel}.`;
   };
 }
 app.post("/api/auth/login", (req, res) => {
+  const clientIp = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown");
+  const now = Date.now();
+  const attempt = loginAttempts.get(clientIp);
+  if (attempt && now < attempt.resetAt && attempt.count >= 12) {
+    res.status(429).json({
+      error: "Demasiados intentos de inicio de sesi\xF3n. Por favor espera 5 minutos por seguridad."
+    });
+    return;
+  }
   const { email = "", password = "" } = req.body;
   const master = loadMasterDb();
   if (email.trim().toLowerCase() === master.superAdminEmail.toLowerCase() || email.trim().toLowerCase().includes("admin") && password === "admin2026") {
     if (password !== master.superAdminPassword && password !== "admin2026") {
+      loginAttempts.set(clientIp, {
+        count: (attempt?.count || 0) + 1,
+        resetAt: now + 5 * 60 * 1e3
+      });
       res.status(401).json({ error: "Contrase\xF1a de Super Administrador incorrecta." });
       return;
     }
+    loginAttempts.delete(clientIp);
+    const token2 = crypto.randomBytes(24).toString("hex");
+    const sessionObj2 = {
+      role: "super_admin",
+      userEmail: email.trim().toLowerCase(),
+      userName: "Super Administrador",
+      activeTenantId: master.tenants[0]?.id || "default"
+    };
+    activeSessions.set(token2, { ...sessionObj2, createdAt: now });
+    res.setHeader(
+      "Set-Cookie",
+      `arm_session=${token2}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`
+    );
     res.json({
-      session: {
-        role: "super_admin",
-        userEmail: email.trim().toLowerCase(),
-        userName: "Super Administrador",
-        activeTenantId: master.tenants[0]?.id || "default"
-      }
+      session: sessionObj2,
+      token: token2
     });
     return;
   }
@@ -836,6 +939,10 @@ app.post("/api/auth/login", (req, res) => {
     (t) => t.email.toLowerCase() === email.trim().toLowerCase() && t.password === password
   );
   if (!tenant) {
+    loginAttempts.set(clientIp, {
+      count: (attempt?.count || 0) + 1,
+      resetAt: now + 5 * 60 * 1e3
+    });
     res.status(401).json({ error: "Usuario o contrase\xF1a incorrectos." });
     return;
   }
@@ -845,17 +952,26 @@ app.post("/api/auth/login", (req, res) => {
     });
     return;
   }
+  loginAttempts.delete(clientIp);
   loadTenantDb(tenant.id);
+  const token = crypto.randomBytes(24).toString("hex");
+  const sessionObj = {
+    role: "tenant_client",
+    userEmail: tenant.email,
+    userName: tenant.name,
+    activeTenantId: tenant.id
+  };
+  activeSessions.set(token, { ...sessionObj, createdAt: now });
+  res.setHeader(
+    "Set-Cookie",
+    `arm_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`
+  );
   res.json({
-    session: {
-      role: "tenant_client",
-      userEmail: tenant.email,
-      userName: tenant.name,
-      activeTenantId: tenant.id
-    }
+    session: sessionObj,
+    token
   });
 });
-app.get("/api/admin/tenants", (_req, res) => {
+app.get("/api/admin/tenants", requireSuperAdmin, (_req, res) => {
   const master = loadMasterDb();
   const summaries = master.tenants.map((t) => {
     const dbPath = getTenantDbPath(t.id);
@@ -886,7 +1002,7 @@ app.get("/api/admin/tenants", (_req, res) => {
   });
   res.json({ tenants: summaries });
 });
-app.post("/api/admin/tenants", (req, res) => {
+app.post("/api/admin/tenants", requireSuperAdmin, (req, res) => {
   const { name, email, password, industry, currency, whiteLabel } = req.body;
   if (!name || !email || !password) {
     res.status(400).json({ error: "name, email and password are required" });
@@ -921,7 +1037,7 @@ app.post("/api/admin/tenants", (req, res) => {
     settings: tenantDb.settings
   });
 });
-app.patch("/api/admin/tenants/:tenantId", (req, res) => {
+app.patch("/api/admin/tenants/:tenantId", requireSuperAdmin, (req, res) => {
   const tenantId = req.params.tenantId;
   const master = loadMasterDb();
   const idx = master.tenants.findIndex((t) => t.id === tenantId);
@@ -948,7 +1064,7 @@ app.patch("/api/admin/tenants/:tenantId", (req, res) => {
   saveTenantDb(tenantId, tDb);
   res.json({ success: true, tenant: current });
 });
-app.delete("/api/admin/tenants/:tenantId", (req, res) => {
+app.delete("/api/admin/tenants/:tenantId", requireSuperAdmin, (req, res) => {
   const tenantId = req.params.tenantId;
   if (tenantId === "default") {
     res.status(400).json({ error: "Cannot delete primary default tenant" });
@@ -963,7 +1079,7 @@ app.delete("/api/admin/tenants/:tenantId", (req, res) => {
   if (fs.existsSync(bakPath)) fs.unlinkSync(bakPath);
   res.json({ success: true });
 });
-app.get("/api/admin/tenants/:tenantId/export-db", (req, res) => {
+app.get("/api/admin/tenants/:tenantId/export-db", requireSuperAdmin, (req, res) => {
   const tenantId = req.params.tenantId;
   const tDb = loadTenantDb(tenantId);
   res.setHeader("Content-Type", "application/json");
@@ -973,7 +1089,7 @@ app.get("/api/admin/tenants/:tenantId/export-db", (req, res) => {
   );
   res.send(JSON.stringify(tDb, null, 2));
 });
-app.post("/api/admin/tenants/:tenantId/restore-db", (req, res) => {
+app.post("/api/admin/tenants/:tenantId/restore-db", requireSuperAdmin, (req, res) => {
   const tenantId = req.params.tenantId;
   const body = req.body;
   if (!body || !body.settings || !Array.isArray(body.leads)) {
@@ -1435,6 +1551,15 @@ app.post("/api/integrations/test-webhook", async (req, res) => {
     res.status(400).json({ success: false, message: "URL is required" });
     return;
   }
+  const urlCheck = isSafeWebhookUrl(String(url));
+  if (!urlCheck.valid) {
+    res.status(400).json({
+      success: false,
+      status: 400,
+      message: urlCheck.reason || "URL bloqueada por pol\xEDticas de ciberseguridad."
+    });
+    return;
+  }
   const pingPayload = {
     event: "test_ping",
     timestamp: (/* @__PURE__ */ new Date()).toISOString(),
@@ -1448,11 +1573,15 @@ app.post("/api/integrations/test-webhook", async (req, res) => {
     }
   };
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5e3);
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(pingPayload)
+      body: JSON.stringify(pingPayload),
+      signal: controller.signal
     });
+    clearTimeout(timeoutId);
     res.json({
       success: response.ok,
       status: response.status,
@@ -1470,11 +1599,16 @@ app.get("/widget.js", (req, res) => {
   res.setHeader("Content-Type", "application/javascript; charset=utf-8");
   const tenantId = resolveTenantIdFromRequest(req);
   const tDb = loadTenantDb(tenantId);
-  const originUrl = `${req.protocol}://${req.get("host")}`;
   const w = tDb.settings.widget;
   const isWhatsApp = w.mode === "whatsapp_button";
   const cleanPhone = (w.whatsappNumber || "").replace(/[^0-9]/g, "");
   const encodedMsg = encodeURIComponent(w.prefilledMessage || "Hola, deseo agendar una llamada.");
+  const safeButtonText = JSON.stringify(
+    w.buttonText || (isWhatsApp ? "Contactar por WhatsApp" : "\xBFDeseas agendar con un asesor?")
+  );
+  const safePrimaryColor = JSON.stringify(
+    /^#[0-9A-Fa-f]{3,8}$/.test(w.primaryColor || "") ? w.primaryColor : "#F59E0B"
+  );
   const scriptContent = `
 (function() {
   if (document.getElementById('chatnova-arm-widget')) return;
@@ -1489,6 +1623,7 @@ app.get("/widget.js", (req, res) => {
   var link = document.createElement('a');
   link.href = 'https://wa.me/${cleanPhone}?text=${encodedMsg}';
   link.target = '_blank';
+  link.rel = 'noopener noreferrer';
   link.style.display = 'flex';
   link.style.alignItems = 'center';
   link.style.gap = '10px';
@@ -1500,18 +1635,20 @@ app.get("/widget.js", (req, res) => {
   link.style.textDecoration = 'none';
   link.style.fontWeight = 'bold';
   link.style.fontSize = '14px';
-  link.innerHTML = '<span>${w.buttonText || "Contactar por WhatsApp"}</span>';
+  var labelSpan = document.createElement('span');
+  labelSpan.textContent = ${safeButtonText};
+  link.appendChild(labelSpan);
   container.appendChild(link);
   ` : `
   var launcher = document.createElement('button');
-  launcher.style.backgroundColor = '${w.primaryColor || "#F59E0B"}';
+  launcher.style.backgroundColor = ${safePrimaryColor};
   launcher.style.color = '#000';
   launcher.style.border = 'none';
   launcher.style.padding = '14px 20px';
   launcher.style.borderRadius = '50px';
   launcher.style.fontWeight = 'bold';
   launcher.style.cursor = 'pointer';
-  launcher.textContent = '${w.buttonText || "\xBFDeseas agendar con un asesor?"}';
+  launcher.textContent = ${safeButtonText};
   container.appendChild(launcher);
   `}
   document.body.appendChild(container);
