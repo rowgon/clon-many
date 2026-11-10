@@ -25,7 +25,8 @@ import {
   AuthSession,
   IndustryTemplateId,
   WhiteLabelBranding,
-  InternalNote
+  InternalNote,
+  QuickReplyTemplate
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
@@ -905,6 +906,47 @@ export function App() {
     return await res.json();
   };
 
+  const handleSaveQuickReply = async (item: QuickReplyTemplate) => {
+    const res = await fetch('/api/quick-replies', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ ...item, tenantId: session.activeTenantId })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.quickReplies)) {
+        setSettings((prev) => ({ ...prev, quickReplies: data.quickReplies }));
+      }
+    }
+  };
+
+  const handleDeleteQuickReply = async (id: string) => {
+    const res = await fetch(`/api/quick-replies/${id}`, {
+      method: 'DELETE',
+      headers: tenantHeaders()
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.quickReplies)) {
+        setSettings((prev) => ({ ...prev, quickReplies: data.quickReplies }));
+      }
+    }
+  };
+
+  const handleResetQuickReplies = async () => {
+    const res = await fetch('/api/quick-replies/reset', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ tenantId: session.activeTenantId })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.quickReplies)) {
+        setSettings((prev) => ({ ...prev, quickReplies: data.quickReplies }));
+      }
+    }
+  };
+
   const viewMetadata: Record<ArmNavTab, { title: string; subtitle: string }> = {
     tenants: {
       title: 'Clientes & Bases de Datos Independientes',
@@ -1013,6 +1055,12 @@ export function App() {
               onUpdateStage={handleUpdateStage}
               onSyncCrm={handleSyncCrm}
               onSimulateIncoming={handleSimulateIncoming}
+              quickReplies={settings.quickReplies || []}
+              onSaveQuickReply={handleSaveQuickReply}
+              onDeleteQuickReply={handleDeleteQuickReply}
+              onResetQuickReplies={handleResetQuickReplies}
+              companyName={settings.name || 'Tu Empresa'}
+              advisorName={session.userName || 'Asesor Humano'}
             />
           )}
 
@@ -1044,6 +1092,9 @@ export function App() {
               onSaveCrm={handleSaveCrm}
               onSaveCalendar={handleSaveCalendar}
               onTestCrmWebhook={handleTestCrmWebhook}
+              onSaveQuickReply={handleSaveQuickReply}
+              onDeleteQuickReply={handleDeleteQuickReply}
+              onResetQuickReplies={handleResetQuickReplies}
             />
           )}
         </main>

@@ -95,6 +95,14 @@ export interface InternalNote {
   createdAt: string;
 }
 
+export interface QuickReplyTemplate {
+  id: string;
+  shortcut: string;
+  title: string;
+  content: string;
+  category?: string;
+}
+
 export interface Lead {
   id: string;
   tenantId: string;
@@ -206,6 +214,7 @@ export interface TenantSettings {
   crm: ExternalCrmSettings;
   calendar: CalendarSettings;
   roi: RoiMetrics;
+  quickReplies?: QuickReplyTemplate[];
 }
 
 export interface TenantDatabaseFile {

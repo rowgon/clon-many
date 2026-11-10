@@ -18,7 +18,8 @@ import type {
   WhiteLabelBranding,
   TenantDatabaseFile,
   AuthSession,
-  InternalNote
+  InternalNote,
+  QuickReplyTemplate
 } from './src/types/arm.ts';
 
 dotenv.config();
@@ -39,6 +40,58 @@ const MASTER_DB_BAK_PATH = path.join(DATA_DIR, 'master.db.bak.json');
 
 // Ensure physical directories exist for Master DB + Independent Tenant DBs
 fs.mkdirSync(TENANTS_DB_DIR, { recursive: true });
+
+export const DEFAULT_QUICK_REPLIES: QuickReplyTemplate[] = [
+  {
+    id: 'qr-saludo',
+    shortcut: 'saludo',
+    title: 'Saludo Inicial de Asesor',
+    category: 'General',
+    content: '¡Hola {nombre}! Un placer saludarte. Soy {asesor} de {empresa}. ¿En qué te podemos apoyar el día de hoy?'
+  },
+  {
+    id: 'qr-precio',
+    shortcut: 'precio',
+    title: 'Lista de Precios y Cotización',
+    category: 'Ventas',
+    content: 'Hola {nombre}, con gusto te comparto nuestras tarifas y opciones vigentes. ¿Te gustaría agendar una breve llamada de 10 min para revisar cuál paquete se adapta mejor a tu necesidad?'
+  },
+  {
+    id: 'qr-horario',
+    shortcut: 'horario',
+    title: 'Horarios de Atención',
+    category: 'Atención',
+    content: 'Nuestro horario de atención oficial es de Lunes a Viernes de 8:30 AM a 6:30 PM y Sábados de 9:00 AM a 2:00 PM.'
+  },
+  {
+    id: 'qr-catalogo',
+    shortcut: 'catalogo',
+    title: 'Catálogo y Disponibilidad',
+    category: 'Ventas',
+    content: 'Hola {nombre}, puedes revisar nuestro catálogo completo y disponibilidad en tiempo real aquí. ¿Hay algún modelo o servicio específico en el que estés interesado?'
+  },
+  {
+    id: 'qr-cuenta',
+    shortcut: 'cuenta',
+    title: 'Cuentas Bancarias / Métodos de Pago',
+    category: 'Pagos',
+    content: 'Hola {nombre}, para formalizar tu pago o reserva, disponemos de cuentas oficiales bancarias en moneda local y divisas (Transferencia, Pago Móvil, Zelle o Tarjeta). Por favor indícanos cuál método prefieres para facilitarte los datos exactos.'
+  },
+  {
+    id: 'qr-agendar',
+    shortcut: 'agendar',
+    title: 'Enlace para Agendar Cita',
+    category: 'Ventas',
+    content: 'Estimado/a {nombre}, puedes elegir el día y la hora más conveniente en nuestro calendario en línea oficial. ¿Te gustaría agendar por la mañana o por la tarde?'
+  },
+  {
+    id: 'qr-seguimiento',
+    shortcut: 'seguimiento',
+    title: 'Seguimiento Amable a Propuesta',
+    category: 'Seguimiento',
+    content: '¡Hola {nombre}! ¿Cómo estás? Quería pasar a saludarte y saber si pudiste revisar la información enviada o si tienes alguna duda para orientarte.'
+  }
+];
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -298,7 +351,8 @@ function buildInitialSettingsForTenant(params: {
       qualifiedRatePercent: 89,
       avgResponseSeconds: 4,
       pipelineValueEstimated: 1480000
-    }
+    },
+    quickReplies: DEFAULT_QUICK_REPLIES
   };
 }
 
@@ -1343,6 +1397,10 @@ app.post('/api/admin/tenants/:tenantId/restore-db', requireSuperAdmin, (req: Req
 app.get('/api/state', (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
   const tDb = loadTenantDb(tenantId);
+  if (!Array.isArray(tDb.settings.quickReplies) || tDb.settings.quickReplies.length === 0) {
+    tDb.settings.quickReplies = [...DEFAULT_QUICK_REPLIES];
+    saveTenantDb(tenantId, tDb);
+  }
   res.json({
     settings: tDb.settings,
     leads: tDb.leads,
@@ -1627,6 +1685,69 @@ app.delete('/api/leads/:leadId/notes/:noteId', (req: Request, res: Response) => 
     saveTenantDb(tenantId, tDb);
   }
   res.json({ success: true, internalNotes: lead.internalNotes || [] });
+});
+
+// Quick Replies Templates Endpoints
+app.get('/api/quick-replies', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  if (!Array.isArray(tDb.settings.quickReplies) || tDb.settings.quickReplies.length === 0) {
+    tDb.settings.quickReplies = [...DEFAULT_QUICK_REPLIES];
+    saveTenantDb(tenantId, tDb);
+  }
+  res.json({ success: true, quickReplies: tDb.settings.quickReplies });
+});
+
+app.post('/api/quick-replies', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const { id, shortcut, title, content, category } = req.body;
+  if (!shortcut || !content) {
+    res.status(400).json({ error: 'shortcut and content are required' });
+    return;
+  }
+
+  if (!Array.isArray(tDb.settings.quickReplies)) {
+    tDb.settings.quickReplies = [...DEFAULT_QUICK_REPLIES];
+  }
+
+  const cleanShortcut = String(shortcut).trim().replace(/^\//, '').toLowerCase();
+
+  const existingIndex = id ? tDb.settings.quickReplies.findIndex((r) => r.id === id) : -1;
+  const replyItem: QuickReplyTemplate = {
+    id: id || `qr-${Date.now()}`,
+    shortcut: cleanShortcut,
+    title: (title || `/${cleanShortcut}`).trim(),
+    content: String(content).trim(),
+    category: (category || 'General').trim()
+  };
+
+  if (existingIndex >= 0) {
+    tDb.settings.quickReplies[existingIndex] = replyItem;
+  } else {
+    tDb.settings.quickReplies.push(replyItem);
+  }
+
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, quickReply: replyItem, quickReplies: tDb.settings.quickReplies });
+});
+
+app.delete('/api/quick-replies/:id', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  if (Array.isArray(tDb.settings.quickReplies)) {
+    tDb.settings.quickReplies = tDb.settings.quickReplies.filter((r) => r.id !== req.params.id);
+    saveTenantDb(tenantId, tDb);
+  }
+  res.json({ success: true, quickReplies: tDb.settings.quickReplies || [] });
+});
+
+app.post('/api/quick-replies/reset', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.settings.quickReplies = [...DEFAULT_QUICK_REPLIES];
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, quickReplies: tDb.settings.quickReplies });
 });
 
 app.post('/api/leads/:id/sync-crm', (req: Request, res: Response) => {

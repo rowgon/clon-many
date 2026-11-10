@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   MessageSquare, 
   Send, 
@@ -23,9 +23,11 @@ import {
   Lock,
   StickyNote,
   Trash2,
-  Plus
+  Plus,
+  Zap
 } from 'lucide-react';
-import { Lead, ChatMessage, ChannelType, CrmStage } from '../../types/arm';
+import { Lead, ChatMessage, ChannelType, CrmStage, QuickReplyTemplate } from '../../types/arm';
+import { QuickRepliesManager } from './QuickRepliesManager';
 
 interface LiveInboxProps {
   leads: Lead[];
@@ -39,6 +41,12 @@ interface LiveInboxProps {
   onUpdateStage: (leadId: string, stage: CrmStage) => void;
   onSyncCrm: (leadId: string) => void;
   onSimulateIncoming: (channel: ChannelType, text: string, name?: string, phone?: string) => void;
+  quickReplies?: QuickReplyTemplate[];
+  onSaveQuickReply?: (item: QuickReplyTemplate) => Promise<void>;
+  onDeleteQuickReply?: (id: string) => Promise<void>;
+  onResetQuickReplies?: () => Promise<void>;
+  companyName?: string;
+  advisorName?: string;
 }
 
 const STAGE_LABELS: Record<CrmStage, { label: string; short: string; classes: string }> = {
@@ -50,7 +58,7 @@ const STAGE_LABELS: Record<CrmStage, { label: string; short: string; classes: st
   cualificando: {
     label: '2. En Cualificación',
     short: 'Cualificando',
-    classes: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+    classes: 'bg-blue-600/10 text-blue-600 dark:text-blue-400 border-blue-600/20'
   },
   cita_agendada: {
     label: '3. Cita Agendada',
@@ -96,7 +104,7 @@ const CHANNEL_BADGES: Record<ChannelType, { label: string; classes: string }> = 
   },
   google_ads: {
     label: 'Google Ads',
-    classes: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+    classes: 'bg-blue-600/10 text-blue-600 dark:text-blue-400 border-blue-600/20'
   }
 };
 
@@ -111,7 +119,13 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
   onToggleAi,
   onUpdateStage,
   onSyncCrm,
-  onSimulateIncoming
+  onSimulateIncoming,
+  quickReplies = [],
+  onSaveQuickReply,
+  onDeleteQuickReply,
+  onResetQuickReplies,
+  companyName = 'Tu Empresa',
+  advisorName = 'Asesor Humano'
 }) => {
   const [filterChannel, setFilterChannel] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -121,6 +135,155 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
   const [simText, setSimText] = useState('');
   const [simChannel, setSimChannel] = useState<ChannelType>('whatsapp');
   const [mobilePane, setMobilePane] = useState<'list' | 'chat' | 'dossier'>('list');
+
+  // Quick Replies (Slash Commands /) State
+  const [localQuickReplies, setLocalQuickReplies] = useState<QuickReplyTemplate[]>(quickReplies);
+  const [showSlashMenu, setShowSlashMenu] = useState(false);
+  const [slashQuery, setSlashQuery] = useState('');
+  const [selectedSlashIndex, setSelectedSlashIndex] = useState(0);
+  const [isQuickRepliesModalOpen, setIsQuickRepliesModalOpen] = useState(false);
+  const replyInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (quickReplies && quickReplies.length > 0) {
+      setLocalQuickReplies(quickReplies);
+    } else {
+      fetch('/api/quick-replies')
+        .then((r) => r.json())
+        .then((data) => {
+          if (Array.isArray(data.quickReplies) && data.quickReplies.length > 0) {
+            setLocalQuickReplies(data.quickReplies);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [quickReplies]);
+
+  const filteredSlashReplies = useMemo(() => {
+    if (!slashQuery) return localQuickReplies;
+    const q = slashQuery.toLowerCase();
+    return localQuickReplies.filter(
+      (r) =>
+        r.shortcut.toLowerCase().includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        (r.category && r.category.toLowerCase().includes(q))
+    );
+  }, [localQuickReplies, slashQuery]);
+
+  const interpolateTemplate = (content: string, lead: Lead) => {
+    const fullName = lead.fullName || 'Estimado/a';
+    const firstName = fullName.split(' ')[0] || fullName;
+    const phone = lead.phone || '';
+    const email = lead.email || '';
+    const channel = lead.channel ? lead.channel.toUpperCase() : 'WhatsApp';
+
+    return content
+      .replace(/\{nombre\}|\{name\}/gi, fullName)
+      .replace(/\{primer_nombre\}|\{first_name\}/gi, firstName)
+      .replace(/\{empresa\}|\{business\}|\{company\}/gi, companyName)
+      .replace(/\{asesor\}|\{advisor\}/gi, advisorName)
+      .replace(/\{telefono\}|\{phone\}/gi, phone)
+      .replace(/\{email\}/gi, email)
+      .replace(/\{canal\}|\{channel\}/gi, channel);
+  };
+
+  const applyQuickReply = (item: QuickReplyTemplate) => {
+    if (!selectedLead) return;
+    const interpolated = interpolateTemplate(item.content, selectedLead);
+
+    // Replace the trailing /query or whole text if only /query
+    const regex = /(?:^|\s)\/([a-zA-Z0-9_-]*)$/;
+    let newText = '';
+    if (regex.test(replyText)) {
+      newText = replyText.replace(regex, (match) => {
+        return match.startsWith(' ') ? ' ' + interpolated : interpolated;
+      });
+    } else {
+      newText = replyText ? replyText + ' ' + interpolated : interpolated;
+    }
+
+    setReplyText(newText);
+    setShowSlashMenu(false);
+    setSlashQuery('');
+    setTimeout(() => {
+      replyInputRef.current?.focus();
+    }, 50);
+  };
+
+  const handleReplyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setReplyText(val);
+
+    const match = val.match(/(?:^|\s)\/([a-zA-Z0-9_-]*)$/);
+    if (match) {
+      setShowSlashMenu(true);
+      setSlashQuery(match[1].toLowerCase());
+      setSelectedSlashIndex(0);
+    } else {
+      setShowSlashMenu(false);
+      setSlashQuery('');
+    }
+  };
+
+  const handleReplyKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showSlashMenu || filteredSlashReplies.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedSlashIndex((prev) => (prev + 1) % filteredSlashReplies.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedSlashIndex((prev) => (prev - 1 + filteredSlashReplies.length) % filteredSlashReplies.length);
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      const chosen = filteredSlashReplies[selectedSlashIndex];
+      if (chosen && selectedLead) {
+        applyQuickReply(chosen);
+      }
+    } else if (e.key === 'Escape') {
+      setShowSlashMenu(false);
+    }
+  };
+
+  const handleSaveQr = async (item: QuickReplyTemplate) => {
+    if (onSaveQuickReply) {
+      await onSaveQuickReply(item);
+    } else {
+      const res = await fetch('/api/quick-replies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.quickReplies) setLocalQuickReplies(data.quickReplies);
+      }
+    }
+  };
+
+  const handleDeleteQr = async (id: string) => {
+    if (onDeleteQuickReply) {
+      await onDeleteQuickReply(id);
+    } else {
+      const res = await fetch(`/api/quick-replies/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.quickReplies) setLocalQuickReplies(data.quickReplies);
+      }
+    }
+  };
+
+  const handleResetQr = async () => {
+    if (onResetQuickReplies) {
+      await onResetQuickReplies();
+    } else {
+      const res = await fetch('/api/quick-replies/reset', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.quickReplies) setLocalQuickReplies(data.quickReplies);
+      }
+    }
+  };
 
   const selectedLead = leads.find((l) => l.id === selectedLeadId) || leads[0];
 
@@ -182,7 +345,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
       {/* Compact Simulator Bar */}
       <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] flex flex-col xl:flex-row xl:items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-blue-600/10 border border-blue-600/20 flex items-center justify-center text-blue-600 shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -200,7 +363,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
             value={simChannel}
             onChange={(e) => setSimChannel(e.target.value as ChannelType)}
             aria-label="Seleccionar canal de simulación"
-            className="w-full sm:w-auto px-2.5 py-2 rounded-lg border text-xs font-medium bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/50 shrink-0"
+            className="w-full sm:w-auto px-2.5 py-2 rounded-lg border text-xs font-medium bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/50 shrink-0"
           >
             <option value="whatsapp">WhatsApp Oficial</option>
             <option value="meta_ads">Meta Lead Ads (FB/IG)</option>
@@ -216,7 +379,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
             value={simText}
             onChange={(e) => setSimText(e.target.value)}
             placeholder="Ej: Hola, vi su anuncio y quiero saber precios y agendar llamada..."
-            className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+            className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/50"
           />
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -227,7 +390,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                   'Nota de voz WhatsApp (12s): Hola, me interesa recibir información de precios y agendar una videollamada mañana a las 11:00 AM.'
                 )
               }
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#161F30] text-slate-600 dark:text-slate-300 hover:text-amber-500 transition-colors shrink-0 cursor-pointer"
+              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#161F30] text-slate-600 dark:text-slate-300 hover:text-blue-600 transition-colors shrink-0 cursor-pointer"
               title="Simular transcripción de Nota de Voz de WhatsApp"
             >
               <Mic className="w-4 h-4" />
@@ -235,7 +398,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
 
             <button
               type="submit"
-              className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs cursor-pointer"
+              className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Simular Lead</span>
@@ -264,7 +427,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
           onClick={() => setMobilePane('chat')}
           className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all ${
             mobilePane === 'chat'
-              ? 'bg-amber-500 text-slate-950 shadow-2xs'
+              ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-2xs'
               : 'text-slate-600 dark:text-slate-400'
           }`}
         >
@@ -288,7 +451,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
 
       {/* Main 3-Pane Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] overflow-hidden shadow-xs min-h-[560px] lg:h-[calc(100vh-12.5rem)]">
-        {/* Pane 1: Conversations List */}
+        {/* Pane 1: Conversations List (4 cols on desktop, conditional on mobile) */}
         <div
           className={`${
             mobilePane === 'list' ? 'flex' : 'hidden lg:flex'
@@ -302,7 +465,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar por nombre, teléfono o mensaje..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-[#161F30] border-slate-200/90 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs bg-white dark:bg-[#161F30] border-slate-200/90 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/50"
               />
             </div>
 
@@ -321,7 +484,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                   onClick={() => setFilterChannel(c.id)}
                   className={`px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     filterChannel === c.id
-                      ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 font-semibold'
+                      ? 'bg-slate-900 text-white dark:bg-blue-600 dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/60'
                   }`}
                 >
@@ -344,14 +507,14 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                   }}
                   className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 cursor-pointer ${
                     isSelected
-                      ? 'bg-amber-500/[0.08] dark:bg-amber-500/[0.12]'
+                      ? 'bg-blue-600/[0.08] dark:bg-blue-600/[0.12]'
                       : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/40'
                   }`}
                 >
                   <div
                     className={`w-9 h-9 rounded-lg flex items-center justify-center font-display font-bold text-xs shrink-0 mt-0.5 ${
                       isSelected
-                        ? 'bg-amber-500 text-slate-950'
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white'
                         : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
@@ -393,7 +556,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
           </div>
         </div>
 
-        {/* Pane 2: Active Conversation Thread */}
+        {/* Pane 2: Active Conversation Thread (5 cols on desktop, conditional on mobile) */}
         <div
           className={`${
             mobilePane === 'chat' ? 'flex' : 'hidden lg:flex'
@@ -443,7 +606,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                     </>
                   ) : (
                     <>
-                      <Pause className="w-3.5 h-3.5 text-amber-500" />
+                      <Pause className="w-3.5 h-3.5 text-blue-600" />
                       <span>Intervenir</span>
                     </>
                   )}
@@ -493,7 +656,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                     >
                       <div className="flex items-center gap-1.5 mb-1 text-[11px] text-slate-400">
                         {isUser && <User className="w-3 h-3 text-slate-400" />}
-                        {isAssistant && <Bot className="w-3 h-3 text-amber-500" />}
+                        {isAssistant && <Bot className="w-3 h-3 text-blue-600" />}
                         {isAdvisor && <User className="w-3 h-3 text-blue-500" />}
                         <span className="font-medium">
                           {isUser
@@ -517,7 +680,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                             ? 'bg-white dark:bg-[#161F30] text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-800 shadow-2xs'
                             : isAdvisor
                             ? 'bg-blue-600 text-white shadow-2xs'
-                            : 'bg-amber-500/12 dark:bg-amber-500/15 text-slate-900 dark:text-slate-100 border border-amber-500/25'
+                            : 'bg-blue-600/12 dark:bg-blue-600/15 text-slate-900 dark:text-slate-100 border border-blue-600/25'
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{msg.text}</p>
@@ -546,7 +709,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                       onClick={() => setComposerMode('customer')}
                       className={`px-2.5 py-1 rounded-t-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                         composerMode === 'customer'
-                          ? 'bg-white dark:bg-[#111722] text-amber-600 dark:text-amber-400 border-t border-x border-slate-200/80 dark:border-slate-800 shadow-2xs font-bold'
+                          ? 'bg-white dark:bg-[#111722] text-blue-600 dark:text-blue-400 border-t border-x border-slate-200/80 dark:border-slate-800 shadow-2xs font-bold'
                           : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                       }`}
                     >
@@ -575,12 +738,83 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
 
                 <form
                   onSubmit={handleSend}
-                  className={`p-3 flex items-center gap-2 transition-colors ${
+                  className={`p-3 flex items-center gap-2 transition-colors relative ${
                     composerMode === 'internal_note'
                       ? 'bg-amber-500/5 dark:bg-amber-950/15'
                       : 'bg-white dark:bg-[#111722]'
                   }`}
                 >
+                  {/* Floating Slash Quick Replies Popover */}
+                  {showSlashMenu && composerMode === 'customer' && (
+                    <div className="absolute bottom-full left-3 right-3 mb-2 max-h-72 bg-white dark:bg-[#161F30] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50 flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-150">
+                      {/* Popover Header */}
+                      <div className="px-3.5 py-2 bg-slate-50 dark:bg-[#0D121C] border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+                          <Zap className="w-3.5 h-3.5 text-blue-500" />
+                          <span>Respuestas Rápidas {slashQuery ? `(filtro: "/${slashQuery}")` : ''}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowSlashMenu(false);
+                            setIsQuickRepliesModalOpen(true);
+                          }}
+                          className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer flex items-center gap-1"
+                        >
+                          <span>⚙️ Gestionar</span>
+                        </button>
+                      </div>
+
+                      {/* List of shortcuts */}
+                      <div className="overflow-y-auto max-h-56 divide-y divide-slate-100 dark:divide-slate-800/60">
+                        {filteredSlashReplies.length === 0 ? (
+                          <div className="p-4 text-center text-xs text-slate-400">
+                            No hay atajos que coincidan con "<strong>/{slashQuery}</strong>".
+                          </div>
+                        ) : (
+                          filteredSlashReplies.map((reply, idx) => (
+                            <button
+                              key={reply.id}
+                              type="button"
+                              onClick={() => applyQuickReply(reply)}
+                              onMouseEnter={() => setSelectedSlashIndex(idx)}
+                              className={`w-full text-left px-3.5 py-2.5 flex items-start gap-3 transition-colors cursor-pointer ${
+                                idx === selectedSlashIndex
+                                  ? 'bg-blue-500/10 dark:bg-blue-600/20'
+                                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                              }`}
+                            >
+                              <span className="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400 font-mono text-[11px] font-bold shrink-0">
+                                /{reply.shortcut}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                    {reply.title}
+                                  </span>
+                                  {reply.category && (
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
+                                      {reply.category}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 font-sans">
+                                  {reply.content}
+                                </p>
+                              </div>
+                            </button>
+                          ))
+                        )}
+                      </div>
+
+                      {/* Popover Footer instructions */}
+                      <div className="px-3 py-1.5 bg-slate-50/80 dark:bg-[#0D121C] border-t border-slate-200/60 dark:border-slate-800/60 text-[10px] text-slate-400 flex items-center justify-between">
+                        <span>Usa <strong>↑</strong> <strong>↓</strong> y <strong>Enter</strong> o clic para insertar</span>
+                        <span>Variables dinámicas activas</span>
+                      </div>
+                    </div>
+                  )}
+
                   {composerMode === 'internal_note' ? (
                     <input
                       type="text"
@@ -590,25 +824,47 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                       className="flex-1 px-3.5 py-2 rounded-lg border text-xs bg-white dark:bg-[#161F30] border-amber-500/40 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
                     />
                   ) : (
-                    <input
-                      type="text"
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      placeholder={
-                        selectedLead.aiPaused
-                          ? 'Escribe tu respuesta como asesor humano...'
-                          : 'IA activa. Escribe para enviar un mensaje directo al cliente...'
-                      }
-                      className="flex-1 px-3.5 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
-                    />
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSlashMenu((prev) => !prev);
+                          setSlashQuery('');
+                          setSelectedSlashIndex(0);
+                        }}
+                        className={`px-2.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shrink-0 cursor-pointer border ${
+                          showSlashMenu
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                            : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+                        }`}
+                        title="Respuestas Rápidas (Escribe / o haz clic aquí)"
+                      >
+                        <Zap className="w-3.5 h-3.5 text-amber-500" />
+                        <span className="hidden sm:inline font-mono">/ Atajos</span>
+                      </button>
+
+                      <input
+                        ref={replyInputRef}
+                        type="text"
+                        value={replyText}
+                        onChange={handleReplyChange}
+                        onKeyDown={handleReplyKeyDown}
+                        placeholder={
+                          selectedLead.aiPaused
+                            ? 'Escribe tu respuesta... (escribe / para ver atajos)'
+                            : 'IA activa. Escribe para intervenir... (escribe / para atajos)'
+                        }
+                        className="flex-1 px-3.5 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/50"
+                      />
+                    </>
                   )}
 
                   <button
                     type="submit"
-                    className={`px-3.5 py-2 rounded-lg font-bold text-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs ${
+                    className={`px-3.5 py-2 rounded-lg text-white font-bold text-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs ${
                       composerMode === 'internal_note'
                         ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
                     }`}
                   >
                     {composerMode === 'internal_note' ? (
@@ -639,7 +895,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
           )}
         </div>
 
-        {/* Pane 3: Lead Dossier & CRM Controls */}
+        {/* Pane 3: Lead Dossier & CRM Controls (3 cols on desktop, conditional on mobile) */}
         <div
           className={`${
             mobilePane === 'dossier' ? 'flex' : 'hidden lg:flex'
@@ -665,8 +921,8 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                           onClick={() => onUpdateStage(selectedLead.id, stg)}
                           className={`w-full px-3 py-1.5 rounded-lg text-xs font-medium text-left flex items-center justify-between transition-all cursor-pointer ${
                             active
-                              ? 'bg-amber-500 text-slate-950 font-bold shadow-2xs'
-                              : 'bg-white dark:bg-[#161F30] text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-800 hover:border-amber-500/40'
+                              ? 'bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-2xs'
+                              : 'bg-white dark:bg-[#161F30] text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-800 hover:border-blue-600/40'
                           }`}
                         >
                           <span>{STAGE_LABELS[stg].label}</span>
@@ -836,6 +1092,20 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
           ) : null}
         </div>
       </div>
+
+      {/* Quick Replies Management Modal */}
+      {isQuickRepliesModalOpen && (
+        <QuickRepliesManager
+          isModal
+          onClose={() => setIsQuickRepliesModalOpen(false)}
+          quickReplies={localQuickReplies}
+          onSaveQuickReply={handleSaveQr}
+          onDeleteQuickReply={handleDeleteQr}
+          onResetDefaults={handleResetQr}
+          sampleLeadName={selectedLead?.fullName || 'Roberto Martínez'}
+          sampleCompanyName={companyName}
+        />
+      )}
     </div>
   );
 };

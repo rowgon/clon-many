@@ -14,16 +14,19 @@ import {
   Megaphone,
   Target,
   Video,
-  QrCode
+  QrCode,
+  Zap
 } from 'lucide-react';
 import { 
   TenantSettings, 
   MetaSettings, 
   WidgetSettings, 
   ExternalCrmSettings, 
-  CalendarSettings 
+  CalendarSettings,
+  QuickReplyTemplate
 } from '../../types/arm';
 import { WhatsAppQrGenerator } from './WhatsAppQrGenerator';
+import { QuickRepliesManager } from './QuickRepliesManager';
 
 interface IntegrationsHubProps {
   settings: TenantSettings;
@@ -32,11 +35,15 @@ interface IntegrationsHubProps {
   onSaveCrm: (crm: ExternalCrmSettings) => Promise<void>;
   onSaveCalendar: (calendar: CalendarSettings) => Promise<void>;
   onTestCrmWebhook: (url: string) => Promise<{ success: boolean; status: number; message: string }>;
+  onSaveQuickReply?: (item: QuickReplyTemplate) => Promise<void>;
+  onDeleteQuickReply?: (id: string) => Promise<void>;
+  onResetQuickReplies?: () => Promise<void>;
 }
 
 type IntegrationTab =
   | 'meta'
   | 'qr_generator'
+  | 'quick_replies'
   | 'meta_ads'
   | 'google_ads'
   | 'tiktok_ads'
@@ -50,7 +57,10 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   onSaveWidget,
   onSaveCrm,
   onSaveCalendar,
-  onTestCrmWebhook
+  onTestCrmWebhook,
+  onSaveQuickReply,
+  onDeleteQuickReply,
+  onResetQuickReplies
 }) => {
   const [activeTab, setActiveTab] = useState<IntegrationTab>('meta');
 
@@ -153,6 +163,13 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
       status: 'Herramienta'
     },
     {
+      id: 'quick_replies' as const,
+      label: 'Respuestas Rápidas (/)',
+      sub: 'Atajos de teclado y plantillas',
+      icon: Zap,
+      status: `${(settings.quickReplies || []).length} Atajos`
+    },
+    {
       id: 'meta_ads' as const,
       label: 'Meta Lead Ads (FB & IG)',
       sub: 'Formularios instantáneos',
@@ -232,7 +249,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full p-2.5 rounded-lg text-left transition-all flex items-center justify-between gap-2 ${
                     active
-                      ? 'bg-amber-500 text-slate-950 font-bold shadow-2xs'
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-2xs'
                       : 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -278,7 +295,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full p-2.5 rounded-lg text-left transition-all flex items-center justify-between gap-2 ${
                     active
-                      ? 'bg-amber-500 text-slate-950 font-bold shadow-2xs'
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-2xs'
                       : 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -416,7 +433,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                 <button
                   type="submit"
                   disabled={isSavingMeta}
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-all"
                 >
                   {isSavingMeta ? 'Guardando...' : 'Guardar Credenciales Meta'}
                 </button>
@@ -429,7 +446,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
             <WhatsAppQrGenerator
               defaultPhone={settings.meta.phoneNumberId || '584128013543'}
               brandName={settings.whiteLabel?.brandName || settings.name}
-              accentColor={settings.whiteLabel?.accentColor || '#F59E0B'}
+              accentColor={settings.whiteLabel?.accentColor || '#2563EB'}
             />
           )}
 
@@ -506,7 +523,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
             <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5">
               <div>
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                  <Target className="w-4 h-4 text-amber-500" />
+                  <Target className="w-4 h-4 text-blue-600" />
                   <span>Google Ads · Extensión de Formulario de Clientes Potenciales</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -604,7 +621,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
               </div>
 
               <div className="p-4 rounded-lg bg-[#090D16] text-slate-200 border border-slate-800 space-y-2">
-                <span className="text-[11px] font-mono text-amber-400 block">
+                <span className="text-[11px] font-mono text-blue-400 block">
                   Estructura JSON esperada por el Webhook:
                 </span>
                 <pre className="text-xs font-mono text-slate-300 overflow-x-auto">
@@ -637,7 +654,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   onClick={() => setWidgetForm({ ...widgetForm, mode: 'whatsapp_button' })}
                   className={`p-3.5 rounded-xl border text-left transition-all ${
                     widgetForm.mode === 'whatsapp_button'
-                      ? 'border-amber-500 bg-amber-500/10'
+                      ? 'border-blue-600 bg-blue-600/10'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161F30]'
                   }`}
                 >
@@ -657,7 +674,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   onClick={() => setWidgetForm({ ...widgetForm, mode: 'web_chat' })}
                   className={`p-3.5 rounded-xl border text-left transition-all ${
                     widgetForm.mode === 'web_chat'
-                      ? 'border-amber-500 bg-amber-500/10'
+                      ? 'border-blue-600 bg-blue-600/10'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161F30]'
                   }`}
                 >
@@ -675,7 +692,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
 
               <div className="p-4 rounded-xl bg-[#090D16] text-white border border-slate-800 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono text-amber-400">
+                  <span className="text-[11px] font-mono text-blue-400">
                     Script HTML (WordPress, Elementor, Shopify, Webflow):
                   </span>
                   <button
@@ -740,7 +757,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   <button
                     type="submit"
                     disabled={isSavingWidget}
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-all"
                   >
                     {isSavingWidget ? 'Guardando...' : 'Guardar Configuración del Widget'}
                   </button>
@@ -748,7 +765,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                     href={`${originUrl}/widget-demo.html`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:underline font-semibold"
+                    className="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
                   >
                     <span>Abrir Página Demo del Widget</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -807,7 +824,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                       type="checkbox"
                       checked={crmForm.syncOnBooking}
                       onChange={(e) => setCrmForm({ ...crmForm, syncOnBooking: e.target.checked })}
-                      className="rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                     />
                     <span>Disparar al agendar cita en calendario</span>
                   </label>
@@ -816,7 +833,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                       type="checkbox"
                       checked={crmForm.syncOnQualification}
                       onChange={(e) => setCrmForm({ ...crmForm, syncOnQualification: e.target.checked })}
-                      className="rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                     />
                     <span>Disparar al completar cualificación</span>
                   </label>
@@ -826,7 +843,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   <button
                     type="submit"
                     disabled={isSavingCrm}
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-all"
                   >
                     {isSavingCrm ? 'Guardando...' : 'Guardar Conexión CRM'}
                   </button>
@@ -944,12 +961,23 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
 
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-all"
                 >
                   Guardar Horarios de Calendario
                 </button>
               </form>
             </div>
+          )}
+
+          {activeTab === 'quick_replies' && (
+            <QuickRepliesManager
+              quickReplies={settings.quickReplies || []}
+              onSaveQuickReply={onSaveQuickReply || (async () => {})}
+              onDeleteQuickReply={onDeleteQuickReply || (async () => {})}
+              onResetDefaults={onResetQuickReplies || (async () => {})}
+              sampleLeadName="Roberto Martínez"
+              sampleCompanyName={settings.name || 'Tu Empresa'}
+            />
           )}
 
         </div>

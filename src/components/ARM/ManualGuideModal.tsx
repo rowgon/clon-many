@@ -86,7 +86,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
         {/* Top Header */}
         <div className="px-5 sm:px-6 py-4 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/70 dark:bg-[#0D131F]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">
+            <div className="p-2 rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400 border border-blue-600/20 shrink-0">
               <BookOpen className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -102,7 +102,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
                     isSuperAdmin
-                      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                      ? 'bg-blue-600/15 text-blue-600 dark:text-blue-400 border border-blue-600/30'
                       : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                   }`}
                 >
@@ -139,9 +139,9 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 onClick={() => setActiveSection(tab.id)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-amber-500 text-slate-950 font-bold shadow-2xs'
+                    ? 'bg-blue-600 text-white font-bold shadow-2xs'
                     : tab.superAdminOnly
-                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 hover:bg-amber-500/20'
+                    ? 'bg-blue-600/10 text-blue-600 dark:text-blue-400 border border-blue-600/25 hover:bg-blue-600/20'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70'
                 }`}
               >
@@ -157,8 +157,8 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
           {/* EXCLUSIVE SUPER ADMIN SECTION (Hidden completely from tenant_client) */}
           {isSuperAdmin && activeSection === 'superadmin' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+              <div className="p-4 rounded-xl bg-blue-600/10 border border-blue-600/25 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                     Guía Exclusiva del Super Administrador (Invisible para Clientes)
@@ -198,7 +198,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                       Ve al menú lateral <strong>Clientes &amp; Bases de Datos</strong> y pulsa <strong>+ Crear Cliente &amp; Base de Datos</strong>.
                     </li>
                     <li>
-                      Asigna el nombre de la empresa, correo del cliente, contraseña, moneda (<code>USD</code>, <code>MXN</code> o <code>BS</code>) y selecciona la <strong>Plantilla / Playbook de Industria</strong>.
+                      Asigna el nombre de la empresa, correo del cliente, contraseña, moneda (<code>USD</code>, <code>MXN</code> o <code>BS</code>) y selecciona la <strong>Plantilla / Playbook de Industria</strong> (Inmobiliaria, Odontología, Óptica, Fotografía, Taller Mecánico o Agencia B2B).
                     </li>
                     <li>
                       El sistema pre-carga automáticamente el entrenamiento de Gemini 2.5 para ese giro.
@@ -211,7 +211,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
 
                 <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-2">
                   <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Palette className="w-4 h-4 text-amber-500" />
+                    <Palette className="w-4 h-4 text-blue-600" />
                     <span>3. Marca Blanca: Subir Logo del Cliente y Códigos HEX</span>
                   </h5>
                   <p className="text-slate-600 dark:text-slate-300">
@@ -222,7 +222,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                       <strong>Subir Logo:</strong> Carga el logo en <code>PNG, JPG, SVG o WEBP</code> (hasta 2MB) desde tu computadora o pega una URL directa.
                     </li>
                     <li>
-                      <strong>Códigos de Color HEX:</strong> Ingresa el código hexadecimal exacto del manual de marca del cliente (ej. <code>#0052FF</code> primario y <code>#0F172A</code> secundario) o usa el selector visual.
+                      <strong>Códigos de Color HEX:</strong> Ingresa el código hexadecimal exacto del manual de marca del cliente (ej. <code>#2563EB</code> primario y <code>#0F172A</code> secundario) o usa el selector visual.
                     </li>
                     <li>
                       Cuando ese cliente inicie sesión, verá únicamente su logo, su color corporativo y su nombre comercial en toda la interfaz.
@@ -295,7 +295,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     key={s.step}
                     className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-1.5"
                   >
-                    <span className="inline-flex px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-mono font-bold text-[11px]">
+                    <span className="inline-flex px-2 py-0.5 rounded bg-blue-600/15 text-blue-600 dark:text-blue-400 font-mono font-bold text-[11px]">
                       ETAPA {s.step}
                     </span>
                     <h5 className="font-bold text-slate-900 dark:text-white pt-1">{s.title}</h5>
@@ -306,13 +306,26 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 ))}
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-2">
-                <h5 className="font-bold text-slate-900 dark:text-white">
-                  ¿Cómo tomar el control humano de una conversación en vivo?
-                </h5>
-                <p className="text-slate-600 dark:text-slate-300">
-                  En la <strong>Bandeja Omnicanal</strong>, selecciona cualquier conversación y haz clic en el botón superior derecho <strong>"Intervenir"</strong>. El agente IA quedará en pausa para ese contacto, la etapa pasará automáticamente a <em>En Asesor Humano</em> y podrás escribirle directamente. Cuando termines, puedes pulsar <strong>"Reanudar IA"</strong> para devolverle el control al agente.
-                </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/15 space-y-2">
+                  <h5 className="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <Lock className="w-4 h-4" />
+                    <span>Notas Internas Privadas de Equipo</span>
+                  </h5>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Usa la pestaña <strong>"Nota Interna"</strong> en el chat para dejar comentarios confidenciales que <strong>NUNCA</strong> se envían al cliente ni a WhatsApp. Quedan guardadas en el historial del lead y en su Dossier lateral.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/15 space-y-2">
+                  <h5 className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                    <Zap className="w-4 h-4" />
+                    <span>Respuestas Rápidas con Atajos ( / )</span>
+                  </h5>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Escribe <code className="text-blue-600 font-mono font-bold">/</code> o pulsa el botón <strong>/ Atajos</strong> en el chat para desplegar plantillas predefinidas (ej: <code>/precio</code>, <code>/horario</code>, <code>/cuenta</code>). Las variables como <code>{'{nombre}'}</code> y <code>{'{empresa}'}</code> se autocompletan al instante.
+                  </p>
+                </div>
               </div>
             </div>
           )}
@@ -330,8 +343,8 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
               </div>
 
               {/* Visual Flow Diagram */}
-              <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 dark:bg-amber-950/20 space-y-2.5">
-                <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-xs">
+              <div className="p-4 rounded-xl border border-blue-600/20 bg-blue-600/5 dark:bg-blue-950/20 space-y-2.5">
+                <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
                   <Zap className="w-4 h-4" />
                   <span>¿Cómo viaja un prospecto desde el anuncio hasta la IA? (Arquitectura de Webhooks)</span>
                 </div>
@@ -355,7 +368,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
-                    <span className="font-bold text-amber-500 dark:text-amber-400 block">4. IA / Asesor Humano</span>
+                    <span className="font-bold text-purple-600 dark:text-purple-400 block">4. IA / Asesor Humano</span>
                     <span className="text-slate-500 dark:text-slate-400 text-[10px]">
                       Gemini 2.5 responde al instante o notifica al equipo comercial.
                     </span>
@@ -376,11 +389,11 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     </span>
                   </div>
                   <p className="text-slate-600 dark:text-slate-300">
-                    A diferencia de extensiones no oficiales que escanean códigos QR y provocan el bloqueo del número por Meta, la plataforma utiliza la <strong>API Oficial de Meta en la Nube</strong>.
+                    A diferencia de extensiones no oficiales que escanean códigos QR y provocan el bloqueo del número por Meta, ChatNova utiliza la <strong>API Oficial de Meta en la Nube</strong>.
                   </p>
                   
-                  <div className="p-3 rounded-lg bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/20 space-y-1">
-                    <strong className="text-amber-700 dark:text-amber-300 text-xs flex items-center gap-1.5">
+                  <div className="p-3 rounded-lg bg-blue-600/5 dark:bg-blue-950/20 border border-blue-600/20 space-y-1">
+                    <strong className="text-blue-700 dark:text-blue-300 text-xs flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>¿Qué es y cómo funciona el Modo Coexistencia?</span>
                     </strong>
@@ -408,7 +421,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                         <strong>Configurar el Webhook de Meta:</strong> En developers.facebook.com ve a <em>WhatsApp &gt; Configuración &gt; Webhook</em>. Haz clic en <em>Editar</em>:
                         <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
                           <li><strong>Callback URL:</strong> Pega la URL que figura en tu Hub (ej. <code>https://tudominio.com/api/webhook/meta</code>).</li>
-                          <li><strong>Verify Token:</strong> Pega tu token de verificación (ej. <code>clonmany_arm_token_2026</code> o tu token configurado).</li>
+                          <li><strong>Verify Token:</strong> Pega tu token de verificación (ej. <code>chatnova_arm_token_2026</code>).</li>
                           <li>Pulsa <em>Verificar y Guardar</em> y luego suscríbete al campo <code>messages</code>.</li>
                         </ul>
                       </li>
@@ -446,7 +459,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                         <code className="block mt-1 p-1 bg-slate-100 dark:bg-slate-900 rounded font-mono text-[10px] text-blue-600">
                           https://tudominio.com/api/webhook/meta-ads
                         </code>
-                        Verify Token: <code>meta_ads_verify_2026</code>. Al enviarse el formulario, se crea el lead en el CRM automáticamente.
+                        Verify Token: <code>chatnova_meta_ads_2026</code>. Al enviarse el formulario, se crea el lead en el CRM automáticamente.
                       </p>
                     </div>
                   </div>
@@ -486,7 +499,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                           <strong>URL del Webhook:</strong> Pega tu URL del Hub de Conexiones: <code>https://tudominio.com/api/webhook/google-ads</code>.
                         </li>
                         <li>
-                          <strong>Clave (Google Ads Key):</strong> Pega tu clave de seguridad configurada en el sistema.
+                          <strong>Clave (Google Ads Key):</strong> Pega tu clave de seguridad configurada en el sistema (ej. <code>chatnova_google_key_2026</code>).
                         </li>
                       </ul>
                     </li>
@@ -508,7 +521,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     </span>
                   </div>
                   <p className="text-slate-600 dark:text-slate-300">
-                    Ideal para captar prospectos comerciales y clientes directos que interactúan con tus videos promocionales en TikTok.
+                    Ideal para captar pacientes odontológicos, clientes de ópticas, sesiones de fotos o talleres mecánicos que ven tus videos promocionales en TikTok.
                   </p>
                   <ol className="list-decimal pl-4 space-y-1.5 text-slate-600 dark:text-slate-300">
                     <li>
@@ -535,7 +548,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 {/* 5. Web Widget */}
                 <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-2">
                   <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-amber-500" />
+                    <Globe className="w-4 h-4 text-blue-600" />
                     <span>5. Widget Web Embebido (Botón Flotante WhatsApp o Chat Web IA)</span>
                   </h5>
                   <p className="text-slate-600 dark:text-slate-300">
@@ -545,7 +558,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     &lt;script src="https://tudominio.com/widget.js" data-tenant="tu-id" async&gt;&lt;/script&gt;
                   </code>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Pégala antes de la etiqueta de cierre <code>&lt;/body&gt;</code> en tu sitio WordPress, Elementor, Shopify o desarrollo web a medida.
+                    Pégala antes de la etiqueta de cierre <code>&lt;/body&gt;</code> en tu sitio WordPress, Elementor, Shopify, Tiendanube o código HTML personalizado.
                   </p>
                 </div>
               </div>
@@ -568,7 +581,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     1. Brief Corporativo y Catálogo de Precios
                   </strong>
                   <p className="text-slate-600 dark:text-slate-300">
-                    En la pestaña <strong>Estudio del Agente</strong>, redacta o pega la descripción de tu desarrolladora o agencia, ubicación, horarios, inventario de propiedades/unidades, precios, esquemas de enganche y promociones. Cuando cambies un precio y pulses <strong>Guardar Configuración</strong>, el agente lo aplicará de inmediato en todas las conversaciones.
+                    En la pestaña <strong>Estudio del Agente</strong>, redacta o pega la descripción de tu empresa, ubicación, horarios, lista de productos/servicios, precios, métodos de pago y promociones. Cuando cambies un precio y pulses <strong>Guardar Configuración</strong>, el agente lo aplicará de inmediato en todas las conversaciones.
                   </p>
                 </div>
 
@@ -577,7 +590,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     2. Preguntas Frecuentes (FAQs) Ilimitadas
                   </strong>
                   <p className="text-slate-600 dark:text-slate-300">
-                    Usa el botón <strong>+ Agregar FAQ</strong> para añadir tantas preguntas y respuestas oficiales como necesites (fideicomisos para extranjeros, operación Airbnb, escrituración, tiempos de entrega, financiamiento, etc.).
+                    Usa el botón <strong>+ Agregar FAQ</strong> para añadir tantas preguntas y respuestas oficiales como necesites (requisitos, garantías, ubicación, tiempos de entrega, financiamiento, etc.).
                   </p>
                 </div>
 
@@ -657,7 +670,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
 
                 <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-1.5">
                   <strong className="text-slate-900 dark:text-white flex items-center gap-2">
-                    <Bot className="w-4 h-4 text-amber-500" />
+                    <Bot className="w-4 h-4 text-blue-600" />
                     <span>Transparencia y Control de la IA</span>
                   </strong>
                   <p className="text-slate-600 dark:text-slate-300">
@@ -676,7 +689,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
           >
             Entendido, Cerrar Manual
           </button>
