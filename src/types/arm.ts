@@ -103,6 +103,13 @@ export interface QuickReplyTemplate {
   category?: string;
 }
 
+export interface LeadTagDefinition {
+  id: string;
+  name: string;
+  color: string;
+  description?: string;
+}
+
 export interface Lead {
   id: string;
   tenantId: string;
@@ -114,6 +121,7 @@ export interface Lead {
   qualification: LeadQualification;
   appointment?: Appointment | null;
   internalNotes?: InternalNote[];
+  tags?: string[];
   aiPaused: boolean;
   crmSynced: boolean;
   lastMessageText: string;
@@ -215,6 +223,7 @@ export interface TenantSettings {
   calendar: CalendarSettings;
   roi: RoiMetrics;
   quickReplies?: QuickReplyTemplate[];
+  availableTags?: LeadTagDefinition[];
 }
 
 export interface TenantDatabaseFile {

@@ -26,7 +26,8 @@ import {
   IndustryTemplateId,
   WhiteLabelBranding,
   InternalNote,
-  QuickReplyTemplate
+  QuickReplyTemplate,
+  LeadTagDefinition
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
@@ -947,6 +948,53 @@ export function App() {
     }
   };
 
+  const handleSaveTag = async (tag: LeadTagDefinition) => {
+    const res = await fetch('/api/tags', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ ...tag, tenantId: session.activeTenantId })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.availableTags)) {
+        setSettings((prev) => ({ ...prev, availableTags: data.availableTags }));
+      }
+    }
+  };
+
+  const handleDeleteTag = async (tagId: string) => {
+    const res = await fetch(`/api/tags/${encodeURIComponent(tagId)}`, {
+      method: 'DELETE',
+      headers: tenantHeaders()
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.availableTags)) {
+        setSettings((prev) => ({ ...prev, availableTags: data.availableTags }));
+      }
+    }
+  };
+
+  const handleToggleLeadTag = async (leadId: string, tagName: string) => {
+    setLeads((prev) =>
+      prev.map((l) => {
+        if (l.id !== leadId) return l;
+        const current = l.tags || [];
+        const exists = current.some((t) => t.toLowerCase() === tagName.toLowerCase());
+        const nextTags = exists
+          ? current.filter((t) => t.toLowerCase() !== tagName.toLowerCase())
+          : [...current, tagName];
+        return { ...l, tags: nextTags };
+      })
+    );
+
+    fetch(`/api/leads/${encodeURIComponent(leadId)}/tags`, {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ tag: tagName, action: 'toggle', tenantId: session.activeTenantId })
+    }).catch(console.error);
+  };
+
   const viewMetadata: Record<ArmNavTab, { title: string; subtitle: string }> = {
     tenants: {
       title: 'Clientes & Bases de Datos Independientes',
@@ -1059,6 +1107,8 @@ export function App() {
               onSaveQuickReply={handleSaveQuickReply}
               onDeleteQuickReply={handleDeleteQuickReply}
               onResetQuickReplies={handleResetQuickReplies}
+              availableTags={settings.availableTags || []}
+              onToggleLeadTag={handleToggleLeadTag}
               companyName={settings.name || 'Tu Empresa'}
               advisorName={session.userName || 'Asesor Humano'}
             />
@@ -1073,6 +1123,10 @@ export function App() {
               }}
               onUpdateStage={handleUpdateStage}
               onSyncCrm={handleSyncCrm}
+              availableTags={settings.availableTags || []}
+              onSaveTag={handleSaveTag}
+              onDeleteTag={handleDeleteTag}
+              onToggleLeadTag={handleToggleLeadTag}
             />
           )}
 

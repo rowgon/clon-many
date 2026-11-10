@@ -19,7 +19,8 @@ import type {
   TenantDatabaseFile,
   AuthSession,
   InternalNote,
-  QuickReplyTemplate
+  QuickReplyTemplate,
+  LeadTagDefinition
 } from './src/types/arm.ts';
 
 dotenv.config();
@@ -91,6 +92,15 @@ export const DEFAULT_QUICK_REPLIES: QuickReplyTemplate[] = [
     category: 'Seguimiento',
     content: '¡Hola {nombre}! ¿Cómo estás? Quería pasar a saludarte y saber si pudiste revisar la información enviada o si tienes alguna duda para orientarte.'
   }
+];
+
+export const DEFAULT_LEAD_TAGS: LeadTagDefinition[] = [
+  { id: 'tag-vip', name: 'VIP', color: 'amber', description: 'Cliente de alta prioridad' },
+  { id: 'tag-inversionista', name: 'Inversionista', color: 'purple', description: 'Interés en paquetes premium o preventas' },
+  { id: 'tag-calificado', name: 'Calificado', color: 'emerald', description: 'Presupuesto y requerimientos verificados' },
+  { id: 'tag-urgente', name: 'Urgente', color: 'rose', description: 'Decisión de compra en menos de 15 días' },
+  { id: 'tag-seguimiento', name: 'Seguimiento', color: 'blue', description: 'Propuesta enviada, esperando respuesta' },
+  { id: 'tag-dudas', name: 'Dudas Técnicas', color: 'cyan', description: 'Requiere llamada de asesor especializado' }
 ];
 
 const app = express();
@@ -352,7 +362,8 @@ function buildInitialSettingsForTenant(params: {
       avgResponseSeconds: 4,
       pipelineValueEstimated: 1480000
     },
-    quickReplies: DEFAULT_QUICK_REPLIES
+    quickReplies: DEFAULT_QUICK_REPLIES,
+    availableTags: DEFAULT_LEAD_TAGS
   };
 }
 
@@ -372,6 +383,7 @@ function buildInitialLeadsForTenant(tenantId: string, companyName: string): Lead
         urgency: '15 días',
         qualified: true
       },
+      tags: ['VIP', 'Inversionista'],
       appointment: {
         id: `apt-${tenantId}-1`,
         leadId: `lead-${tenantId}-1`,
@@ -405,6 +417,7 @@ function buildInitialLeadsForTenant(tenantId: string, companyName: string): Lead
         urgency: '30 días',
         locationOrZone: 'Tulum / Riviera Maya'
       },
+      tags: ['Calificado', 'Urgente'],
       appointment: null,
       aiPaused: false,
       crmSynced: true,
@@ -1401,6 +1414,10 @@ app.get('/api/state', (req: Request, res: Response) => {
     tDb.settings.quickReplies = [...DEFAULT_QUICK_REPLIES];
     saveTenantDb(tenantId, tDb);
   }
+  if (!Array.isArray(tDb.settings.availableTags) || tDb.settings.availableTags.length === 0) {
+    tDb.settings.availableTags = [...DEFAULT_LEAD_TAGS];
+    saveTenantDb(tenantId, tDb);
+  }
   res.json({
     settings: tDb.settings,
     leads: tDb.leads,
@@ -1748,6 +1765,95 @@ app.post('/api/quick-replies/reset', (req: Request, res: Response) => {
   tDb.settings.quickReplies = [...DEFAULT_QUICK_REPLIES];
   saveTenantDb(tenantId, tDb);
   res.json({ success: true, quickReplies: tDb.settings.quickReplies });
+});
+
+// Lead Tags Management Endpoints
+app.get('/api/tags', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  if (!Array.isArray(tDb.settings.availableTags) || tDb.settings.availableTags.length === 0) {
+    tDb.settings.availableTags = [...DEFAULT_LEAD_TAGS];
+    saveTenantDb(tenantId, tDb);
+  }
+  res.json({ success: true, tags: tDb.settings.availableTags });
+});
+
+app.post('/api/tags', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const { id, name, color, description } = req.body;
+  if (!name) {
+    res.status(400).json({ error: 'name is required' });
+    return;
+  }
+
+  if (!Array.isArray(tDb.settings.availableTags)) {
+    tDb.settings.availableTags = [...DEFAULT_LEAD_TAGS];
+  }
+
+  const cleanName = String(name).trim();
+  const existingIdx = id ? tDb.settings.availableTags.findIndex((t) => t.id === id) : -1;
+  const tagItem: LeadTagDefinition = {
+    id: id || `tag-${Date.now()}`,
+    name: cleanName,
+    color: color || 'blue',
+    description: description?.trim() || ''
+  };
+
+  if (existingIdx >= 0) {
+    tDb.settings.availableTags[existingIdx] = tagItem;
+  } else {
+    tDb.settings.availableTags.push(tagItem);
+  }
+
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, tag: tagItem, tags: tDb.settings.availableTags });
+});
+
+app.delete('/api/tags/:id', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  if (Array.isArray(tDb.settings.availableTags)) {
+    tDb.settings.availableTags = tDb.settings.availableTags.filter((t) => t.id !== req.params.id);
+    saveTenantDb(tenantId, tDb);
+  }
+  res.json({ success: true, tags: tDb.settings.availableTags || [] });
+});
+
+app.post('/api/leads/:id/tags', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+
+  const { tag, action, tags } = req.body;
+  if (Array.isArray(tags)) {
+    lead.tags = tags;
+  } else if (tag) {
+    const currentTags = Array.isArray(lead.tags) ? [...lead.tags] : [];
+    if (action === 'remove') {
+      lead.tags = currentTags.filter((t) => t.toLowerCase() !== tag.toLowerCase());
+    } else if (action === 'add') {
+      if (!currentTags.some((t) => t.toLowerCase() === tag.toLowerCase())) {
+        currentTags.push(tag);
+      }
+      lead.tags = currentTags;
+    } else {
+      // toggle
+      if (currentTags.some((t) => t.toLowerCase() === tag.toLowerCase())) {
+        lead.tags = currentTags.filter((t) => t.toLowerCase() !== tag.toLowerCase());
+      } else {
+        currentTags.push(tag);
+        lead.tags = currentTags;
+      }
+    }
+  }
+
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, tags: lead.tags || [], lead });
 });
 
 app.post('/api/leads/:id/sync-crm', (req: Request, res: Response) => {

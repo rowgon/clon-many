@@ -19,7 +19,8 @@ import {
   Video,
   ArrowRight,
   CheckCircle2,
-  Zap
+  Zap,
+  Tag
 } from 'lucide-react';
 
 interface ManualGuideModalProps {
@@ -306,11 +307,11 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/15 space-y-2">
                   <h5 className="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                     <Lock className="w-4 h-4" />
-                    <span>Notas Internas Privadas de Equipo</span>
+                    <span>Notas Internas Privadas</span>
                   </h5>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                     Usa la pestaña <strong>"Nota Interna"</strong> en el chat para dejar comentarios confidenciales que <strong>NUNCA</strong> se envían al cliente ni a WhatsApp. Quedan guardadas en el historial del lead y en su Dossier lateral.
@@ -320,10 +321,20 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/15 space-y-2">
                   <h5 className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                     <Zap className="w-4 h-4" />
-                    <span>Respuestas Rápidas con Atajos ( / )</span>
+                    <span>Atajos Rápidos ( / )</span>
                   </h5>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Escribe <code className="text-blue-600 font-mono font-bold">/</code> o pulsa el botón <strong>/ Atajos</strong> en el chat para desplegar plantillas predefinidas (ej: <code>/precio</code>, <code>/horario</code>, <code>/cuenta</code>). Las variables como <code>{'{nombre}'}</code> y <code>{'{empresa}'}</code> se autocompletan al instante.
+                    Escribe <code className="text-blue-600 font-mono font-bold">/</code> o pulsa el botón <strong>/ Atajos</strong> en el chat para desplegar plantillas predefinidas (ej: <code>/precio</code>, <code>/horario</code>, <code>/cuenta</code>). Variables como <code>{'{nombre}'}</code> se autocompletan.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl border border-purple-500/30 bg-purple-500/5 dark:bg-purple-950/15 space-y-2">
+                  <h5 className="font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+                    <Tag className="w-4 h-4" />
+                    <span>Etiquetas (#Tags) & Filtros</span>
+                  </h5>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Clasifica prospectos con etiquetas personalizadas con códigos de color (<code>#VIP</code>, <code>#Inversionista</code>, <code>#Urgente</code>). Asígnalas desde las tarjetas del Kanban o el Dossier del chat, y filtra tu embudo por canal, etiqueta o búsqueda en vivo.
                   </p>
                 </div>
               </div>
