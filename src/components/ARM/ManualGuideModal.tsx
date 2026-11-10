@@ -14,7 +14,12 @@ import {
   HardDrive,
   UserPlus,
   Lock,
-  Calendar
+  Calendar,
+  Target,
+  Video,
+  ArrowRight,
+  CheckCircle2,
+  Zap
 } from 'lucide-react';
 
 interface ManualGuideModalProps {
@@ -315,58 +320,232 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
           {/* SECTION 2: CHANNELS & ADS */}
           {activeSection === 'channels' && (
             <div className="space-y-4">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                Guía de Conexión de Canales, Meta Developer y Anuncios
-              </h4>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Guía Integral de Conexión: WhatsApp Cloud API, Meta Ads, Google Ads y TikTok Ads
+                </h4>
+                <p className="mt-1 text-slate-500 dark:text-slate-400">
+                  Aprende exactamente cómo viajan los prospectos desde tus anuncios y canales de mensajería hasta tu Pipeline Kanban, y cómo configurar cada integración paso a paso.
+                </p>
+              </div>
 
-              <div className="space-y-3.5">
-                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-2">
-                  <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Smartphone className="w-4 h-4 text-emerald-500" />
-                    <span>WhatsApp Cloud API Oficial (Con Modo Coexistencia Móvil)</span>
-                  </h5>
-                  <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+              {/* Visual Flow Diagram */}
+              <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 dark:bg-amber-950/20 space-y-2.5">
+                <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-xs">
+                  <Zap className="w-4 h-4" />
+                  <span>¿Cómo viaja un prospecto desde el anuncio hasta la IA? (Arquitectura de Webhooks)</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-center text-[11px] pt-1">
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800">
+                    <span className="font-bold text-slate-900 dark:text-white block">1. Prospecto Interactúa</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px]">
+                      Escribe a WhatsApp o llena formulario en Meta, Google o TikTok Ads.
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
+                    <span className="font-bold text-blue-600 dark:text-blue-400 block">2. Webhook HTTPS</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px]">
+                      La plataforma dispara un POST en &lt; 2 seg a tu servidor con los datos.
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 block">3. Pipeline Kanban</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px]">
+                      Se crea la ficha en <em>Nuevo Prospecto</em> con canal, teléfono y campaña.
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
+                    <span className="font-bold text-amber-500 dark:text-amber-400 block">4. IA / Asesor Humano</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px]">
+                      Gemini 2.5 responde al instante o notifica al equipo comercial.
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {/* 1. WhatsApp Cloud API & Coexistence */}
+                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Smartphone className="w-4 h-4 text-emerald-500" />
+                      <span>1. WhatsApp Cloud API Oficial + Modo Coexistencia Móvil</span>
+                    </h5>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                      100% Oficial · Sin Riesgo de Baneo
+                    </span>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    A diferencia de extensiones no oficiales que escanean códigos QR y provocan el bloqueo del número por Meta, la plataforma utiliza la <strong>API Oficial de Meta en la Nube</strong>.
+                  </p>
+                  
+                  <div className="p-3 rounded-lg bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/20 space-y-1">
+                    <strong className="text-amber-700 dark:text-amber-300 text-xs flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>¿Qué es y cómo funciona el Modo Coexistencia?</span>
+                    </strong>
+                    <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
+                      El <strong>Modo Coexistencia</strong> te permite tener el número conectado a los servidores de Meta para que la IA responda textos y agende citas 24/7 de forma autónoma, <em>mientras tú o tu secretaria mantienen la aplicación física de WhatsApp Business instalada en el teléfono celular</em> para enviar notas de voz humanas, ver los chats en tiempo real o contestar llamadas telefónicas.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <strong className="text-slate-800 dark:text-slate-200 block text-xs">Paso a paso en developers.facebook.com:</strong>
+                    <ol className="list-decimal pl-4 space-y-1.5 text-slate-600 dark:text-slate-300">
+                      <li>
+                        Inicia sesión en <strong>developers.facebook.com</strong> con tu cuenta de Facebook y haz clic en <strong>Crear App</strong> &gt; Tipo <strong>Negocios</strong>.
+                      </li>
+                      <li>
+                        En el panel de la App, agrega el producto <strong>WhatsApp</strong> y ve a <strong>Configuración de la API</strong>.
+                      </li>
+                      <li>
+                        Copia tu <code>Phone Number ID</code> (ID del número de teléfono) y tu <code>WABA ID</code> (ID de la cuenta de WhatsApp Business). Pégalos en la pestaña <strong>Hub de Conexiones</strong> de tu panel.
+                      </li>
+                      <li>
+                        <strong>Generar Token Permanente:</strong> En el Business Manager de Meta (<code>business.facebook.com</code>), ve a <em>Configuración del Negocio &gt; Usuarios del Sistema</em>, crea un usuario Administrador y genera un token con los permisos <code>whatsapp_business_messaging</code> y <code>whatsapp_business_management</code>. Pégalo en el campo <em>Token de Acceso Permanente</em>.
+                      </li>
+                      <li>
+                        <strong>Configurar el Webhook de Meta:</strong> En developers.facebook.com ve a <em>WhatsApp &gt; Configuración &gt; Webhook</em>. Haz clic en <em>Editar</em>:
+                        <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
+                          <li><strong>Callback URL:</strong> Pega la URL que figura en tu Hub (ej. <code>https://tudominio.com/api/webhook/meta</code>).</li>
+                          <li><strong>Verify Token:</strong> Pega tu token de verificación (ej. <code>clonmany_arm_token_2026</code> o tu token configurado).</li>
+                          <li>Pulsa <em>Verificar y Guardar</em> y luego suscríbete al campo <code>messages</code>.</li>
+                        </ul>
+                      </li>
+                    </ol>
+                  </div>
+                </div>
+
+                {/* 2. Meta Lead Ads */}
+                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Megaphone className="w-4 h-4 text-blue-500" />
+                      <span>2. Meta Ads (Facebook &amp; Instagram Lead Ads / Click-to-WhatsApp)</span>
+                    </h5>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                      Campañas de Mensajes y Formularios
+                    </span>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Puedes conectar tus campañas de publicidad de Meta de dos formas complementarias:
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                      <strong className="text-slate-900 dark:text-white text-xs block">Opción A: Anuncios Click-to-WhatsApp</strong>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                        En el Administrador de Anuncios de Meta, crea una campaña con objetivo <strong>Interacción &gt; Mensajes</strong> y selecciona tu número de WhatsApp. Cuando el usuario hace clic en el anuncio, se le abre WhatsApp en su teléfono con un mensaje inicial predeterminado. Al enviarlo, entra directo a la bandeja y la IA le responde al instante.
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                      <strong className="text-slate-900 dark:text-white text-xs block">Opción B: Formularios Instantáneos (Lead Ads)</strong>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                        El usuario llena un formulario sin salir de Facebook/Instagram. Para recibirlo en tiempo real, conecta el Webhook de Meta Leads al endpoint:
+                        <code className="block mt-1 p-1 bg-slate-100 dark:bg-slate-900 rounded font-mono text-[10px] text-blue-600">
+                          https://tudominio.com/api/webhook/meta-ads
+                        </code>
+                        Verify Token: <code>meta_ads_verify_2026</code>. Al enviarse el formulario, se crea el lead en el CRM automáticamente.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Google Ads */}
+                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Target className="w-4 h-4 text-rose-500" />
+                      <span>3. Google Ads (Formularios de Búsqueda y Performance Max)</span>
+                    </h5>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                      Lead Form Extension Webhook
+                    </span>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    En Google Ads puedes captar prospectos directamente en los resultados de búsqueda de Google sin que el usuario tenga que esperar a que cargue una página web externa.
+                  </p>
+                  <ol className="list-decimal pl-4 space-y-1.5 text-slate-600 dark:text-slate-300">
                     <li>
-                      Ingresa a <strong>developers.facebook.com</strong> y selecciona tu App de Negocios en Meta.
+                      Ingresa a tu cuenta de <strong>Google Ads</strong> (<code>ads.google.com</code>).
                     </li>
                     <li>
-                      En <strong>WhatsApp &gt; Configuración de API</strong>, copia tu <code>Phone Number ID</code> y tu <code>WABA ID</code> y pégalos en la pestaña <strong>Hub de Conexiones</strong>.
+                      En el menú lateral, dirígete a <strong>Campañas &gt; Recursos (Assets) &gt; Formulario de clientes potenciales</strong>.
                     </li>
                     <li>
-                      Genera un Token Permanente en <em>Configuración del Negocio &gt; Usuarios del Sistema</em> con los permisos <code>whatsapp_business_messaging</code> y <code>whatsapp_business_management</code>.
+                      Crea o edita tu formulario de contacto (Nombre, Teléfono, Correo, Servicio deseado).
                     </li>
                     <li>
-                      En la sección <strong>Webhooks</strong> de Meta, pega la <strong>Callback URL</strong> y el <strong>Verify Token</strong> que aparecen en tu Hub de Conexiones y suscríbete al campo <code>messages</code>.
+                      Despliega la sección <strong>Opciones de entrega de clientes potenciales (Opciones avanzadas)</strong> y marca <strong>Exportar clientes potenciales mediante webhook</strong>.
                     </li>
                     <li>
-                      Con el <strong>Modo Coexistencia</strong> activo, puedes seguir usando tu app móvil de WhatsApp Business para llamadas y notas de voz mientras la IA responde en paralelo 24/7.
+                      Completa los dos campos requeridos:
+                      <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
+                        <li>
+                          <strong>URL del Webhook:</strong> Pega tu URL del Hub de Conexiones: <code>https://tudominio.com/api/webhook/google-ads</code>.
+                        </li>
+                        <li>
+                          <strong>Clave (Google Ads Key):</strong> Pega tu clave de seguridad configurada en el sistema.
+                        </li>
+                      </ul>
+                    </li>
+                    <li>
+                      Haz clic en <strong>Enviar datos de prueba</strong> en Google Ads. Abre tu Pipeline Kanban y verás al prospecto de prueba de Google Ads registrado de inmediato en la columna <em>Nuevo Prospecto</em>.
                     </li>
                   </ol>
                 </div>
 
-                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-2">
-                  <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Megaphone className="w-4 h-4 text-blue-500" />
-                    <span>Conexión Directa con Google Ads, Meta Lead Ads y TikTok Ads</span>
-                  </h5>
+                {/* 4. TikTok Ads */}
+                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Video className="w-4 h-4 text-cyan-500" />
+                      <span>4. TikTok Ads (TikTok Lead Generation &amp; Instant Forms)</span>
+                    </h5>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                      Formularios de Video en Pantalla Completa
+                    </span>
+                  </div>
                   <p className="text-slate-600 dark:text-slate-300">
-                    • <strong>Google Ads (Formularios de Búsqueda / Performance Max):</strong> En las opciones de entrega de clientes potenciales de tu anuncio en Google Ads, pega la URL del Webhook <code>/api/webhook/google-ads</code> y tu Google Ads Key que encontrarás en el Hub de Conexiones.
+                    Ideal para captar prospectos comerciales y clientes directos que interactúan con tus videos promocionales en TikTok.
                   </p>
-                  <p className="text-slate-600 dark:text-slate-300">
-                    • <strong>Meta Lead Ads (Facebook e Instagram Ads):</strong> Conecta tu formulario instantáneo al endpoint <code>/api/webhook/meta-ads</code>. En cuanto el usuario envíe sus datos en el anuncio, la IA registrará el lead en tu columna <em>Nuevo Prospecto</em> y le enviará el primer mensaje de bienvenida por WhatsApp.
-                  </p>
-                  <p className="text-slate-600 dark:text-slate-300">
-                    • <strong>TikTok Lead Generation:</strong> Vincula tus Instant Forms de TikTok Ads al webhook <code>/api/webhook/tiktok-ads</code> para centralizar todos los prospectos de video en la misma bandeja.
-                  </p>
+                  <ol className="list-decimal pl-4 space-y-1.5 text-slate-600 dark:text-slate-300">
+                    <li>
+                      Ingresa a <strong>TikTok Ads Manager</strong> (<code>ads.tiktok.com</code>).
+                    </li>
+                    <li>
+                      Dirígete a <strong>Herramientas (Tools) &gt; Páginas Instantáneas / Formularios de Clientes Potenciales</strong>.
+                    </li>
+                    <li>
+                      En la configuración de tu formulario instantáneo, ve a la pestaña <strong>Entrega de Datos / Webhook (Webhook Delivery)</strong>.
+                    </li>
+                    <li>
+                      Pega tu endpoint de TikTok del Hub de Conexiones:
+                      <code className="block mt-1 p-1 bg-slate-100 dark:bg-slate-900 rounded font-mono text-[10px] text-cyan-600">
+                        https://tudominio.com/api/webhook/tiktok-ads
+                      </code>
+                    </li>
+                    <li>
+                      Guarda los cambios. Cuando un usuario toque el botón "Registrarme" en tu video de TikTok, sus datos entrarán en menos de 2 segundos a tu Kanban centralizado etiquetados con el icono de TikTok.
+                    </li>
+                  </ol>
                 </div>
 
+                {/* 5. Web Widget */}
                 <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-2">
                   <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Globe className="w-4 h-4 text-amber-500" />
-                    <span>Widget Web Embebido (Botón Flotante WhatsApp o Chat Web IA)</span>
+                    <span>5. Widget Web Embebido (Botón Flotante WhatsApp o Chat Web IA)</span>
                   </h5>
                   <p className="text-slate-600 dark:text-slate-300">
-                    En el <strong>Hub de Conexiones &gt; Widget &amp; Botón Web</strong>, personaliza el color, posición, mensaje de saludo y modo de operación. Luego copia la línea única de código <code>&lt;script src="..." async&gt;&lt;/script&gt;</code> y pégala antes de la etiqueta <code>&lt;/body&gt;</code> en tu sitio WordPress, Elementor, Shopify o desarrollo a medida.
+                    En el <strong>Hub de Conexiones &gt; Widget &amp; Botón Web</strong>, personaliza el color de la marca, posición en pantalla, mensaje de saludo inicial y modo de operación (Botón a WhatsApp directo o Chatbot Web interactivo). Copia la línea única de código:
+                  </p>
+                  <code className="block p-2 bg-slate-100 dark:bg-slate-900 rounded font-mono text-[11px] text-slate-800 dark:text-slate-200 overflow-x-auto">
+                    &lt;script src="https://tudominio.com/widget.js" data-tenant="tu-id" async&gt;&lt;/script&gt;
+                  </code>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Pégala antes de la etiqueta de cierre <code>&lt;/body&gt;</code> en tu sitio WordPress, Elementor, Shopify o desarrollo web a medida.
                   </p>
                 </div>
               </div>
