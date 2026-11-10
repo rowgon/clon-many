@@ -13,7 +13,8 @@ import {
   Database,
   Megaphone,
   Target,
-  Video
+  Video,
+  QrCode
 } from 'lucide-react';
 import { 
   TenantSettings, 
@@ -22,6 +23,7 @@ import {
   ExternalCrmSettings, 
   CalendarSettings 
 } from '../../types/arm';
+import { WhatsAppQrGenerator } from './WhatsAppQrGenerator';
 
 interface IntegrationsHubProps {
   settings: TenantSettings;
@@ -34,6 +36,7 @@ interface IntegrationsHubProps {
 
 type IntegrationTab =
   | 'meta'
+  | 'qr_generator'
   | 'meta_ads'
   | 'google_ads'
   | 'tiktok_ads'
@@ -141,6 +144,13 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
       sub: 'Coexistencia móvil + IA 24/7',
       icon: Smartphone,
       status: 'Conectado'
+    },
+    {
+      id: 'qr_generator' as const,
+      label: 'Generador QR & Enlaces',
+      sub: 'wa.me + Códigos QR imprimibles',
+      icon: QrCode,
+      status: 'Herramienta'
     },
     {
       id: 'meta_ads' as const,
@@ -412,6 +422,15 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                 </button>
               </form>
             </div>
+          )}
+
+          {/* QR CODE & LINK GENERATOR TAB */}
+          {activeTab === 'qr_generator' && (
+            <WhatsAppQrGenerator
+              defaultPhone={settings.meta.phoneNumberId || '584128013543'}
+              brandName={settings.whiteLabel?.brandName || settings.name}
+              accentColor={settings.whiteLabel?.accentColor || '#F59E0B'}
+            />
           )}
 
           {/* 2. META LEAD ADS */}
