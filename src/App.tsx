@@ -24,7 +24,8 @@ import {
   TenantAccountSummary,
   AuthSession,
   IndustryTemplateId,
-  WhiteLabelBranding
+  WhiteLabelBranding,
+  InternalNote
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
@@ -665,6 +666,69 @@ export function App() {
     }).catch(console.error);
   };
 
+  const handleAddInternalNote = async (leadId: string, text: string) => {
+    const lead = leads.find((l) => l.id === leadId);
+    if (!lead || !text.trim()) return;
+
+    const authorName = session.userName || 'Asesor Interno';
+    const noteId = `note-${Date.now()}`;
+    const timestamp = new Date().toISOString();
+
+    const newNote: InternalNote = {
+      id: noteId,
+      author: authorName,
+      text: text.trim(),
+      createdAt: timestamp
+    };
+
+    const noteMessage: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      leadId,
+      role: 'advisor',
+      text: text.trim(),
+      timestamp,
+      channel: lead.channel,
+      isInternalNote: true,
+      internalAuthor: authorName
+    };
+
+    setMessages((prev) => [...prev, noteMessage]);
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === leadId
+          ? {
+              ...l,
+              internalNotes: [...(l.internalNotes || []), newNote]
+            }
+          : l
+      )
+    );
+
+    fetch(`/api/leads/${leadId}/notes`, {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ text, author: authorName, tenantId: session.activeTenantId })
+    }).catch(console.error);
+  };
+
+  const handleDeleteInternalNote = async (leadId: string, noteId: string) => {
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === leadId
+          ? {
+              ...l,
+              internalNotes: (l.internalNotes || []).filter((n) => n.id !== noteId)
+            }
+          : l
+      )
+    );
+
+    fetch(`/api/leads/${leadId}/notes/${noteId}`, {
+      method: 'DELETE',
+      headers: tenantHeaders()
+    }).catch(console.error);
+  };
+
   const handleToggleAi = async (leadId: string) => {
     const updated = leads.map((l) => {
       if (l.id === leadId) {
@@ -943,6 +1007,8 @@ export function App() {
               onSelectLead={setSelectedLeadId}
               messages={messages}
               onSendMessage={handleSendMessage}
+              onAddInternalNote={handleAddInternalNote}
+              onDeleteInternalNote={handleDeleteInternalNote}
               onToggleAi={handleToggleAi}
               onUpdateStage={handleUpdateStage}
               onSyncCrm={handleSyncCrm}

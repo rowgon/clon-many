@@ -88,6 +88,13 @@ export interface Appointment {
   source: ChannelType;
 }
 
+export interface InternalNote {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface Lead {
   id: string;
   tenantId: string;
@@ -98,6 +105,7 @@ export interface Lead {
   crmStage: CrmStage;
   qualification: LeadQualification;
   appointment?: Appointment | null;
+  internalNotes?: InternalNote[];
   aiPaused: boolean;
   crmSynced: boolean;
   lastMessageText: string;
@@ -114,6 +122,8 @@ export interface ChatMessage {
   channel: ChannelType;
   isAudio?: boolean;
   audioDurationSeconds?: number;
+  isInternalNote?: boolean;
+  internalAuthor?: string;
   toolCall?: {
     toolName: string;
     args: any;

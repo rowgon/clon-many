@@ -17,7 +17,8 @@ import type {
   IndustryTemplateId,
   WhiteLabelBranding,
   TenantDatabaseFile,
-  AuthSession
+  AuthSession,
+  InternalNote
 } from './src/types/arm.ts';
 
 dotenv.config();
@@ -1567,6 +1568,65 @@ app.patch('/api/leads/:id/stage', (req: Request, res: Response) => {
   saveTenantDb(tenantId, tDb);
   dispatchExternalCrmWebhook(tDb, 'stage_changed', lead, { stage });
   res.json({ success: true, lead });
+});
+
+app.post('/api/leads/:id/notes', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+  const { text, author } = req.body;
+  if (!text || typeof text !== 'string' || !text.trim()) {
+    res.status(400).json({ error: 'El texto de la nota no puede estar vacío' });
+    return;
+  }
+
+  const newNote: InternalNote = {
+    id: `note-${Date.now()}`,
+    author: author || 'Asesor Interno',
+    text: text.trim(),
+    createdAt: new Date().toISOString()
+  };
+
+  if (!Array.isArray(lead.internalNotes)) {
+    lead.internalNotes = [];
+  }
+  lead.internalNotes.push(newNote);
+
+  // Also register in chat messages timeline with isInternalNote: true
+  const noteMessage: ChatMessage = {
+    id: `msg-${Date.now()}`,
+    leadId: lead.id,
+    role: 'advisor',
+    text: newNote.text,
+    timestamp: newNote.createdAt,
+    channel: lead.channel,
+    isInternalNote: true,
+    internalAuthor: newNote.author
+  };
+  tDb.messages.push(noteMessage);
+
+  // Internal notes are strictly for the team; NEVER dispatched to WhatsApp or Meta API
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, note: newNote, message: noteMessage, lead });
+});
+
+app.delete('/api/leads/:leadId/notes/:noteId', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.leadId);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+  if (Array.isArray(lead.internalNotes)) {
+    lead.internalNotes = lead.internalNotes.filter((n) => n.id !== req.params.noteId);
+    saveTenantDb(tenantId, tDb);
+  }
+  res.json({ success: true, internalNotes: lead.internalNotes || [] });
 });
 
 app.post('/api/leads/:id/sync-crm', (req: Request, res: Response) => {

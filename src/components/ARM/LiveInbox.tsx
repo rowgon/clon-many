@@ -19,7 +19,11 @@ import {
   CircleDot,
   Users,
   FileText,
-  ArrowLeft
+  ArrowLeft,
+  Lock,
+  StickyNote,
+  Trash2,
+  Plus
 } from 'lucide-react';
 import { Lead, ChatMessage, ChannelType, CrmStage } from '../../types/arm';
 
@@ -29,6 +33,8 @@ interface LiveInboxProps {
   onSelectLead: (leadId: string) => void;
   messages: ChatMessage[];
   onSendMessage: (leadId: string, text: string) => void;
+  onAddInternalNote?: (leadId: string, text: string) => void;
+  onDeleteInternalNote?: (leadId: string, noteId: string) => void;
   onToggleAi: (leadId: string) => void;
   onUpdateStage: (leadId: string, stage: CrmStage) => void;
   onSyncCrm: (leadId: string) => void;
@@ -100,6 +106,8 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
   onSelectLead,
   messages,
   onSendMessage,
+  onAddInternalNote,
+  onDeleteInternalNote,
   onToggleAi,
   onUpdateStage,
   onSyncCrm,
@@ -108,6 +116,8 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
   const [filterChannel, setFilterChannel] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [replyText, setReplyText] = useState('');
+  const [composerMode, setComposerMode] = useState<'customer' | 'internal_note'>('customer');
+  const [noteText, setNoteText] = useState('');
   const [simText, setSimText] = useState('');
   const [simChannel, setSimChannel] = useState<ChannelType>('whatsapp');
   const [mobilePane, setMobilePane] = useState<'list' | 'chat' | 'dossier'>('list');
@@ -129,9 +139,16 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!replyText.trim() || !selectedLead) return;
-    onSendMessage(selectedLead.id, replyText);
-    setReplyText('');
+    if (!selectedLead) return;
+    if (composerMode === 'internal_note') {
+      if (!noteText.trim()) return;
+      onAddInternalNote?.(selectedLead.id, noteText.trim());
+      setNoteText('');
+    } else {
+      if (!replyText.trim()) return;
+      onSendMessage(selectedLead.id, replyText);
+      setReplyText('');
+    }
   };
 
   const handleSimulate = (e: React.FormEvent) => {
@@ -436,6 +453,35 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
               {/* Messages Scroll Area */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/50 dark:bg-[#0B0F17]/60">
                 {leadMessages.map((msg) => {
+                  if (msg.isInternalNote) {
+                    return (
+                      <div
+                        key={msg.id}
+                        className="w-full my-2.5 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-500/35 text-xs space-y-1.5 shadow-2xs animate-fade-in"
+                      >
+                        <div className="flex items-center justify-between text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                          <span className="flex items-center gap-1.5">
+                            <Lock className="w-3.5 h-3.5 text-amber-500" />
+                            <span>NOTA INTERNA DE EQUIPO</span>
+                          </span>
+                          <span className="font-mono text-[10px] text-amber-600/80 dark:text-amber-400/80">
+                            {new Date(msg.timestamp).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </span>
+                        </div>
+                        <p className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
+                          {msg.text}
+                        </p>
+                        <div className="flex items-center justify-between pt-1 text-[10px] text-amber-600/80 dark:text-amber-400/80 border-t border-amber-500/20">
+                          <span>Por: <strong>{msg.internalAuthor || 'Asesor Interno'}</strong></span>
+                          <span className="italic">Privada · No visible para el cliente</span>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   const isUser = msg.role === 'user';
                   const isAdvisor = msg.role === 'advisor';
                   const isAssistant = msg.role === 'assistant';
@@ -490,30 +536,95 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                 })}
               </div>
 
-              {/* Message Composer */}
-              <form
-                onSubmit={handleSend}
-                className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center gap-2 bg-white dark:bg-[#111722]"
-              >
-                <input
-                  type="text"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder={
-                    selectedLead.aiPaused
-                      ? 'Escribe tu respuesta como asesor...'
-                      : 'IA activa. Escribe para enviar un mensaje directo...'
-                  }
-                  className="flex-1 px-3.5 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
-                />
-                <button
-                  type="submit"
-                  className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
+              {/* Message / Internal Note Composer */}
+              <div className="border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722]">
+                {/* Mode Selector Tabs */}
+                <div className="flex items-center justify-between px-3 pt-2 pb-1 text-[11px] bg-slate-50/70 dark:bg-[#0D121C]">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setComposerMode('customer')}
+                      className={`px-2.5 py-1 rounded-t-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        composerMode === 'customer'
+                          ? 'bg-white dark:bg-[#111722] text-amber-600 dark:text-amber-400 border-t border-x border-slate-200/80 dark:border-slate-800 shadow-2xs font-bold'
+                          : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                      }`}
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>Mensaje al Cliente</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setComposerMode('internal_note')}
+                      className={`px-2.5 py-1 rounded-t-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        composerMode === 'internal_note'
+                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-t border-x border-amber-500/35 font-bold shadow-2xs'
+                          : 'text-slate-500 hover:text-amber-600 dark:hover:text-amber-400'
+                      }`}
+                    >
+                      <Lock className="w-3 h-3 text-amber-500" />
+                      <span>Nota Interna (Privada)</span>
+                    </button>
+                  </div>
+                  {composerMode === 'internal_note' && (
+                    <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                      🔒 Solo visible para el equipo
+                    </span>
+                  )}
+                </div>
+
+                <form
+                  onSubmit={handleSend}
+                  className={`p-3 flex items-center gap-2 transition-colors ${
+                    composerMode === 'internal_note'
+                      ? 'bg-amber-500/5 dark:bg-amber-950/15'
+                      : 'bg-white dark:bg-[#111722]'
+                  }`}
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Enviar</span>
-                </button>
-              </form>
+                  {composerMode === 'internal_note' ? (
+                    <input
+                      type="text"
+                      value={noteText}
+                      onChange={(e) => setNoteText(e.target.value)}
+                      placeholder="Escribe una nota interna para el equipo (ej: doctor pide reagendar, cliente solicita descuento)..."
+                      className="flex-1 px-3.5 py-2 rounded-lg border text-xs bg-white dark:bg-[#161F30] border-amber-500/40 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder={
+                        selectedLead.aiPaused
+                          ? 'Escribe tu respuesta como asesor humano...'
+                          : 'IA activa. Escribe para enviar un mensaje directo al cliente...'
+                      }
+                      className="flex-1 px-3.5 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+                    />
+                  )}
+
+                  <button
+                    type="submit"
+                    className={`px-3.5 py-2 rounded-lg font-bold text-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs ${
+                      composerMode === 'internal_note'
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                    }`}
+                  >
+                    {composerMode === 'internal_note' ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Guardar Nota</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Enviar</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              </div>
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-6 text-center">
@@ -592,6 +703,61 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                     </dd>
                   </div>
                 </dl>
+              </div>
+
+              {/* Section: Internal Team Notes */}
+              <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/70 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                    <StickyNote className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Notas Internas ({selectedLead.internalNotes?.length || 0})</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setComposerMode('internal_note')}
+                    className="text-[10px] text-amber-600 dark:text-amber-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>+ Nueva Nota</span>
+                  </button>
+                </div>
+
+                {selectedLead.internalNotes && selectedLead.internalNotes.length > 0 ? (
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {selectedLead.internalNotes.map((note) => (
+                      <div
+                        key={note.id}
+                        className="p-2.5 rounded-lg bg-amber-500/10 dark:bg-amber-950/20 border border-amber-500/25 text-xs space-y-1 relative group"
+                      >
+                        <div className="flex items-center justify-between text-[10px] text-amber-700 dark:text-amber-400 font-bold">
+                          <span className="truncate pr-4">{note.author}</span>
+                          <div className="flex items-center gap-1">
+                            <span className="font-mono text-slate-400 dark:text-slate-500">
+                              {new Date(note.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                            </span>
+                            {onDeleteInternalNote && (
+                              <button
+                                type="button"
+                                onClick={() => onDeleteInternalNote(selectedLead.id, note.id)}
+                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
+                                title="Eliminar nota"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-slate-800 dark:text-slate-200 text-[11px] whitespace-pre-wrap leading-relaxed">
+                          {note.text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#161F30] border border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-400 text-center">
+                    Sin notas de equipo todavía
+                  </div>
+                )}
               </div>
 
               {/* Section 3: Calendar Appointment */}
