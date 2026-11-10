@@ -1,11 +1,12 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
-import { 
+import type { 
   Lead, 
   ChatMessage, 
   TenantSettings, 
@@ -17,7 +18,7 @@ import {
   WhiteLabelBranding,
   TenantDatabaseFile,
   AuthSession
-} from './src/types/arm';
+} from './src/types/arm.ts';
 
 dotenv.config();
 
@@ -65,8 +66,7 @@ app.get(['/api/webhook/meta/status', '/api/health', '/health'], (_req: Request, 
   });
 });
 
-// Serve frontend static files if built
-app.use(express.static(DIST_DIR));
+// Serve public directory static files
 app.use(express.static(PUBLIC_DIR));
 
 // -----------------------------------------------------------------------------
@@ -1955,13 +1955,63 @@ app.get('/widget.js', (req: Request, res: Response) => {
   res.send(scriptContent);
 });
 
-// Fallback HTML routing for Single Page Application
-app.get('*', (_req: Request, res: Response) => {
-  res.sendFile(path.join(DIST_DIR, 'index.html'));
-});
+// Start server with Vite middleware in dev or static dist in production
+async function startServer() {
+  const isProduction = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(DIST_DIR, 'index.html'));
 
-app.listen(PORT, () => {
-  console.log(`🚀 ChatNova ARM Multi-DB Platform running on port ${PORT}`);
-  console.log(`• Master DB: ${MASTER_DB_PATH}`);
-  console.log(`• Isolated Tenant DBs: ${TENANTS_DB_DIR}`);
-});
+  if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+
+    app.get('*', async (req: Request, res: Response, next: NextFunction) => {
+      if (req.originalUrl.startsWith('/api') || req.originalUrl === '/widget.js') {
+        return next();
+      }
+      try {
+        const indexPath = path.join(ROOT_DIR, 'index.html');
+        if (fs.existsSync(indexPath)) {
+          let template = fs.readFileSync(indexPath, 'utf-8');
+          template = await vite.transformIndexHtml(req.originalUrl, template);
+          res.status(200).set({ 'Content-Type': 'text/html' }).end(template);
+        } else {
+          next();
+        }
+      } catch (e) {
+        vite.ssrFixStacktrace(e as Error);
+        next(e);
+      }
+    });
+  } else {
+    app.use(express.static(DIST_DIR));
+
+    app.get('*', (req: Request, res: Response, next: NextFunction) => {
+      if (req.originalUrl.startsWith('/api') || req.originalUrl === '/widget.js') {
+        return next();
+      }
+      const distIndex = path.join(DIST_DIR, 'index.html');
+      if (fs.existsSync(distIndex)) {
+        res.sendFile(distIndex);
+      } else {
+        const rootIndex = path.join(ROOT_DIR, 'index.html');
+        if (fs.existsSync(rootIndex)) {
+          res.sendFile(rootIndex);
+        } else {
+          res.status(404).send('Not Found');
+        }
+      }
+    });
+  }
+
+  app.listen(PORT, () => {
+    console.log(`🚀 ChatNova ARM Multi-DB Platform running on port ${PORT}`);
+    console.log(`• Mode: ${isProduction ? 'Production (static dist)' : 'Development (Vite middlewares)'}`);
+    console.log(`• Master DB: ${MASTER_DB_PATH}`);
+    console.log(`• Isolated Tenant DBs: ${TENANTS_DB_DIR}`);
+  });
+}
+
+startServer();
