@@ -7,25 +7,59 @@
 
 ## 1. ¿Cómo funciona el Sistema Comercial IA?
 
-La plataforma unifica la captación, el contacto inmediato en menos de 60 segundos, el seguimiento multicanal durante 35 días, el agendamiento en calendario y el reporte en tiempo real hacia tu CRM en **4 etapas automáticas**:
+La plataforma unifica la captación omnicanal inmobiliaria, el contacto en menos de 4 segundos, la cualificación natural de compradores e inversionistas, el agendamiento en calendario, la colaboración comercial entre brokers y la reactivación automática de prospectos inactivos en un **Ciclo de Vida Comercial Inmobiliario Autónomo de 6 Fases**:
 
-1. **Entrada Unificada de 6 Canales (Con Atribución de Origen)**
-   - **WhatsApp Business Cloud API**: Mensajes directos, códigos QR en desarrollos y botones Click-to-WhatsApp.
-   - **Instagram Business**: Mensajes Directos (DM), respuestas a historias y comentarios en Reels/Posts (`Comment-to-DM`).
-   - **Facebook Messenger & Lead Ads**: Mensajes de fanpage y formularios nativos de clientes potenciales.
-   - **LinkedIn**: Formularios de generación de leads (`Lead Gen Forms`) y mensajes de página corporativa para inversionistas.
-   - **Página Web (Sitio + SEO / AEO)**: Formularios de contacto, chat web y tráfico captado por motores de búsqueda y motores de respuesta IA (*Answer Engine Optimization*).
-   - **Portales Inmobiliarios y Campañas (Meta Ads & Google Ads)**: Leads provenientes de *Inmuebles24*, *Lamudi*, *Propiedades.com*, *Google Search/PMax* y *Meta Ads*, conservando su etiqueta exacta de campaña (`utm_source`, `utm_campaign`, `ad_id`, `gclid`) desde el primer clic hasta la **Firma**.
+### 1.1. Las 6 Fases del Ciclo de Vida Inmobiliario Autónomo
 
-2. **Secuencia IA Multicanal (Ciclo de Seguimiento de 35 Días)**
-   - **Intento 1 (Inmediato < 60s)**: Apenas entra el lead por cualquiera de los 6 canales, la IA realiza una **Llamada Telefónica IA (Synthflow)** para calificar presupuesto, zona e intención. Si no contesta o solicita información escrita, envía **WhatsApp IA (Gemini)** + **Correo Electrónico (Gmail)** con el brochure del desarrollo.
-   - **Intentos 2 al 10 (Días 3 al 35)**: Si el prospecto no contesta o pide que lo contacten después, el bloque de **Espera Configurable (`1d`, `2d`, `3d` o `5d`)** aguarda el tiempo elegido y vuelve a intentar por Llamada IA, WhatsApp (usando plantillas oficiales HSM si pasaron más de 24 horas) y Correo hasta lograr respuesta o completar los 35 días.
+1. **Fase 01: Ingesta Omnicanal Inmobiliaria & Códigos QR**
+   - Captura prospectos en tiempo real desde **WhatsApp Business Cloud API**, **Instagram Direct**, **Facebook Messenger & Lead Ads**, **LinkedIn Lead Gen Forms**, **Página Web Inmobiliaria (Sitio + SEO/AEO)**, **Portales (Inmuebles24, Lamudi, Propiedades.com)** y **Campañas (Meta Ads & Google Ads)**, además de **Códigos QR Inteligentes** colocados en vallas de desarrollos, stands, showrooms o folletos impresos.
+   - Atribución total: conserva desarrollo consultado, `utm_source`, `utm_campaign`, `ad_id`, `gclid` y el mensaje de intención inicial prellenado.
 
-3. **Calificación y Agendamiento Automático (Google Calendar)**
-   - Cuando el comprador muestra interés real, el **Agente IA Calificador** consulta la disponibilidad real de tu equipo en **Google Calendar**, agenda la cita o visita al desarrollo y envía el enlace de confirmación.
+2. **Fase 02: Respuesta Ultrarrápida (< 4 seg) con Gemini 2.5 Flash**
+   - Apenas entra el comprador por cualquier canal, el Agente IA saluda y atiende 24/7 sin demora, brindando fichas técnicas, rango de precios, amenidades y ubicación con el tono profesional de A4R.
+   - En canales con voz automatizada (Synthflow), ejecuta una llamada telefónica IA en menos de 60 segundos para validar interés de compra o inversión.
 
-4. **Sincronización en Tiempo Real con tu CRM (Webhook Saliente A4R / Orbit)**
-   - Tu plataforma **no reemplaza tu CRM**, sino que lo alimenta automáticamente. Cada evento (`lead.ingested`, `call.attempt.completed`, `whatsapp.template.sent`, `appointment.booked`, `deal.stage.updated`) se dispara por **Webhook HTTP POST JSON** a tu CRM para que los directores comerciales vean qué canal y qué campaña generó cada cita y cada firma.
+3. **Fase 03: Cualificación Inmobiliaria Natural**
+   - La IA califica de manera humana y conversacional el presupuesto ($MXN / $USD), tipo de inmueble (departamento, lote, preventa, penthouse), forma de pago (crédito hipotecario, contado) y horizonte temporal de compra.
+   - Clasifica al prospecto en el Pipeline Kanban con etiquetas dinámicas (`#VIP`, `#Inversionista`, `#Credito-Aprobado`).
+
+4. **Fase 04: Agendamiento Autónomo de Visitas y Citas (Google Calendar)**
+   - Cuando el comprador desea conocer el desarrollo o tener una llamada técnica, la IA consulta la disponibilidad de los asesores en **Google Calendar**, formaliza la cita (presencial en showroom o videollamada por Google Meet) y envía confirmación con ubicación y recordatorios.
+   - Mueve al contacto a **Cita Agendada** en el Pipeline Kanban.
+
+5. **Fase 05: Asesor Humano, Live Inbox & Negociación**
+   - Los asesores pueden tomar el control de la conversación con **Pausa de IA en 1 clic**.
+   - Cuentan con **Notas Internas Privadas** (con candado dorado para registrar historial de ofertas, estatus de crédito o comentarios reservados de equipo nunca visibles para el comprador), **Respuestas Rápidas con Atajos (`/`)** con variables dinámicas (`{nombre}`, `{empresa}`, `{asesor}`) y **Filtros por Etiquetas** en el Kanban.
+
+6. **Fase 06: Reactivación Automática de Leads Fríos (`Follow-up Drip`)**
+   - Si el comprador no vuelve a responder tras recibir el brochure o la lista de precios, el motor Drip envía secuencias escalonadas de valor (ej. a las 2h, 24h y 48h).
+   - **Guardrail de seguridad**: Se cancela de manera automática e inmediata en el segundo en que el comprador escribe cualquier mensaje, y excluye a quienes ya agendaron visita presencial o cerraron contrato.
+
+---
+
+### 1.2. Mapa de Ruta Visual del Prospecto: De la Captación a la Venta
+
+```
+┌─────────────────────────┐
+│ 1. ENTRADA OMNICANAL    │  Portales, Ads, Webchat, Formulario o QR en Showroom / Valla
+└────────────┬────────────┘
+             │ < 4 seg
+┌────────────▼────────────┐
+│ 2. CONVERSACIÓN IA      │  Gemini 2.5 Flash saluda, entrega brochure y califica presupuesto
+└────────────┬────────────┘
+             │
+             ├──────────────────────────────────────────┐
+             │ ¿Interés confirmado?                     │ ¿Prospecto inactivo / sin respuesta?
+┌────────────▼────────────┐                ┌────────────▼────────────┐
+│ 3. VISITA / GOOGLE MEET │                │ 4. MOTOR DRIP DE GOTEO  │
+│    Google Calendar      │                │    Toques 2h, 24h, 48h  │
+└────────────┬────────────┘                └────────────┬────────────┘
+             │                                          │ Al responder:
+             ├──────────────────────────────────────────┘ ¡Cancela Drip!
+┌────────────▼────────────┐
+│ 5. CIERRE & CRM         │  Live Inbox, Notas Internas, Atajos '/', Tags y Webhook Saliente a CRM
+└─────────────────────────┘
+```
 
 ---
 
@@ -187,3 +221,70 @@ Puedes crear distintos flujos (o añadir ramas a tu flujo actual) según el obje
 2. Se abrirá el **Simulador Interactivo** a la derecha.
 3. Escribe como si fueras un comprador real (ej. *"Hola, vi el anuncio en Instagram del desarrollo en Preventa, ¿qué precios tienen y puedo visitarlo el jueves?"*).
 4. Verás cómo el **Agente IA** responde en tiempo real, califica al comprador y cómo en la pestaña **3. Eventos al CRM** se registra el paquete JSON exacto que recibe tu CRM.
+
+---
+
+## 5. Guía de las 5 Herramientas Comerciales de Alta Conversión
+
+Para acelerar el cierre de operaciones inmobiliarias y optimizar la productividad de los brokers y directores de ventas, A4R integra 5 herramientas de aceleración comercial nativas:
+
+---
+
+### 5.1. Generador de Códigos QR y Enlaces Directos WhatsApp
+- **¿Dónde encontrarlo?**: Menú lateral > **Hub de Conexiones** > pestaña **Generador QR & Enlaces**.
+- **Funcionalidad**:
+  - Permite vincular el número de WhatsApp comercial de la agencia o de cada desarrollo inmobiliario y redactar un **Mensaje Prellenado Inteligente** (ej. *"Hola, estoy en la valla del desarrollo en preventa y quiero la ficha técnica y lista de precios"*).
+  - Genera automáticamente un enlace universal `https://wa.me/...`.
+  - Genera un **Código QR dinámico de alta fidelidad** con descarga inmediata en dos formatos:
+    - **SVG Vectorial**: Para imprenta profesional, vallas publicitarias en obra, pendones de showroom, lonas y material POP de ventas (escalable al 100% sin pérdida de resolución).
+    - **PNG de Alta Resolución**: Para brochures digitales en PDF, presentaciones para inversionistas o publicaciones en redes sociales.
+  - Botón de **Copiar Enlace** para insertar en campañas de Instagram Stories, TikTok Ads o portales inmobiliarios.
+
+---
+
+### 5.2. Notas Internas Privadas de Asesor (Colaboración Confidencial de Equipo)
+- **¿Dónde encontrarlo?**: En la **Bandeja en Vivo (`Live Inbox`)**, dentro de cualquier conversación activa.
+- **Funcionalidad**:
+  - En la parte inferior del chat, el asesor puede alternar entre el modo **Mensaje WhatsApp (verde)** y el modo **Nota Interna (ámbar con candado)**.
+  - Al registrar una nota interna, el mensaje se almacena con fondo ámbar distintivo, icono de candado y etiqueta `Nota Interna (Privado / Equipo)`.
+  - **Confidencialidad Garantizada**: Estas notas **NUNCA** se envían al comprador ni a WhatsApp. Son 100% privadas para los brokers, gerentes de ventas y coordinadores.
+  - **Casos de uso**: Anotar si el comprador tiene pre-autorización de crédito bancario o Infonavit, ofertas contrapropuesta verbales, objeciones sobre amenidades o indicaciones para el asesor que atenderá la visita en showroom.
+
+---
+
+### 5.3. Respuestas Rápidas con Atajos de Teclado (`/`) y Variables Dinámicas
+- **¿Dónde encontrarlo?**: En el campo de redacción de la **Bandeja en Vivo (`Live Inbox`)**.
+- **Funcionalidad**:
+  - El broker escribe `/` y de inmediato se abre un menú desplegable con todas las plantillas inmobiliarias preconfiguradas.
+  - Puede filtrar tecleando el atajo (ej. `/precio`, `/ubicacion`, `/cuenta_apartado`, `/requisitos_credito`) y confirmar con las flechas `↑` `↓` y `Enter` o `Tab`.
+  - **Variables Dinámicas Autocompletadas en Tiempo Real**:
+    - `{nombre}`: Nombre completo del prospecto (ej. *Ing. Roberto Sánchez*).
+    - `{primer_nombre}`: Primer nombre para trato cálido (ej. *Roberto*).
+    - `{empresa}`: Desarrollo o inmobiliaria asignada (ej. *Torre Alvear Preventa*).
+    - `{asesor}`: Nombre del asesor inmobiliario activo en la plataforma.
+  - **Gestor de Plantillas CRUD**: Con el botón de rayo `⚡ Plantillas`, cualquier gerente de ventas puede crear, editar o eliminar respuestas rápidas en segundos.
+
+---
+
+### 5.4. Etiquetas Dinámicas (`#Tags`) y Filtros Multi-Criterio en Kanban
+- **¿Dónde encontrarlo?**: En las tarjetas del **Pipeline Kanban**, en la **Ficha CRM** del Live Inbox y en el botón **Gestionar Etiquetas**.
+- **Funcionalidad**:
+  - Permite etiquetar prospectos con una paleta de 8 colores distintivos (Esmeralda, Azul, Violeta, Ámbar, Rosa, Índigo, Naranja y Slate).
+  - Ejemplos inmobiliarios de alta conversión: `#Inversionista`, `#VIP`, `#Credito-Aprobado`, `#Visita-Showroom`, `#Preventa-Fase-1`, `#Contado`.
+  - En el **Pipeline Kanban**, la barra superior incluye filtros dinámicos por etiqueta. Al hacer clic en una o varias etiquetas, el embudo filtra al instante para revisar exclusivamente los prospectos que cumplen esos criterios de compra.
+
+---
+
+### 5.5. Automatización de Reactivación de Leads Fríos (`Follow-up Drip`)
+- **¿Dónde encontrarlo?**: Menú lateral > **Hub de Conexiones** > pestaña **Reactivación Fríos (Drip)**, y en la Ficha CRM del Live Inbox.
+- **Funcionalidad**:
+  - Resuelve la pérdida habitual del 60% al 70% de compradores que no contestan tras recibir el primer catálogo o lista de precios.
+  - **Cadencia Inmobiliaria Escalonada**:
+    - **Toque 1 (a las 2 horas)**: Mensaje sutil preguntando si pudo abrir la ficha técnica o tiene dudas de metrajes.
+    - **Toque 2 (a las 24 horas)**: Envío de video recorrido del showroom o aviso de pocas unidades con descuento de preventa.
+    - **Toque 3 (a las 48 horas)**: Propuesta cordial de coordinar una visita virtual o presencial de 15 minutos.
+  - **Mecanismos de Protección y Guardrails**:
+    - *Autocancelación Instantánea*: En el instante en que el comprador responde cualquier mensaje, la secuencia se cancela automáticamente.
+    - *Exclusión de Etapas Protegidas*: Prospectos en `Cita Agendada`, `Ganado`, `Cerrado` o `Descartado` están blindados de recibir mensajes automáticos.
+    - *Dossier de Control en Live Inbox*: En la ficha lateral del prospecto, el asesor puede supervisar el estado del Drip, pausarlo o presionar **"⚡ Disparar Siguiente Toque Ahora"** para reenganchar al comprador de inmediato.
+

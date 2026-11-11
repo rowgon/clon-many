@@ -21,7 +21,8 @@ import {
   CheckCircle2,
   Zap,
   Tag,
-  Clock
+  Clock,
+  QrCode
 } from 'lucide-react';
 
 interface ManualGuideModalProps {
@@ -255,52 +256,60 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
 
           {/* SECTION 1: FLOW */}
           {activeSection === 'flow' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  ¿Cómo funciona el flujo autónomo de {brandName}?
+                  Ciclo Comercial Autónomo de 6 Etapas en {brandName}
                 </h4>
-                <p className="mt-1 text-slate-500 dark:text-slate-400">
-                  A diferencia de un CRM tradicional donde los vendedores deben registrar prospectos manualmente, tu plataforma ARM ejecuta el ciclo completo de atención, cualificación y agendamiento en tiempo real:
+                <p className="mt-1 text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
+                  A diferencia de un CRM tradicional donde los vendedores deben registrar contactos manualmente y sufren hasta un 70% de "ghosting", tu plataforma ARM ejecuta un ciclo comercial completo, omnicanal e ininterrumpido en tiempo real:
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-3 pt-1">
+              {/* 6-Stage Lifecycle Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
                 {[
                   {
                     step: '01',
-                    title: 'Ingesta Omnicanal',
-                    desc: 'El prospecto entra desde WhatsApp, Instagram, Messenger, TikTok, Google Ads, Meta Ads o el Widget Web.'
+                    title: 'Ingesta Omnicanal & QR',
+                    desc: 'Captación desde WhatsApp Cloud API, Meta Ads, Google Ads, TikTok Ads, Web Chat y Códigos QR imprimibles en puntos físicos.'
                   },
                   {
                     step: '02',
-                    title: 'Atención en < 4 Seg',
-                    desc: 'Tu agente IA (Gemini 2.5 Flash) responde al instante 24/7 con el tono y catálogo de tu empresa.'
+                    title: 'Respuesta en < 4 Seg',
+                    desc: 'El Agente IA (Gemini 2.5 Flash) saluda y orienta al prospecto 24/7 sin colas de espera con el catálogo y tono de tu empresa.'
                   },
                   {
                     step: '03',
                     title: 'Cualificación Natural',
-                    desc: 'Realiza preguntas clave (presupuesto, servicio de interés, urgencia) para filtrar compradores reales.'
+                    desc: 'Extrae presupuesto, servicio o unidad de interés y plazo de compra de manera fluida y humana, sin formularios aburridos.'
                   },
                   {
                     step: '04',
                     title: 'Agendamiento Autónomo',
-                    desc: 'Verifica horarios disponibles y reserva la cita en Google Calendar / Meet moviendo el lead a Cita Agendada.'
+                    desc: 'Consulta turnos libres en Google Calendar / Google Meet y formaliza la cita moviendo el lead a Cita Agendada.'
                   },
                   {
                     step: '05',
-                    title: 'Intervención Humana & CRM',
-                    desc: 'Si el cliente pide hablar con una persona o deseas intervenir en 1 clic, la IA se pausa y sincroniza todo con tu CRM.'
+                    title: 'Asesor Humano & Cierre',
+                    desc: 'Pausa de IA en 1 clic, notas internas privadas, atajos de teclado ( / ) con plantillas y etiquetas dinámicas (#VIP).'
+                  },
+                  {
+                    step: '06',
+                    title: 'Reactivación Drip Fríos',
+                    desc: 'Si el lead no contesta, el motor de goteo envía toques a las 24h, 3d y 7d. Se cancela automáticamente en cuanto el cliente responde.'
                   }
                 ].map((s) => (
                   <div
                     key={s.step}
-                    className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-1.5"
+                    className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-1.5"
                   >
-                    <span className="inline-flex px-2 py-0.5 rounded bg-blue-600/15 text-blue-600 dark:text-blue-400 font-mono font-bold text-[11px]">
-                      ETAPA {s.step}
-                    </span>
-                    <h5 className="font-bold text-slate-900 dark:text-white pt-1">{s.title}</h5>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex px-2 py-0.5 rounded bg-blue-600/15 text-blue-600 dark:text-blue-400 font-mono font-bold text-[10px]">
+                        ETAPA {s.step}
+                      </span>
+                    </div>
+                    <h5 className="font-bold text-xs text-slate-900 dark:text-white pt-0.5">{s.title}</h5>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                       {s.desc}
                     </p>
@@ -308,45 +317,119 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/15 space-y-1.5">
-                  <h5 className="font-bold text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Notas Internas Privadas</span>
-                  </h5>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Usa <strong>"Nota Interna"</strong> en el chat para dejar comentarios privados que <strong>NUNCA</strong> se envían al cliente ni a WhatsApp.
-                  </p>
+              {/* Visual Flow Architecture */}
+              <div className="p-4 rounded-xl border border-blue-600/25 bg-blue-600/5 dark:bg-blue-950/20 space-y-2.5">
+                <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300 font-bold text-xs">
+                  <Zap className="w-4 h-4 text-blue-500 shrink-0" />
+                  <span>Mapa de Ruta del Prospecto: De la Captación a la Venta</span>
                 </div>
-
-                <div className="p-3.5 rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/15 space-y-1.5">
-                  <h5 className="font-bold text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>Atajos Rápidos ( / )</span>
-                  </h5>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Escribe <code className="text-blue-600 font-mono font-bold">/</code> para insertar plantillas con autocompletado inteligente de <code>{'{nombre}'}</code> y <code>{'{empresa}'}</code>.
-                  </p>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-[11px]">
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-slate-900 dark:text-white block">1. Entrada</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px] block leading-tight">
+                      Anuncio en Redes, Web o Escaneo de Código QR físico.
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-blue-600 dark:text-blue-400 block">2. Conversación IA</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px] block leading-tight">
+                      Gemini califica presupuesto e interés, agenda en Google Calendar o transfiere al asesor.
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-amber-600 dark:text-amber-400 block">3. ¿Sin Respuesta?</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px] block leading-tight">
+                      Si el lead deja de contestar, el Follow-up Drip envía 3 toques (24h, 3d, 7d).
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 block">4. Cierre & CRM</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px] block leading-tight">
+                      Cita confirmada, llamada con asesor y sincronización webhook a Odoo / Perfex CRM.
+                    </span>
+                  </div>
                 </div>
+              </div>
 
-                <div className="p-3.5 rounded-xl border border-purple-500/30 bg-purple-500/5 dark:bg-purple-950/15 space-y-1.5">
-                  <h5 className="font-bold text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5" />
-                    <span>Etiquetas (#Tags) & Filtros</span>
-                  </h5>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Clasifica con etiquetas (<code>#VIP</code>, <code>#Urgente</code>). Asígnalas en el Kanban o Dossier y filtra por canal o tag.
-                  </p>
-                </div>
+              {/* 5 High-Conversion Commercial Tools Guide */}
+              <div className="space-y-3 pt-1">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <span>Guía Práctica: Las 5 Herramientas Comerciales de Alta Conversión</span>
+                </h4>
 
-                <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/15 space-y-1.5">
-                  <h5 className="font-bold text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>Reactivación Fríos (Drip)</span>
-                  </h5>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Recupera prospectos que dejaron de responder con secuencias automáticas (24h, 3d, 7d). Se cancela al instante si el cliente escribe.
-                  </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {/* Tool 1 */}
+                  <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        <QrCode className="w-4 h-4" />
+                      </div>
+                      <h5 className="font-bold text-slate-900 dark:text-white">1. Generador QR & Enlaces Inteligentes</h5>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Ubícalo en <strong>Hub de Conexiones &gt; Generador QR & Enlaces</strong>. Permite crear enlaces directos <code>wa.me</code> con mensaje prellenado y descargar códigos QR en SVG/PNG listos para imprimir en vitrinas, stands o material POP.
+                    </p>
+                  </div>
+
+                  {/* Tool 2 */}
+                  <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                        <Lock className="w-4 h-4" />
+                      </div>
+                      <h5 className="font-bold text-slate-900 dark:text-white">2. Notas Internas Privadas de Asesor</h5>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      En la <strong>Bandeja en Vivo</strong>, cambia al modo <strong>Nota Interna</strong> para registrar comentarios confidenciales de equipo. Se muestran en color ámbar y <strong>NUNCA</strong> se envían al cliente ni a WhatsApp.
+                    </p>
+                  </div>
+
+                  {/* Tool 3 */}
+                  <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                        <Zap className="w-4 h-4" />
+                      </div>
+                      <h5 className="font-bold text-slate-900 dark:text-white">3. Respuestas Rápidas con Atajos ( / )</h5>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Escribe <code className="text-blue-600 font-mono font-bold">/</code> en el chat para desplegar plantillas instantáneas (precios, horarios, cuentas bancarias). Las variables como <code>{'{nombre}'}</code> y <code>{'{empresa}'}</code> se autocompletan de inmediato.
+                    </p>
+                  </div>
+
+                  {/* Tool 4 */}
+                  <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                        <Tag className="w-4 h-4" />
+                      </div>
+                      <h5 className="font-bold text-slate-900 dark:text-white">4. Etiquetas (#Tags) & Filtros en Kanban</h5>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Clasifica prospectos con etiquetas visuales (<code>#VIP</code>, <code>#Urgente</code>, <code>#Inversionista</code>). Puedes asignarlas desde las tarjetas del Kanban o la Ficha CRM del chat, y filtrar el embudo por canal o tag.
+                    </p>
+                  </div>
+
+                  {/* Tool 5 - Full Width */}
+                  <div className="p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 dark:bg-emerald-950/20 md:col-span-2 space-y-2">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <Clock className="w-4 h-4" />
+                        </div>
+                        <h5 className="font-bold text-slate-900 dark:text-white">5. Automatización de Reactivación de Leads Fríos (Follow-up Drip)</h5>
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                        Recupera hasta el 70% de prospectos inactivos
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Configúralo en <strong>Hub de Conexiones &gt; Reactivación Fríos (Drip)</strong>. Programa secuencias escalonadas con demoras en horas (24h, 3 días, 7 días).
+                      <br />
+                      <strong>Reglas de Seguridad Inteligentes:</strong> Se detiene automáticamente en el segundo en que el cliente vuelve a escribir, y excluye a quienes ya agendaron cita o ya compraron. En la Ficha CRM de cada prospecto tienes además el botón <em>"⚡ Disparar Siguiente Toque Ahora"</em> para forzar el reenganche en 1 clic.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
