@@ -15,7 +15,8 @@ import {
   Target,
   Video,
   QrCode,
-  Zap
+  Zap,
+  Clock
 } from 'lucide-react';
 import { 
   TenantSettings, 
@@ -23,10 +24,12 @@ import {
   WidgetSettings, 
   ExternalCrmSettings, 
   CalendarSettings,
-  QuickReplyTemplate
+  QuickReplyTemplate,
+  FollowUpSettings
 } from '../../types/arm';
 import { WhatsAppQrGenerator } from './WhatsAppQrGenerator';
 import { QuickRepliesManager } from './QuickRepliesManager';
+import { FollowUpDripManager } from './FollowUpDripManager';
 
 interface IntegrationsHubProps {
   settings: TenantSettings;
@@ -38,12 +41,15 @@ interface IntegrationsHubProps {
   onSaveQuickReply?: (item: QuickReplyTemplate) => Promise<void>;
   onDeleteQuickReply?: (id: string) => Promise<void>;
   onResetQuickReplies?: () => Promise<void>;
+  onSaveFollowUp?: (settings: FollowUpSettings) => Promise<void>;
+  onRunFollowUpCheck?: (forceSimulate?: boolean) => Promise<{ reactivatedCount: number; message?: string }>;
 }
 
 type IntegrationTab =
   | 'meta'
   | 'qr_generator'
   | 'quick_replies'
+  | 'follow_up'
   | 'meta_ads'
   | 'google_ads'
   | 'tiktok_ads'
@@ -60,7 +66,9 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   onTestCrmWebhook,
   onSaveQuickReply,
   onDeleteQuickReply,
-  onResetQuickReplies
+  onResetQuickReplies,
+  onSaveFollowUp,
+  onRunFollowUpCheck
 }) => {
   const [activeTab, setActiveTab] = useState<IntegrationTab>('meta');
 
@@ -213,6 +221,13 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
       sub: 'Reserva automática de llamadas',
       icon: Calendar,
       status: `${settings.calendar.meetingDurationMinutes}m`
+    },
+    {
+      id: 'follow_up' as const,
+      label: 'Reactivación Fríos (Drip)',
+      sub: 'Secuencias escalonadas 24h-7d',
+      icon: Clock,
+      status: settings.followUp?.enabled ? 'Activo' : 'Pausado'
     }
   ];
 
@@ -977,6 +992,23 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
               onResetDefaults={onResetQuickReplies || (async () => {})}
               sampleLeadName="Roberto Martínez"
               sampleCompanyName={settings.name || 'Tu Empresa'}
+            />
+          )}
+
+          {activeTab === 'follow_up' && (
+            <FollowUpDripManager
+              followUp={settings.followUp || {
+                enabled: true,
+                excludedStages: ['cita_agendada', 'en_asesor', 'ganado'],
+                steps: [
+                  { id: 'step-1', delayHours: 24, message: '¡Hola {primer_nombre}! 👋 Noté que nos quedamos conversando ayer. ¿Pudiste revisar la información o te quedó alguna duda?', active: true },
+                  { id: 'step-2', delayHours: 72, message: 'Hola {primer_nombre}, quería compartirte un dato rápido: varios de nuestros clientes empezaron con las mismas consultas y hoy automatizan el 80% de su atención con nosotros. ¿Te gustaría agendar una demo corta de 15 min sin compromiso?', active: true },
+                  { id: 'step-3', delayHours: 168, message: 'Hola {primer_nombre}, no quiero ser invasivo. ¿Prefieres que pausemos tu consulta por ahora o te gustaría que conversemos la próxima semana? Un saludo cordial de parte del equipo de {empresa}.', active: true }
+                ]
+              }}
+              onSaveFollowUp={onSaveFollowUp || (async () => {})}
+              onRunCheck={onRunFollowUpCheck || (async () => ({ reactivatedCount: 0 }))}
+              companyName={settings.name || 'Tu Empresa'}
             />
           )}
 

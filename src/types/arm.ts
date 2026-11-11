@@ -110,6 +110,26 @@ export interface LeadTagDefinition {
   description?: string;
 }
 
+export interface FollowUpStep {
+  id: string;
+  delayHours: number;
+  message: string;
+  active: boolean;
+}
+
+export interface FollowUpSettings {
+  enabled: boolean;
+  steps: FollowUpStep[];
+  excludedStages: CrmStage[];
+}
+
+export interface LeadFollowUpStatus {
+  currentStep: number;
+  lastFollowUpAt?: string;
+  paused?: boolean;
+  completed?: boolean;
+}
+
 export interface Lead {
   id: string;
   tenantId: string;
@@ -122,6 +142,7 @@ export interface Lead {
   appointment?: Appointment | null;
   internalNotes?: InternalNote[];
   tags?: string[];
+  followUpStatus?: LeadFollowUpStatus;
   aiPaused: boolean;
   crmSynced: boolean;
   lastMessageText: string;
@@ -140,6 +161,8 @@ export interface ChatMessage {
   audioDurationSeconds?: number;
   isInternalNote?: boolean;
   internalAuthor?: string;
+  isFollowUp?: boolean;
+  followUpStepNumber?: number;
   toolCall?: {
     toolName: string;
     args: any;
@@ -224,6 +247,7 @@ export interface TenantSettings {
   roi: RoiMetrics;
   quickReplies?: QuickReplyTemplate[];
   availableTags?: LeadTagDefinition[];
+  followUp?: FollowUpSettings;
 }
 
 export interface TenantDatabaseFile {

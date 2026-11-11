@@ -20,7 +20,10 @@ import type {
   AuthSession,
   InternalNote,
   QuickReplyTemplate,
-  LeadTagDefinition
+  LeadTagDefinition,
+  FollowUpSettings,
+  FollowUpStep,
+  LeadFollowUpStatus
 } from './src/types/arm.ts';
 
 dotenv.config();
@@ -102,6 +105,31 @@ export const DEFAULT_LEAD_TAGS: LeadTagDefinition[] = [
   { id: 'tag-seguimiento', name: 'Seguimiento', color: 'blue', description: 'Propuesta enviada, esperando respuesta' },
   { id: 'tag-dudas', name: 'Dudas Técnicas', color: 'cyan', description: 'Requiere llamada de asesor especializado' }
 ];
+
+export const DEFAULT_FOLLOWUP_SETTINGS: FollowUpSettings = {
+  enabled: true,
+  excludedStages: ['cita_agendada', 'en_asesor', 'ganado'],
+  steps: [
+    {
+      id: 'step-1',
+      delayHours: 24,
+      message: '¡Hola {primer_nombre}! 👋 Noté que nos quedamos conversando ayer. ¿Pudiste revisar la información o te quedó alguna duda?',
+      active: true
+    },
+    {
+      id: 'step-2',
+      delayHours: 72,
+      message: 'Hola {primer_nombre}, quería compartirte un dato rápido: varios de nuestros clientes empezaron con las mismas consultas y hoy automatizan el 80% de su atención con nosotros. ¿Te gustaría que agendemos una demo corta de 15 min sin compromiso?',
+      active: true
+    },
+    {
+      id: 'step-3',
+      delayHours: 168,
+      message: 'Hola {primer_nombre}, no quiero ser invasivo. ¿Prefieres que pausemos tu consulta por ahora o te gustaría que conversemos la próxima semana? Un saludo cordial de parte del equipo de {empresa}.',
+      active: true
+    }
+  ]
+};
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -363,7 +391,8 @@ function buildInitialSettingsForTenant(params: {
       pipelineValueEstimated: 1480000
     },
     quickReplies: DEFAULT_QUICK_REPLIES,
-    availableTags: DEFAULT_LEAD_TAGS
+    availableTags: DEFAULT_LEAD_TAGS,
+    followUp: DEFAULT_FOLLOWUP_SETTINGS
   };
 }
 
@@ -1418,6 +1447,10 @@ app.get('/api/state', (req: Request, res: Response) => {
     tDb.settings.availableTags = [...DEFAULT_LEAD_TAGS];
     saveTenantDb(tenantId, tDb);
   }
+  if (!tDb.settings.followUp) {
+    tDb.settings.followUp = { ...DEFAULT_FOLLOWUP_SETTINGS };
+    saveTenantDb(tenantId, tDb);
+  }
   res.json({
     settings: tDb.settings,
     leads: tDb.leads,
@@ -1535,6 +1568,10 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   } else {
     lead.lastMessageText = messageText;
     lead.lastMessageAt = new Date().toISOString();
+    if (lead.followUpStatus) {
+      lead.followUpStatus.paused = true;
+      lead.followUpStatus.completed = true;
+    }
   }
 
   const userMessage: ChatMessage = {
@@ -1856,6 +1893,146 @@ app.post('/api/leads/:id/tags', (req: Request, res: Response) => {
   res.json({ success: true, tags: lead.tags || [], lead });
 });
 
+// Follow-up Drip Automation Endpoints
+app.get('/api/followup/settings', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  if (!tDb.settings.followUp) {
+    tDb.settings.followUp = { ...DEFAULT_FOLLOWUP_SETTINGS };
+    saveTenantDb(tenantId, tDb);
+  }
+  res.json({ success: true, followUp: tDb.settings.followUp });
+});
+
+app.post('/api/followup/settings', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const { followUp } = req.body;
+  if (!followUp || typeof followUp !== 'object') {
+    res.status(400).json({ error: 'followUp configuration is required' });
+    return;
+  }
+  tDb.settings.followUp = followUp;
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, followUp: tDb.settings.followUp });
+});
+
+app.post('/api/leads/:id/followup/toggle', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+  const cur = lead.followUpStatus || { currentStep: 0, paused: false, completed: false };
+  lead.followUpStatus = {
+    ...cur,
+    paused: !cur.paused
+  };
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, followUpStatus: lead.followUpStatus, lead });
+});
+
+app.post('/api/followup/run-check', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const config = tDb.settings.followUp || DEFAULT_FOLLOWUP_SETTINGS;
+  const { forceSimulate, leadId } = req.body;
+
+  if (!config.enabled && !forceSimulate && !leadId) {
+    res.json({ success: false, message: 'El motor de seguimiento está desactivado en la configuración.', reactivatedCount: 0 });
+    return;
+  }
+
+  const activeSteps = (config.steps || []).filter((s) => s.active).sort((a, b) => a.delayHours - b.delayHours);
+  if (activeSteps.length === 0) {
+    res.json({ success: false, message: 'No hay pasos de seguimiento activos configurados.', reactivatedCount: 0 });
+    return;
+  }
+
+  const excluded = config.excludedStages || ['cita_agendada', 'en_asesor', 'ganado'];
+  const reactivatedLeads: Array<{ leadId: string; leadName: string; stepNumber: number; text: string }> = [];
+
+  const candidateLeads = leadId
+    ? tDb.leads.filter((l) => l.id === leadId)
+    : tDb.leads;
+
+  const now = Date.now();
+
+  for (const lead of candidateLeads) {
+    // Check exclusion
+    if (excluded.includes(lead.crmStage)) continue;
+    if (lead.followUpStatus?.paused && !leadId) continue;
+    if (lead.followUpStatus?.completed && !leadId) continue;
+
+    const curStep = lead.followUpStatus?.currentStep || 0;
+    if (curStep >= activeSteps.length) {
+      if (lead.followUpStatus) lead.followUpStatus.completed = true;
+      continue;
+    }
+
+    const nextStep = activeSteps[curStep];
+    const lastMsgTime = lead.lastMessageAt ? new Date(lead.lastMessageAt).getTime() : now;
+    const elapsedHours = (now - lastMsgTime) / (1000 * 60 * 60);
+
+    // Eligible if elapsed >= delayHours OR if forceSimulate / explicit leadId
+    const isEligible = elapsedHours >= nextStep.delayHours || forceSimulate || Boolean(leadId);
+
+    if (isEligible) {
+      const firstName = lead.fullName ? lead.fullName.split(' ')[0] : 'Estimado/a';
+      const companyName = tDb.settings.agent?.businessName || tDb.settings.name || 'nuestro equipo';
+
+      const interpolatedText = nextStep.message
+        .replace(/{primer_nombre}/g, firstName)
+        .replace(/{nombre}/g, lead.fullName || 'Estimado/a')
+        .replace(/{empresa}/g, companyName);
+
+      const nextStepNum = curStep + 1;
+      const followUpMsg: ChatMessage = {
+        id: `msg-${Date.now()}-${lead.id}`,
+        leadId: lead.id,
+        role: 'assistant',
+        text: interpolatedText,
+        timestamp: new Date().toISOString(),
+        channel: lead.channel,
+        isFollowUp: true,
+        followUpStepNumber: nextStepNum
+      };
+
+      tDb.messages.push(followUpMsg);
+      lead.lastMessageText = interpolatedText;
+      lead.lastMessageAt = new Date().toISOString();
+      lead.followUpStatus = {
+        currentStep: nextStepNum,
+        lastFollowUpAt: new Date().toISOString(),
+        paused: false,
+        completed: nextStepNum >= activeSteps.length
+      };
+
+      if (lead.channel === 'whatsapp') {
+        dispatchMetaWhatsAppMessage(tDb, lead.phone, interpolatedText);
+      }
+
+      reactivatedLeads.push({
+        leadId: lead.id,
+        leadName: lead.fullName,
+        stepNumber: nextStepNum,
+        text: interpolatedText
+      });
+    }
+  }
+
+  saveTenantDb(tenantId, tDb);
+  res.json({
+    success: true,
+    reactivatedCount: reactivatedLeads.length,
+    reactivatedLeads,
+    leads: tDb.leads,
+    messages: tDb.messages
+  });
+});
+
 app.post('/api/leads/:id/sync-crm', (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
   const tDb = loadTenantDb(tenantId);
@@ -2087,6 +2264,10 @@ app.post(['/api/webhook/meta', '/api/webhook/meta/:tenantId'], async (req: Reque
       } else {
         lead.lastMessageText = text;
         lead.lastMessageAt = new Date().toISOString();
+        if (lead.followUpStatus) {
+          lead.followUpStatus.paused = true;
+          lead.followUpStatus.completed = true;
+        }
       }
 
       tDb.messages.push({

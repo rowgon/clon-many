@@ -27,7 +27,8 @@ import {
   WhiteLabelBranding,
   InternalNote,
   QuickReplyTemplate,
-  LeadTagDefinition
+  LeadTagDefinition,
+  FollowUpSettings
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
@@ -995,6 +996,72 @@ export function App() {
     }).catch(console.error);
   };
 
+  const handleSaveFollowUpSettings = async (followUp: FollowUpSettings) => {
+    const res = await fetch('/api/followup/settings', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ followUp, tenantId: session.activeTenantId })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.followUp) {
+        setSettings((prev) => ({ ...prev, followUp: data.followUp }));
+      }
+    }
+  };
+
+  const handleRunFollowUpCheck = async (forceSimulate?: boolean) => {
+    const res = await fetch('/api/followup/run-check', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ forceSimulate, tenantId: session.activeTenantId })
+    });
+    const data = await res.json();
+    if (data.leads && Array.isArray(data.leads)) {
+      setLeads(data.leads);
+    }
+    if (data.messages && Array.isArray(data.messages)) {
+      setMessages(data.messages);
+    }
+    return {
+      reactivatedCount: data.reactivatedCount || 0,
+      message: data.message
+    };
+  };
+
+  const handleToggleLeadFollowUp = async (leadId: string) => {
+    setLeads((prev) =>
+      prev.map((l) => {
+        if (l.id !== leadId) return l;
+        const cur = l.followUpStatus || { currentStep: 0, paused: false, completed: false };
+        return {
+          ...l,
+          followUpStatus: { ...cur, paused: !cur.paused }
+        };
+      })
+    );
+
+    fetch(`/api/leads/${encodeURIComponent(leadId)}/followup/toggle`, {
+      method: 'POST',
+      headers: tenantHeaders()
+    }).catch(console.error);
+  };
+
+  const handleTriggerLeadFollowUp = async (leadId: string) => {
+    const res = await fetch('/api/followup/run-check', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify({ leadId, forceSimulate: true, tenantId: session.activeTenantId })
+    });
+    const data = await res.json();
+    if (data.leads && Array.isArray(data.leads)) {
+      setLeads(data.leads);
+    }
+    if (data.messages && Array.isArray(data.messages)) {
+      setMessages(data.messages);
+    }
+  };
+
   const viewMetadata: Record<ArmNavTab, { title: string; subtitle: string }> = {
     tenants: {
       title: 'Clientes & Bases de Datos Independientes',
@@ -1109,6 +1176,8 @@ export function App() {
               onResetQuickReplies={handleResetQuickReplies}
               availableTags={settings.availableTags || []}
               onToggleLeadTag={handleToggleLeadTag}
+              onToggleLeadFollowUp={handleToggleLeadFollowUp}
+              onTriggerLeadFollowUp={handleTriggerLeadFollowUp}
               companyName={settings.name || 'Tu Empresa'}
               advisorName={session.userName || 'Asesor Humano'}
             />
@@ -1149,6 +1218,8 @@ export function App() {
               onSaveQuickReply={handleSaveQuickReply}
               onDeleteQuickReply={handleDeleteQuickReply}
               onResetQuickReplies={handleResetQuickReplies}
+              onSaveFollowUp={handleSaveFollowUpSettings}
+              onRunFollowUpCheck={handleRunFollowUpCheck}
             />
           )}
         </main>

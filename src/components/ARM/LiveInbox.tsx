@@ -50,6 +50,8 @@ interface LiveInboxProps {
   onResetQuickReplies?: () => Promise<void>;
   availableTags?: LeadTagDefinition[];
   onToggleLeadTag?: (leadId: string, tagName: string) => Promise<void>;
+  onToggleLeadFollowUp?: (leadId: string) => Promise<void>;
+  onTriggerLeadFollowUp?: (leadId: string) => Promise<void>;
   companyName?: string;
   advisorName?: string;
 }
@@ -131,6 +133,8 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
   onResetQuickReplies,
   availableTags = [],
   onToggleLeadTag,
+  onToggleLeadFollowUp,
+  onTriggerLeadFollowUp,
   companyName = 'Tu Empresa',
   advisorName = 'Asesor Humano'
 }) => {
@@ -691,6 +695,11 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                             ? 'Agente IA'
                             : 'Asesor Humano'}
                         </span>
+                        {msg.isFollowUp && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+                            Reactivación #{msg.followUpStepNumber || 1}
+                          </span>
+                        )}
                         <span>·</span>
                         <span className="font-mono tabular-nums text-[10px]">
                           {new Date(msg.timestamp).toLocaleTimeString([], {
@@ -1173,6 +1182,73 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                     Sin cita agendada aún
                   </div>
                 )}
+              </div>
+
+              {/* Section: Cold Lead Reactivation (Follow-up Drip) */}
+              <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/70 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-blue-500" />
+                    <span>Reactivación de Lead Frío</span>
+                  </span>
+                  {onToggleLeadFollowUp && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleLeadFollowUp(selectedLead.id)}
+                      className="text-[10px] text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer"
+                    >
+                      {selectedLead.followUpStatus?.paused ? 'Reanudar' : 'Pausar'}
+                    </button>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-lg bg-white dark:bg-[#161F30] border border-slate-200/70 dark:border-slate-800 text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-slate-400">Estado:</span>
+                    {['cita_agendada', 'en_asesor', 'ganado'].includes(selectedLead.crmStage) ? (
+                      <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20">
+                        Etapa Protegida ({STAGE_LABELS[selectedLead.crmStage].short})
+                      </span>
+                    ) : selectedLead.followUpStatus?.completed ? (
+                      <span className="px-2 py-0.5 rounded text-[10px] bg-slate-500/10 text-slate-600 dark:text-slate-400 font-semibold border border-slate-500/20">
+                        Secuencia Concluida
+                      </span>
+                    ) : selectedLead.followUpStatus?.paused ? (
+                      <span className="px-2 py-0.5 rounded text-[10px] bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold border border-rose-500/20">
+                        Pausada
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded text-[10px] bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold border border-blue-500/20 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                        <span>Activa (Paso {selectedLead.followUpStatus?.currentStep || 0}/3)</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {selectedLead.followUpStatus?.lastFollowUpAt && (
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>Último toque:</span>
+                      <span className="font-mono tabular-nums">
+                        {new Date(selectedLead.followUpStatus.lastFollowUpAt).toLocaleDateString([], {
+                          month: 'short',
+                          day: 'numeric'
+                        })}
+                      </span>
+                    </div>
+                  )}
+
+                  {onTriggerLeadFollowUp && !['cita_agendada', 'en_asesor', 'ganado'].includes(selectedLead.crmStage) && (
+                    <button
+                      type="button"
+                      onClick={() => onTriggerLeadFollowUp(selectedLead.id)}
+                      className="w-full mt-1 py-1.5 px-2.5 rounded-md bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-300 font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer border border-blue-200/60 dark:border-blue-800/60"
+                      title="Envía de inmediato el mensaje de reactivación que le corresponde a este prospecto"
+                    >
+                      <Zap className="w-3 h-3 text-amber-500" />
+                      <span>Disparar Siguiente Toque Ahora</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Section 4: External CRM Sync */}

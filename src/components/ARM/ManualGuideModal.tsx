@@ -20,7 +20,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Zap,
-  Tag
+  Tag,
+  Clock
 } from 'lucide-react';
 
 interface ManualGuideModalProps {
@@ -307,34 +308,44 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/15 space-y-2">
-                  <h5 className="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                    <Lock className="w-4 h-4" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/15 space-y-1.5">
+                  <h5 className="font-bold text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5" />
                     <span>Notas Internas Privadas</span>
                   </h5>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Usa la pestaña <strong>"Nota Interna"</strong> en el chat para dejar comentarios confidenciales que <strong>NUNCA</strong> se envían al cliente ni a WhatsApp. Quedan guardadas en el historial del lead y en su Dossier lateral.
+                    Usa <strong>"Nota Interna"</strong> en el chat para dejar comentarios privados que <strong>NUNCA</strong> se envían al cliente ni a WhatsApp.
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/15 space-y-2">
-                  <h5 className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
-                    <Zap className="w-4 h-4" />
+                <div className="p-3.5 rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/15 space-y-1.5">
+                  <h5 className="font-bold text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5" />
                     <span>Atajos Rápidos ( / )</span>
                   </h5>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Escribe <code className="text-blue-600 font-mono font-bold">/</code> o pulsa el botón <strong>/ Atajos</strong> en el chat para desplegar plantillas predefinidas (ej: <code>/precio</code>, <code>/horario</code>, <code>/cuenta</code>). Variables como <code>{'{nombre}'}</code> se autocompletan.
+                    Escribe <code className="text-blue-600 font-mono font-bold">/</code> para insertar plantillas con autocompletado inteligente de <code>{'{nombre}'}</code> y <code>{'{empresa}'}</code>.
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl border border-purple-500/30 bg-purple-500/5 dark:bg-purple-950/15 space-y-2">
-                  <h5 className="font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
-                    <Tag className="w-4 h-4" />
+                <div className="p-3.5 rounded-xl border border-purple-500/30 bg-purple-500/5 dark:bg-purple-950/15 space-y-1.5">
+                  <h5 className="font-bold text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5" />
                     <span>Etiquetas (#Tags) & Filtros</span>
                   </h5>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Clasifica prospectos con etiquetas personalizadas con códigos de color (<code>#VIP</code>, <code>#Inversionista</code>, <code>#Urgente</code>). Asígnalas desde las tarjetas del Kanban o el Dossier del chat, y filtra tu embudo por canal, etiqueta o búsqueda en vivo.
+                    Clasifica con etiquetas (<code>#VIP</code>, <code>#Urgente</code>). Asígnalas en el Kanban o Dossier y filtra por canal o tag.
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/15 space-y-1.5">
+                  <h5 className="font-bold text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Reactivación Fríos (Drip)</span>
+                  </h5>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Recupera prospectos que dejaron de responder con secuencias automáticas (24h, 3d, 7d). Se cancela al instante si el cliente escribe.
                   </p>
                 </div>
               </div>
