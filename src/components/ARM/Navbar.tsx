@@ -16,11 +16,12 @@ import {
   Database,
   ShieldCheck,
   KeyRound,
-  Scale
+  Scale,
+  Compass
 } from 'lucide-react';
 import { TenantSettings, AuthSession, TenantAccountSummary } from '../../types/arm';
 
-export type ArmNavTab = 'inbox' | 'pipeline' | 'agent' | 'integrations' | 'tenants';
+export type ArmNavTab = 'inbox' | 'pipeline' | 'prospector' | 'agent' | 'integrations' | 'tenants';
 
 interface NavbarProps {
   activeTab: ArmNavTab;
@@ -68,59 +69,95 @@ export const Navbar: React.FC<NavbarProps> = ({
       ? 'Perfex CRM'
       : 'Webhook API';
 
-  const navItems: Array<{
-    id: ArmNavTab;
-    label: string;
-    shortLabel: string;
-    icon: React.FC<{ className?: string }>;
-    badge: string;
-    badgeHighlight: boolean;
+  const navSections: Array<{
+    id: string;
+    title: string;
+    items: Array<{
+      id: ArmNavTab;
+      label: string;
+      shortLabel: string;
+      subtext?: string;
+      icon: React.FC<{ className?: string }>;
+      badge: string;
+      badgeHighlight?: boolean;
+      badgeColor?: string;
+    }>;
   }> = [
-    ...(isSuperAdmin
-      ? [
-          {
-            id: 'tenants' as const,
-            label: 'Clientes & Bases de Datos',
-            shortLabel: 'Clientes BD',
-            icon: Database,
-            badge: `${tenants.length} BDs`,
-            badgeHighlight: true
-          }
-        ]
-      : []),
     {
-      id: 'inbox' as const,
-      label: 'Bandeja Omnicanal',
-      shortLabel: 'Bandeja',
-      icon: Inbox,
-      badge: unreadCount > 0 ? String(unreadCount) : 'En Vivo',
-      badgeHighlight: unreadCount > 0
+      id: 'inbound',
+      title: 'ASESOR COMERCIAL (INBOUND)',
+      items: [
+        {
+          id: 'inbox',
+          label: 'Bandeja Omnicanal',
+          shortLabel: 'Bandeja',
+          icon: Inbox,
+          badge: unreadCount > 0 ? String(unreadCount) : 'En Vivo',
+          badgeHighlight: unreadCount > 0
+        },
+        {
+          id: 'pipeline',
+          label: 'Pipeline Comercial',
+          shortLabel: 'Pipeline',
+          icon: Kanban,
+          badge: String(leadsCount),
+          badgeHighlight: false
+        }
+      ]
     },
     {
-      id: 'pipeline' as const,
-      label: 'Pipeline ARM',
-      shortLabel: 'Pipeline',
-      icon: Kanban,
-      badge: String(leadsCount),
-      badgeHighlight: false
+      id: 'outbound',
+      title: 'PROSPECTADOR WEB (OUTBOUND)',
+      items: [
+        {
+          id: 'prospector',
+          label: 'Prospectador Web',
+          shortLabel: 'Prospectador',
+          subtext: 'Bases, Maps, Guiones, Tareas',
+          icon: Compass,
+          badge: 'Outbound',
+          badgeHighlight: true,
+          badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/25'
+        }
+      ]
     },
     {
-      id: 'agent' as const,
-      label: 'Estudio del Agente',
-      shortLabel: 'Estudio IA',
-      icon: Sparkles,
-      badge: 'Gemini 2.5',
-      badgeHighlight: false
-    },
-    {
-      id: 'integrations' as const,
-      label: 'Hub de Conexiones',
-      shortLabel: 'Conexiones',
-      icon: Share2,
-      badge: '7 Canales',
-      badgeHighlight: false
+      id: 'config',
+      title: 'CONFIGURACIÓN & IA',
+      items: [
+        {
+          id: 'agent',
+          label: 'Estudio del Agente',
+          shortLabel: 'Estudio IA',
+          icon: Sparkles,
+          badge: 'Gemini 2.5',
+          badgeHighlight: false
+        },
+        {
+          id: 'integrations',
+          label: 'Hub de Conexiones',
+          shortLabel: 'Conexiones',
+          icon: Share2,
+          badge: '7 Canales',
+          badgeHighlight: false
+        },
+        ...(isSuperAdmin
+          ? [
+              {
+                id: 'tenants' as const,
+                label: 'Clientes & Bases de Datos',
+                shortLabel: 'Clientes BD',
+                icon: Database,
+                badge: `${tenants.length} BDs`,
+                badgeHighlight: true
+              }
+            ]
+          : [])
+      ]
     }
   ];
+
+  const allNavItems = navSections.flatMap((s) => s.items);
 
   return (
     <>
@@ -217,46 +254,66 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Primary Vertical Navigation */}
-        <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-            {isSuperAdmin ? 'Super Admin & Operaciones' : 'Operaciones ARM'}
-          </div>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                style={isActive ? { backgroundColor: brandColor } : undefined}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'text-slate-950 shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-slate-950 stroke-[2.2]' : 'text-slate-400 dark:text-slate-400'
-                    }`}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </div>
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md tabular-nums font-mono shrink-0 ${
-                    isActive
-                      ? 'bg-slate-950/15 text-slate-950 font-bold'
-                      : item.badgeHighlight
-                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              </button>
-            );
-          })}
+        <div className="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
+          {navSections.map((section) => (
+            <div key={section.id} className="space-y-1">
+              <div className="px-2.5 pb-1 text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500">
+                {section.title}
+              </div>
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveTab(item.id)}
+                      style={isActive ? { backgroundColor: brandColor } : undefined}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                        isActive
+                          ? 'text-slate-950 shadow-xs font-bold'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                      title={`${item.label}${item.subtext ? ` (${item.subtext})` : ''}`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? 'text-slate-950 stroke-[2.2]' : 'text-slate-400 dark:text-slate-400'
+                          }`}
+                        />
+                        <div className="min-w-0 text-left">
+                          <span className="truncate block">{item.label}</span>
+                          {item.subtext && (
+                            <span
+                              className={`text-[9px] truncate block font-normal leading-tight ${
+                                isActive ? 'text-slate-900/80 font-medium' : 'text-slate-400 dark:text-slate-500'
+                              }`}
+                            >
+                              {item.subtext}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded-md tabular-nums font-mono shrink-0 ${
+                          isActive
+                            ? 'bg-slate-950/15 text-slate-950 font-bold'
+                            : item.badgeColor
+                            ? item.badgeColor
+                            : item.badgeHighlight
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
           {/* Speed-to-Lead & ROI Telemetry Panel */}
           <div className="pt-4">
@@ -441,7 +498,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Scrollable Single-Line Navigation Pills for Mobile/Tablet */}
         <nav className="flex items-center gap-1 px-3 sm:px-4 pb-2.5 overflow-x-auto">
-          {navItems.map((item) => {
+          {allNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (

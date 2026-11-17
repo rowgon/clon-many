@@ -4,6 +4,7 @@ import { LiveInbox } from './components/ARM/LiveInbox';
 import { PipelineKanban } from './components/ARM/PipelineKanban';
 import { AgentStudio } from './components/ARM/AgentStudio';
 import { IntegrationsHub } from './components/ARM/IntegrationsHub';
+import { WebProspector } from './components/ARM/WebProspector';
 import { ManualGuideModal } from './components/ARM/ManualGuideModal';
 import { SuperAdminTenants } from './components/ARM/SuperAdminTenants';
 import { LoginModal } from './components/ARM/LoginModal';
@@ -839,6 +840,71 @@ export function App() {
     }
   };
 
+  const handleTransferToInbound = (leadData: Partial<Lead>, initialMessage?: string) => {
+    const newLeadId = leadData.id || `lead-prospect-${Date.now()}`;
+    const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const nowIso = new Date().toISOString();
+
+    const existingTags = leadData.tags || [];
+    const mergedTags = existingTags.includes('#Prospectado')
+      ? existingTags
+      : ['#Prospectado', ...existingTags];
+
+    const newLead: Lead = {
+      id: newLeadId,
+      tenantId: session.activeTenantId || 'default',
+      fullName: leadData.fullName || 'Prospecto Web',
+      phone: leadData.phone || '',
+      email: leadData.email || '',
+      appointment: leadData.appointment || null,
+      internalNotes: leadData.internalNotes || [
+        {
+          id: `note-${Date.now()}`,
+          author: session.userName || 'Sistema ARM',
+          text: `Lead transferido desde Prospectador Web.${initialMessage ? ` Mensaje inicial: "${initialMessage}"` : ''}`,
+          createdAt: timestamp
+        }
+      ],
+      followUpStatus: leadData.followUpStatus || { currentStep: 0, paused: false, completed: false },
+      aiPaused: leadData.aiPaused ?? false,
+      crmSynced: false,
+      lastMessageText: initialMessage || leadData.lastMessageText || 'Prospecto transferido desde Prospección Web',
+      lastMessageAt: timestamp,
+      createdAt: nowIso,
+      ...leadData,
+      qualification: {
+        qualified: false,
+        interestService: leadData.qualification?.interestService || 'Prospección Outbound',
+        notes: leadData.qualification?.notes || 'Transferido desde Prospectador Web',
+        rawAnswers: leadData.qualification?.rawAnswers || {}
+      },
+      channel: 'web',
+      crmStage: 'nuevo',
+      tags: mergedTags
+    };
+
+    setLeads((prev) => {
+      const exists = prev.some((l) => l.id === newLead.id);
+      return exists ? prev.map((l) => (l.id === newLead.id ? newLead : l)) : [newLead, ...prev];
+    });
+
+    if (initialMessage) {
+      const chatMsg: ChatMessage = {
+        id: `msg-${Date.now()}`,
+        leadId: newLeadId,
+        role: 'advisor',
+        text: initialMessage,
+        timestamp,
+        channel: 'web'
+      };
+      setMessages((prev) => [...prev, chatMsg]);
+    }
+
+    setSelectedLeadId(newLead.id);
+    setActiveTab('inbox');
+    playArmSound('message');
+  };
+
   const handleSaveAgent = async (agent: AgentTraining, apiKey?: string) => {
     const updated = { ...settings, agent };
     setSettings(updated);
@@ -1075,6 +1141,10 @@ export function App() {
       title: 'Pipeline ARM & Agendamiento',
       subtitle: 'Embudo comercial autónomo con calificación y citas en tiempo real'
     },
+    prospector: {
+      title: 'Prospectador Web & Reactivador Outbound',
+      subtitle: 'Bases Pasadas · Google Maps B2B · Guiones de Venta · Outreach Escalonado con IA'
+    },
     agent: {
       title: 'Estudio de Entrenamiento IA',
       subtitle: 'Playbooks por industria, catálogo, FAQs dinámicas y reglas de negocio'
@@ -1196,6 +1266,15 @@ export function App() {
               onSaveTag={handleSaveTag}
               onDeleteTag={handleDeleteTag}
               onToggleLeadTag={handleToggleLeadTag}
+            />
+          )}
+
+          {activeTab === 'prospector' && (
+            <WebProspector
+              onTransferToInbound={handleTransferToInbound}
+              companyName={settings.name}
+              advisorName={session.userName}
+              specialization={settings.specialization}
             />
           )}
 

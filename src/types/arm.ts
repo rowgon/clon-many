@@ -257,3 +257,57 @@ export interface TenantDatabaseFile {
   leads: Lead[];
   messages: ChatMessage[];
 }
+
+export interface ProspectContact {
+  id: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  companyOrNiche: string;
+  source: 'database_import' | 'google_maps' | 'linkedin' | 'instagram' | 'facebook';
+  status: 'pending' | 'contacted' | 'responded' | 'converted' | 'discarded';
+  lastContactedAt?: string;
+  notes?: string;
+  tags?: string[];
+  assignedScriptId?: string;
+  convertedLeadId?: string;
+}
+
+export interface GoogleMapsPlace {
+  id: string;
+  name: string;
+  category: string;
+  address: string;
+  phone?: string;
+  rating?: number;
+  reviewsCount?: number;
+  website?: string;
+  placeUrl?: string;
+  isOpenNow?: boolean;
+}
+
+export interface OutreachScript {
+  id: string;
+  title: string;
+  niche: 'barbershop' | 'real_estate' | 'medical' | 'agency_b2b' | 'general';
+  channel: 'whatsapp' | 'instagram_dm' | 'linkedin' | 'email';
+  content: string;
+  description?: string;
+  isCustom?: boolean;
+}
+
+export interface ScheduledOutreachTask {
+  id: string;
+  name: string;
+  targetSource: 'database' | 'google_maps' | 'social_media';
+  totalLeads: number;
+  processedLeads: number;
+  status: 'queued' | 'running' | 'completed' | 'paused';
+  delaySeconds: number;
+  scheduledFor: string;
+  scriptId: string;
+  createdAt: string;
+  lastRunAt?: string;
+  logs?: string[];
+}
+
