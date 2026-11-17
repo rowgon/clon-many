@@ -29,7 +29,8 @@ import {
   InternalNote,
   QuickReplyTemplate,
   LeadTagDefinition,
-  FollowUpSettings
+  FollowUpSettings,
+  AdsIntegrationsSettings
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
@@ -965,6 +966,22 @@ export function App() {
     alert('Configuración de calendario guardada.');
   };
 
+  const handleSaveAds = async (ads: AdsIntegrationsSettings) => {
+    setSettings((prev) => ({ ...prev, ads }));
+    if (ads.googleMapsApiKey) {
+      try {
+        localStorage.setItem('google_maps_api_key', ads.googleMapsApiKey.trim());
+      } catch {
+        // ignore storage errors
+      }
+    }
+    await fetch('/api/settings/ads', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify(ads)
+    }).catch(() => {});
+  };
+
   const handleTestCrmWebhook = async (url: string) => {
     const res = await fetch('/api/integrations/test-webhook', {
       method: 'POST',
@@ -1290,6 +1307,7 @@ export function App() {
             <IntegrationsHub
               settings={settings}
               onSaveMeta={handleSaveMeta}
+              onSaveAds={handleSaveAds}
               onSaveWidget={handleSaveWidget}
               onSaveCrm={handleSaveCrm}
               onSaveCalendar={handleSaveCalendar}

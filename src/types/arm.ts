@@ -193,6 +193,7 @@ export interface AdsIntegrationsSettings {
   metaAdsVerifyToken: string;
   googleAdsKey: string;
   tiktokSecret: string;
+  googleMapsApiKey?: string;
 }
 
 export interface ExternalCrmSettings {

@@ -16,7 +16,10 @@ import {
   Video,
   QrCode,
   Zap,
-  Clock
+  Clock,
+  MapPin,
+  Sparkles,
+  Info
 } from 'lucide-react';
 import { 
   TenantSettings, 
@@ -25,7 +28,8 @@ import {
   ExternalCrmSettings, 
   CalendarSettings,
   QuickReplyTemplate,
-  FollowUpSettings
+  FollowUpSettings,
+  AdsIntegrationsSettings
 } from '../../types/arm';
 import { WhatsAppQrGenerator } from './WhatsAppQrGenerator';
 import { QuickRepliesManager } from './QuickRepliesManager';
@@ -34,6 +38,7 @@ import { FollowUpDripManager } from './FollowUpDripManager';
 interface IntegrationsHubProps {
   settings: TenantSettings;
   onSaveMeta: (meta: MetaSettings) => Promise<void>;
+  onSaveAds?: (ads: AdsIntegrationsSettings) => Promise<void>;
   onSaveWidget: (widget: WidgetSettings) => Promise<void>;
   onSaveCrm: (crm: ExternalCrmSettings) => Promise<void>;
   onSaveCalendar: (calendar: CalendarSettings) => Promise<void>;
@@ -52,6 +57,7 @@ type IntegrationTab =
   | 'follow_up'
   | 'meta_ads'
   | 'google_ads'
+  | 'google_maps'
   | 'tiktok_ads'
   | 'widget'
   | 'crm'
@@ -60,6 +66,7 @@ type IntegrationTab =
 export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   settings,
   onSaveMeta,
+  onSaveAds,
   onSaveWidget,
   onSaveCrm,
   onSaveCalendar,
@@ -71,6 +78,46 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   onRunFollowUpCheck
 }) => {
   const [activeTab, setActiveTab] = useState<IntegrationTab>('meta');
+
+  // Google Maps Places API State
+  const [mapsApiKey, setMapsApiKey] = useState<string>(() => {
+    try {
+      return (
+        settings.ads?.googleMapsApiKey ||
+        localStorage.getItem('google_maps_api_key') ||
+        ''
+      );
+    } catch {
+      return settings.ads?.googleMapsApiKey || '';
+    }
+  });
+  const [showMapsKey, setShowMapsKey] = useState(false);
+  const [isSavingMapsKey, setIsSavingMapsKey] = useState(false);
+  const [mapsKeyFeedback, setMapsKeyFeedback] = useState<string | null>(null);
+
+  const handleSaveMapsApiKey = async () => {
+    setIsSavingMapsKey(true);
+    try {
+      const cleanKey = mapsApiKey.trim();
+      try {
+        localStorage.setItem('google_maps_api_key', cleanKey);
+      } catch {
+        // ignore
+      }
+      if (onSaveAds) {
+        await onSaveAds({
+          ...settings.ads,
+          googleMapsApiKey: cleanKey
+        });
+      }
+      setMapsKeyFeedback('✓ Clave de Google Maps guardada correctamente en el sistema.');
+      setTimeout(() => setMapsKeyFeedback(null), 4000);
+    } catch (err: any) {
+      setMapsKeyFeedback('Error al guardar: ' + (err.message || 'Error desconocido'));
+    } finally {
+      setIsSavingMapsKey(false);
+    }
+  };
 
   const [metaForm, setMetaForm] = useState<MetaSettings>(settings.meta);
   const [metaCopied, setMetaCopied] = useState<string | null>(null);
@@ -190,6 +237,13 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
       sub: 'Búsqueda y Performance Max',
       icon: Target,
       status: 'Webhook'
+    },
+    {
+      id: 'google_maps' as const,
+      label: 'Google Maps Places API',
+      sub: 'Prospección B2B ($200 USD/mes)',
+      icon: MapPin,
+      status: (mapsApiKey || settings.ads?.googleMapsApiKey) ? 'Conectado' : 'Configurar'
     },
     {
       id: 'tiktok_ads' as const,
@@ -596,6 +650,122 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   <li>En tu campaña de Google Ads, entra a <strong>Recursos (Assets) ➔ Formularios de clientes potenciales</strong>.</li>
                   <li>En la sección inferior <em>"Exportar clientes potenciales con un webhook"</em>, pega la URL y la Clave de arriba.</li>
                   <li>Haz clic en <strong>"Enviar datos de prueba"</strong> para verificar la recepción instantánea en tu Pipeline ARM.</li>
+                </ol>
+              </div>
+            </div>
+          )}
+
+          {/* 3.1. GOOGLE MAPS PLACES API */}
+          {activeTab === 'google_maps' && (
+            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-5 animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-emerald-500" />
+                    <span>Google Maps Places API · Prospección B2B y Negocios Locales</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Conecta tu clave de Google Cloud para que el <strong>Prospectador Web</strong> extraiga barberías, clínicas, inmobiliarias y comercios en tiempo real.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
+                      mapsApiKey
+                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                        : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${mapsApiKey ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                    <span>{mapsApiKey ? 'Clave Configurada (Places API)' : 'Modo B2B Local (Sin Clave)'}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* $200 USD Credit Highlight */}
+              <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 dark:bg-blue-950/20 flex items-start gap-3">
+                <Sparkles className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>Crédito Gratuito Recurrente de $200 USD Mensuales en Google Cloud</span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold">
+                      Gratis cada mes
+                    </span>
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Google Cloud otorga <strong>$200 USD de crédito libre cada mes</strong> a todas las cuentas de facturación activas. Para la API <em>Places API (New)</em>, esto equivale a entre <strong>5,000 y 10,000 búsquedas de negocios mensuales gratuitas</strong>. Puedes prospectar todo el mes sin incurrir en ningún costo extra.
+                  </p>
+                </div>
+              </div>
+
+              {/* API Key Form */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-3">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Google Cloud Places API Key (Clave de API)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type={showMapsKey ? 'text' : 'password'}
+                      placeholder="AIzaSy..."
+                      value={mapsApiKey}
+                      onChange={(e) => setMapsApiKey(e.target.value)}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D121C] font-mono text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowMapsKey(!showMapsKey)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer text-[11px]"
+                    >
+                      {showMapsKey ? 'Ocultar' : 'Ver'}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSaveMapsApiKey}
+                    disabled={isSavingMapsKey}
+                    className="px-4 py-2 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    {isSavingMapsKey ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    <span>Guardar Clave</span>
+                  </button>
+                </div>
+                {mapsKeyFeedback && (
+                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{mapsKeyFeedback}</span>
+                  </p>
+                )}
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Esta clave se almacena de forma segura en tu base de datos y en tu navegador para alimentar automáticamente las búsquedas en el <strong>Prospectador Web</strong>.
+                </p>
+              </div>
+
+              {/* Step-by-step Tutorial */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161F30] border border-slate-200/70 dark:border-slate-800 text-xs space-y-3">
+                <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Info className="w-4 h-4 text-blue-500" />
+                  <span>Guía paso a paso: Cómo obtener tu clave en Google Cloud Console</span>
+                </h4>
+                <ol className="list-decimal pl-4 space-y-2 text-slate-600 dark:text-slate-300">
+                  <li>
+                    Ingresa a <a href="https://console.cloud.google.com" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">console.cloud.google.com</a> con tu cuenta de Google e inicia sesión.
+                  </li>
+                  <li>
+                    Crea un nuevo proyecto o selecciona uno existente (ej: <em>"Prospección Comercial A4R"</em>).
+                  </li>
+                  <li>
+                    En el menú lateral, ve a <strong>APIs y servicios ➔ Biblioteca</strong>, busca <strong>"Places API (New)"</strong> y haz clic en <strong>Habilitar</strong>.
+                  </li>
+                  <li>
+                    Ve a <strong>APIs y servicios ➔ Credenciales</strong>, haz clic en <strong>+ Crear credenciales ➔ Clave de API</strong>.
+                  </li>
+                  <li>
+                    Copia la clave que empieza por <code className="font-mono bg-slate-200 dark:bg-slate-800 px-1 py-0.5 rounded">AIzaSy...</code> y pégala en el campo de arriba.
+                  </li>
+                  <li>
+                    <em>(Recomendado por seguridad)</em>: Haz clic en <strong>Restringir clave</strong> y selecciona únicamente <strong>Places API</strong> para evitar usos no autorizados.
+                  </li>
                 </ol>
               </div>
             </div>

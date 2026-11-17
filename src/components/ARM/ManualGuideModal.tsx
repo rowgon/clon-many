@@ -22,7 +22,10 @@ import {
   Zap,
   Tag,
   Clock,
-  QrCode
+  QrCode,
+  Compass,
+  MapPin,
+  Sparkles
 } from 'lucide-react';
 
 interface ManualGuideModalProps {
@@ -33,7 +36,7 @@ interface ManualGuideModalProps {
   brandName?: string;
 }
 
-type ManualSectionId = 'superadmin' | 'flow' | 'channels' | 'agent' | 'crm' | 'security';
+type ManualSectionId = 'superadmin' | 'flow' | 'channels' | 'prospector' | 'agent' | 'crm' | 'security';
 
 export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
   isOpen,
@@ -73,9 +76,10 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
       : []),
     { id: 'flow', label: '1. Flujo Operativo ARM', icon: Workflow },
     { id: 'channels', label: '2. Conectar Canales y Ads', icon: Share2 },
-    { id: 'agent', label: '3. Entrenar al Agente IA', icon: Bot },
-    { id: 'crm', label: '4. Conectar Odoo, Perfex & Calendario', icon: Database },
-    { id: 'security', label: '5. Seguridad, IA y Privacidad', icon: Lock }
+    { id: 'prospector', label: '3. Prospectador Web & Google Maps', icon: Compass },
+    { id: 'agent', label: '4. Entrenar al Agente IA', icon: Bot },
+    { id: 'crm', label: '5. Conectar Odoo, Perfex & Calendario', icon: Database },
+    { id: 'security', label: '6. Seguridad, IA y Privacidad', icon: Lock }
   ];
 
   return (
@@ -670,7 +674,170 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
             </div>
           )}
 
-          {/* SECTION 3: AGENT TRAINING */}
+          {/* SECTION 3: PROSPECTOR WEB & GOOGLE MAPS API */}
+          {activeSection === 'prospector' && (
+            <div className="space-y-4 animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Compass className="w-4 h-4 text-amber-500" />
+                    <span>Módulo Prospectador Web (Outbound) y Configuración de Google Maps API</span>
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Guía completa para reactivar listas inactivas, prospectar negocios en Google Maps y redes sociales, y configurar tu API Key.
+                  </p>
+                </div>
+              </div>
+
+              {/* Inbound vs Outbound Architectural Concept */}
+              <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-500/5 dark:bg-amber-950/20 space-y-2">
+                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold text-xs">
+                  <Workflow className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span>División de la Plataforma en 2 Grandes Apartados Operativos</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-1">
+                  <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-blue-600 dark:text-blue-400 block">
+                      1. Asesor Comercial (Inbound)
+                    </span>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Atiende a prospectos que <strong>ya llegan</strong> por anuncios de Meta Ads, Google Ads, TikTok o mensajes a WhatsApp y Web. Supervisa las conversaciones en vivo, permite tomar el control humano con 1 clic, crear notas internas confidenciales, usar atajos <code>/</code> y agendar en Google Calendar.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-amber-600 dark:text-amber-400 block">
+                      2. Prospectador Web (Outbound &amp; Reactivación)
+                    </span>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Dedicado a <strong>salir a buscar clientes proactivamente</strong> y reactivar bases de datos pasadas. Integra buscador de comercios en Google Maps B2B, prospección en LinkedIn e Instagram, biblioteca de guiones por nicho y tareas programadas con retardo anti-bloqueo.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dónde colocar la API Key de Google Maps */}
+              <div className="p-4 rounded-xl border border-blue-600/25 bg-blue-600/5 dark:bg-blue-950/20 space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-blue-600 text-white shrink-0">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h5 className="font-bold text-xs text-slate-900 dark:text-white">
+                      ¿Dónde Colocar y Configurar la API Key de Google Maps?
+                    </h5>
+                    <span className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">
+                      Tienes 2 ubicaciones sincronizadas en la plataforma:
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-bold">1</span>
+                      <span>En el Hub de Conexiones</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      En el menú lateral izquierdo, haz clic en <strong>Hub de Conexiones</strong>. En el directorio izquierdo, selecciona la pestaña <strong>Google Maps Places API</strong>. Pega tu clave de API (empieza por <code>AIzaSy...</code>) y haz clic en <strong>Guardar Clave</strong>.
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <span className="w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[10px] flex items-center justify-center font-bold">2</span>
+                      <span>En el Propio Prospectador Web</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Entra al menú <strong>Prospectador Web ➔ pestaña Búsqueda Google Maps &amp; Redes</strong>. En el banner superior azul, haz clic en el botón <strong>⚙️ Configurar Google API Key</strong>, escribe tu clave y haz clic en <strong>Guardar</strong>.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Free $200 USD Tier Explanation */}
+                <div className="p-3 rounded-lg bg-white/80 dark:bg-[#0D121C] border border-slate-200 dark:border-slate-800 text-[11px] space-y-1.5">
+                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Beneficio: $200 USD de Crédito Gratuito Recurrente de Google Cloud</span>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Google Cloud incluye <strong>$200 USD de crédito libre todos los meses</strong> en cualquier cuenta de facturación registrada. Una consulta a la API de Places cuesta solo $0.032 USD, lo que significa que puedes realizar entre <strong>5,000 y 10,000 búsquedas de negocios mensuales de manera 100% gratuita</strong> sin pagar nada.
+                  </p>
+                  <p className="text-slate-500 dark:text-slate-400 italic">
+                    *Si aún no tienes tu clave de Google Cloud, el Prospectador opera de forma totalmente funcional en <strong>Modo Local B2B</strong> con una base de datos de comercios y desarrollos verificados.
+                  </p>
+                </div>
+              </div>
+
+              {/* Guía de las 4 herramientas del Prospectador */}
+              <div className="space-y-3 pt-1">
+                <h5 className="font-bold text-xs text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <span>Las 4 Herramientas del Prospectador Web</span>
+                </h5>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {/* Tool 1 */}
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Database className="w-4 h-4 text-blue-500" />
+                      <span>1. Reactivador de Bases de Datos Pasadas</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Carga archivos CSV, Excel o listas pegadas de clientes antiguos. La plataforma mapea automáticamente nombre, teléfono y ciudad, y te permite seleccionar a quiénes reactivar con un guion personalizado de reenganche.
+                    </p>
+                  </div>
+
+                  {/* Tool 2 */}
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-emerald-500" />
+                      <span>2. Buscador Google Maps B2B &amp; Redes</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Filtra por nicho (Barberías, Clínicas Dentales, Inmobiliarias, Talleres) y ciudad. Extrae teléfonos, valoraciones ⭐ y direcciones con botón directo a WhatsApp. Además, incluye generador de búsquedas booleanas para LinkedIn e Instagram.
+                    </p>
+                  </div>
+
+                  {/* Tool 3 */}
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4 text-purple-500" />
+                      <span>3. Biblioteca de Guiones (Playbooks)</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Plantillas comerciales probadas para barberías, preventas inmobiliarias, citas médicas y servicios B2B. Editor con variables dinámicas que se autocompletan en tiempo real (<code>{'{nombre}'}</code>, <code>{'{empresa}'}</code>, <code>{'{nicho}'}</code>, <code>{'{ciudad}'}</code>).
+                    </p>
+                  </div>
+
+                  {/* Tool 4 */}
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-amber-500" />
+                      <span>4. Tareas Programadas &amp; Cadencia Anti-Bloqueo</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Envío automatizado de mensajes con retardo aleatorio de seguridad (entre 45 y 120 segundos) para simular comportamiento humano y proteger tus números de WhatsApp contra bloqueos. Incluye log de envíos en tiempo real.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Transfer to Inbound note */}
+                <div className="p-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 dark:bg-emerald-950/20 text-xs flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-slate-900 dark:text-white block">
+                      Transferencia en 1 Clic al Asesor Comercial (Pipeline Inbound)
+                    </span>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                      Cada prospecto o negocio localizado cuenta con el botón <strong>"➕ Transferir a Asesor Comercial"</strong>. Al presionarlo, el contacto se inyecta directamente en la Bandeja Omnicanal en Vivo con la etiqueta <code>#Prospectado</code> para que el asesor continúe la conversación y cierre la venta.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 4: AGENT TRAINING */}
           {activeSection === 'agent' && (
             <div className="space-y-4">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">

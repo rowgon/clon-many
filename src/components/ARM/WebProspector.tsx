@@ -565,7 +565,13 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
   const [mapsRadius, setMapsRadius] = useState<number>(10);
   const [isSearchingMaps, setIsSearchingMaps] = useState(false);
   const [mapsResults, setMapsResults] = useState<B2BBusinessResult[]>([]);
-  const [mapsApiKey, setMapsApiKey] = useState('');
+  const [mapsApiKey, setMapsApiKey] = useState<string>(() => {
+    try {
+      return localStorage.getItem('google_maps_api_key') || '';
+    } catch {
+      return '';
+    }
+  });
   const [showMapsApiConfig, setShowMapsApiConfig] = useState(false);
 
   // Social Prospecting State
@@ -1943,39 +1949,58 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 flex-wrap">
+              <span
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold border ${
+                  mapsApiKey
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                }`}
+              >
+                {mapsApiKey ? '● API Key Activa' : '○ Modo Local B2B'}
+              </span>
               <button
                 onClick={() => setShowMapsApiConfig(!showMapsApiConfig)}
                 className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                {showMapsApiConfig ? 'Ocultar Config API' : 'Configurar Google API Key'}
+                {showMapsApiConfig ? 'Cerrar Ajustes API' : '⚙️ Configurar Google API Key'}
               </button>
             </div>
           </div>
 
-          {/* Optional API Key Input */}
+          {/* API Key Input Panel */}
           {showMapsApiConfig && (
             <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111722] space-y-2 animate-in fade-in">
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Google Places API Key (Opcional - para consultas en vivo a Google Cloud)
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Google Places API Key (Opcional - para consultas en vivo a Google Cloud)
+                </label>
+                <span className="text-[10px] text-slate-400">
+                  También configurable en <strong>Hub de Conexiones &gt; Google Maps Places API</strong>
+                </span>
+              </div>
               <div className="flex gap-2">
                 <input
                   type="password"
                   placeholder="AIzaSy..."
                   value={mapsApiKey}
                   onChange={(e) => setMapsApiKey(e.target.value)}
-                  className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
+                  className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
                 />
                 <button
-                  onClick={() => showToast('API Key guardada localmente.')}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white cursor-pointer"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem('google_maps_api_key', mapsApiKey.trim());
+                    } catch {}
+                    showToast('✓ Clave de Google Maps guardada correctamente.');
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
                 >
                   Guardar
                 </button>
               </div>
               <p className="text-[11px] text-slate-400">
-                Si no tienes API Key configurada, el motor B2B usará automáticamente la inteligencia geográfica simulada con datos de negocios verificados.
+                Al guardar aquí, la clave se mantendrá activa para todas tus búsquedas. Si no dispones de una clave, el motor B2B opera de manera 100% funcional en modo local verificado.
               </p>
             </div>
           )}

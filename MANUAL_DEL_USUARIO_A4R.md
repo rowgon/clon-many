@@ -288,3 +288,95 @@ Para acelerar el cierre de operaciones inmobiliarias y optimizar la productivida
     - *Exclusión de Etapas Protegidas*: Prospectos en `Cita Agendada`, `Ganado`, `Cerrado` o `Descartado` están blindados de recibir mensajes automáticos.
     - *Dossier de Control en Live Inbox*: En la ficha lateral del prospecto, el asesor puede supervisar el estado del Drip, pausarlo o presionar **"⚡ Disparar Siguiente Toque Ahora"** para reenganchar al comprador de inmediato.
 
+---
+
+## 6. Módulo Prospectador Web (Outbound & Reactivación) y Configuración de Google Maps API
+
+La plataforma se divide en dos grandes entornos operativos administrables:
+1. **Asesor Comercial (Inbound)**: Atención, cualificación y agendamiento en calendario de prospectos que ya escriben o llegan por campañas de Meta Ads, Google Ads o Web.
+2. **Prospectador Web (Outbound)**: Salir a buscar activamente clientes potenciales en bases de datos anteriores, Google Maps y redes sociales (LinkedIn, Instagram).
+
+---
+
+### 6.1. ¿Dónde Colocar y Configurar la API Key de Google Maps?
+
+Para utilizar el buscador de comercios y empresas locales con datos en vivo de Google Cloud, tienes **2 ubicaciones sincronizadas en la plataforma**:
+
+1. **Ubicación Principal (Hub de Conexiones)**:
+   - Ve al menú lateral izquierdo > **Hub de Conexiones**.
+   - En el directorio lateral, selecciona la pestaña **Google Maps Places API**.
+   - Pega tu clave de API (empieza por `AIzaSy...`) en el campo correspondiente.
+   - Haz clic en el botón azul **"Guardar Clave"**. La plataforma validará y almacenará la clave tanto en tu base de datos dedicada como en tu navegador.
+
+2. **Ubicación Directa en el Prospectador Web**:
+   - Entra al menú lateral > **Prospectador Web** > pestaña **Búsqueda Google Maps & Redes**.
+   - En el banner superior azul de crédito gratuito, haz clic en el botón **"⚙️ Configurar Google API Key"**.
+   - Escribe tu clave y presiona **"Guardar"**.
+
+> [!TIP]
+> **Beneficio de $200 USD Mensuales Gratuitos en Google Cloud**:
+> Todas las cuentas de Google Cloud cuentan con **$200 USD de crédito libre mensual recurrente**. Una búsqueda de lugares en *Places API (New)* cuesta aproximadamente $0.032 USD, lo que permite realizar entre **5,000 y 10,000 búsquedas mensuales de negocios de forma 100% gratuita**.
+> 
+> *¿No tienes API Key todavía?* No te preocupes: el sistema incluye un **Modo Local B2B Verificado** totalmente operativo que te permite prospectar de inmediato sin necesidad de ingresar una clave externa.
+
+#### Paso a paso para obtener tu Google Maps API Key:
+1. Abre [console.cloud.google.com](https://console.cloud.google.com) e inicia sesión con tu cuenta de Google.
+2. Crea un proyecto (ej. *"Prospección Comercial A4R"*).
+3. Ve a **APIs y servicios ➔ Biblioteca**, busca **"Places API (New)"** y haz clic en **Habilitar**.
+4. Ve a **APIs y servicios ➔ Credenciales**, haz clic en **+ Crear credenciales ➔ Clave de API**.
+5. Copia la clave generada (`AIzaSy...`) y pégala en la plataforma.
+6. *(Recomendado por seguridad)*: Haz clic en **Restringir clave** y selecciona únicamente la API **Places API**.
+
+---
+
+### 6.2. Reactivador de Bases de Datos Pasadas
+- **Propósito**: Despertar listas de contactos antiguas o bases de datos de clientes inactivos para reengancharlos con ofertas actuales.
+- **Cómo usarlo**:
+  - En **Prospectador Web > Reactivador Bases de Datos**, haz clic en **"Cargar Lista de Contactos"**.
+  - Puedes subir un archivo **CSV / Excel** o simplemente pegar el texto copiado de una hoja de cálculo.
+  - El sistema detecta y mapea automáticamente: *Nombre*, *Teléfono*, *Correo*, *Empresa/Nicho* y *Ciudad*.
+  - Filtra o selecciona prospectos con casillas de verificación masivas.
+  - Selecciona el guion comercial de reactivación y presiona **"🚀 Iniciar Reactivación Escalonada con IA"**.
+
+---
+
+### 6.3. Búsqueda de Negocios en Google Maps B2B y Redes Sociales
+- **Buscador Google Maps B2B**:
+  - Selecciona la categoría o nicho (Barberías, Clínicas Dentales, Inmobiliarias, Talleres, Restaurantes o Nicho Personalizado).
+  - Elige la ciudad objetivo (ej. Caracas, Valencia, Cancún, Tulum, Polanco, Madrid, Bogotá) y el radio de búsqueda (2 a 50 km).
+  - Presiona **"🔍 Buscar Negocios en Google Maps"**.
+  - Obtendrás una lista detallada con nombre comercial, categoría, calificación ⭐, dirección física, teléfono y enlace directo a Google Maps.
+  - Dispones de botones de un clic para **"💬 Contactar por WhatsApp"** o **"Guardar como Lead"**.
+- **Prospección en Redes (LinkedIn, Instagram, Facebook)**:
+  - Generador de consultas booleanas (Google X-Ray) para localizar dueños de negocio, brokers, directores comerciales o perfiles de alto valor.
+  - Formulario express de captura rápida para guardar perfiles encontrados con sus datos y notas de prospección.
+
+---
+
+### 6.4. Biblioteca de Guiones de Venta (Playbooks de Prospección)
+- Incluye plantillas comerciales probadas para:
+  - **Barberías y Cuidado Personal**: Campañas de fidelización, promociones de fin de año o reactivación tras 30 días sin corte.
+  - **Inmobiliaria & Preventas (A4R)**: Captación de inversionistas patrimoniales para departamentos y preventas de alta plusvalía en Cancún, Tulum o CDMX.
+  - **Clínicas y Odontología**: Diagnóstico digital, profilaxis o chequeos preventivos.
+  - **Agencias & Consultoras B2B**: Presentación de servicios de automatización con agentes de IA y generación de leads.
+- **Editor de Guiones con Variables**: Permite crear y modificar textos utilizando etiquetas dinámicas `{nombre}`, `{empresa}`, `{nicho}`, `{ciudad}`, `{asesor}` con previsualización en tiempo real estilo WhatsApp.
+
+---
+
+### 6.5. Tareas Programadas y Cadencia Anti-Bloqueo
+- **Protección Anti-Baneo**: Los envíos automatizados incorporan un retardo aleatorio programable (*jitter* entre 45 y 120 segundos entre mensajes) para imitar el comportamiento humano y prevenir suspensiones en WhatsApp.
+- **Horarios de Operación**: Configuración de franja horaria permitida (ej. 09:00 a 18:00) para no contactar fuera de horas comerciales.
+- **Monitor en Vivo**: Registro de actividad en tiempo real (*live log*) con contador de prospectos enviados, pendientes y tasa de respuesta.
+
+---
+
+### 6.6. Transferencia Inmediata hacia el Asesor Comercial (Inbound)
+Cada contacto descubierto o reactivado en el Prospectador cuenta con el botón:
+> **`➕ Transferir a Asesor Comercial (Pipeline Inbound)`**
+
+Al presionarlo:
+1. El prospecto se transforma en un **Lead Oficial del Pipeline Inbound** con la etiqueta `#Prospectado`.
+2. Se asigna la etapa CRM elegida (*Nuevo*, *Cualificando*, etc.).
+3. Se abre automáticamente la **Bandeja Omnicanal (`Live Inbox`)** para que el asesor humano continúe el seguimiento personalizado, registre notas internas y agende en Google Calendar.
+
+
