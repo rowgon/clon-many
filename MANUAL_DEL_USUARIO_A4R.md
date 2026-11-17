@@ -379,4 +379,63 @@ Al presionarlo:
 2. Se asigna la etapa CRM elegida (*Nuevo*, *Cualificando*, etc.).
 3. Se abre automáticamente la **Bandeja Omnicanal (`Live Inbox`)** para que el asesor humano continúe el seguimiento personalizado, registre notas internas y agende en Google Calendar.
 
+---
+
+## 7. Planes Comerciales, Módulos Habilitados y Acceso Super Administrador
+
+### 7.1. Cómo Ingresar al Modo Super Administrador
+La plataforma cuenta con un rol maestro exclusivo de administración (`super_admin`) que permite gestionar las cuentas de clientes, sus bases de datos independientes, sus planes comerciales y la habilitación de módulos.
+
+#### Pasos para iniciar sesión como Super Administrador:
+1. Dirígete a la parte inferior del menú lateral izquierdo (o en el botón superior `[Cliente]` / `[Admin]` en dispositivos móviles).
+2. Haz clic sobre la tarjeta de sesión donde dice **`Acceso Cliente` &rarr; `Cambiar`**.
+3. Se abrirá la ventana emergente de autenticación (**Acceso a la Plataforma ARM**).
+4. Puedes hacer clic en el botón de acceso rápido **👑 Super Admin** para auto-completar los datos o ingresarlos manualmente:
+   - **Correo Electrónico**: `admin@plataforma.com` (o cualquier correo que contenga la palabra `admin`, como `admin@chatnova.ia` o `admin@a4r.com`).
+   - **Contraseña**: `admin2026` (o la definida en la variable de entorno `SUPER_ADMIN_PASSWORD`).
+5. Presiona **"Entrar a la Plataforma"**.
+6. Una vez dentro:
+   - El indicador del pie del sidebar cambiará a **`Modo Super Admin`** con escudo dorado (`ShieldCheck`).
+   - Aparecerá la pestaña exclusiva **`🏢 Clientes & Planes BD`** (`tenants`) en el menú de navegación.
+   - Podrás inspeccionar cualquier cliente, cambiar de espacio de trabajo o descargar/restaurar sus bases de datos.
+
+---
+
+### 7.2. Catálogo de Planes Comerciales
+Para la venta del software como servicio (SaaS / White-Label), el sistema incorpora 4 niveles de suscripción prediseñados:
+
+| Nivel de Plan | Precio Sugerido | Módulos Incluidos | Público Objetivo |
+| :--- | :---: | :--- | :--- |
+| **Plan Starter** | **$29 USD/mes** | • Bandeja Omnicanal Inbound<br>• Pipeline Comercial Kanban | Agentes independientes y brokers que sólo requieren centralizar WhatsApp y atender prospectos manualmente. |
+| **Plan Pro / Growth** | **$79 USD/mes** | • Todo lo del Plan Starter<br>• Prospectador Web Outbound (Maps, Bases, Redes)<br>• Estudio del Agente IA (Gemini 2.5 Flash)<br>• Tareas programadas con retardo anti-bloqueo | Inmobiliarias, barberías, consultorios y negocios que buscan prospectar activamente y automatizar respuestas 24/7. |
+| **Plan Enterprise / Agencia** | **$149 USD/mes** | • Todo lo del Plan Pro<br>• Hub de Conexiones Ads (Meta, Google, TikTok)<br>• Sincronización Webhooks CRM (Odoo / Perfex)<br>• Google Maps Places API sin restricciones<br>• Marca Blanca (White-Label) completa con logo propio | Firmas inmobiliarias consolidadas, franquicias y agencias que manejan campañas de pauta publicitaria y CRM central. |
+| **Plan Personalizado (Custom)** | **A Medida** | • Cualquier combinación selectiva de módulos elegida por el Super Administrador | Acuerdos comerciales a la medida donde el cliente contrata módulos específicos según su presupuesto. |
+
+---
+
+### 7.3. Habilitación y Deshabilitación de Módulos por Cliente
+El Super Administrador tiene control total para encender o apagar cualquiera de los **5 módulos** de la plataforma para cada cliente:
+
+1. **Bandeja Omnicanal (Live Inbox)**: Atención en tiempo real de WhatsApp y Web con modo híbrido asesor + bot.
+2. **Pipeline Comercial Kanban**: Tablero de tratos con etapas de venta, filtros por canal y métricas.
+3. **Prospectador Web Outbound**: Búsqueda en Google Maps B2B, reactivador de bases de datos pasadas y guiones de venta.
+4. **Estudio del Agente IA**: Calibrador de prompts, preguntas de cualificación autónoma y FAQs con Gemini 2.5 Flash.
+5. **Hub de Conexiones & Ads**: Conexión con Meta Ads, Google Ads, TikTok Ads, Webhooks CRM y Google Maps API Key.
+
+#### Opciones para modificar los módulos:
+- **Botón Rápido en Tarjeta**: En el panel de **Clientes & Planes BD**, cada cliente muestra sus módulos activos con iconos verdes y rojos. Pulsa el botón **`[⚡ Habilitar Módulos & Planes]`** para abrir el gestor rápido, seleccionar un plan predefinido o activar/desactivar interruptores con un clic.
+- **Formulario de Creación / Edición Completo**: Al crear un cliente nuevo o pulsar **`Logo, Color & Acceso`**, dispones de la sección completa para seleccionar el plan y activar los módulos correspondientes.
+
+---
+
+### 7.4. Experiencia del Cliente ante Módulos Bloqueados
+Cuando un cliente inicia sesión con una cuenta que tiene módulos deshabilitados (por ejemplo, un cliente en *Plan Starter*):
+1. **Navegación Visual**: Las pestañas de los módulos no incluidos muestran un icono de candado **`🔒 Plan Pro`** o **`🔒 Enterprise`**.
+2. **Pantalla Interactiva de Upgrade**: Si el cliente hace clic en una pestaña bloqueada (ej. *Prospectador Web*), la plataforma no genera errores ni pantallas en blanco; muestra una vista moderna y persuasiva (**`UpgradeRequiredView`**) con:
+   - Explicación de las capacidades y beneficios del módulo.
+   - Plan actual del cliente vs. Plan requerido para desbloquearlo.
+   - Botón directo para **"Solicitar Actualización a la Agencia"** (vía WhatsApp) y botón para volver a su Bandeja Omnicanal.
+3. **Modo Super Admin Transparente**: Cuando el Super Administrador inspecciona el espacio de trabajo de un cliente con módulos desactivados, el administrador mantiene acceso total para configurar o demostrar la herramienta, mostrando la etiqueta indicativa `(Inactivo en cliente)`.
+
+
 

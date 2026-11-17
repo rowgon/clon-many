@@ -23,8 +23,11 @@ import type {
   LeadTagDefinition,
   FollowUpSettings,
   FollowUpStep,
-  LeadFollowUpStatus
+  LeadFollowUpStatus,
+  TenantPlanId,
+  TenantModulesConfig
 } from './src/types/arm.ts';
+import { PLAN_PRESETS } from './src/types/arm.ts';
 
 dotenv.config();
 
@@ -169,9 +172,11 @@ function buildInitialSettingsForTenant(params: {
   name: string;
   industry: IndustryTemplateId;
   currency: 'USD' | 'MXN' | 'BS';
+  plan?: TenantPlanId;
+  modules?: TenantModulesConfig;
   whiteLabel: WhiteLabelBranding;
 }): TenantSettings {
-  const { id, name, industry, currency, whiteLabel } = params;
+  const { id, name, industry, currency, plan = 'pro', modules, whiteLabel } = params;
 
   const industryTemplates: Record<
     IndustryTemplateId,
@@ -329,12 +334,21 @@ function buildInitialSettingsForTenant(params: {
   };
 
   const tpl = industryTemplates[industry] || industryTemplates.real_estate_mexico;
+  const effectiveModules = modules || PLAN_PRESETS[plan]?.modules || {
+    inbox: true,
+    pipeline: true,
+    prospector: true,
+    agentStudio: true,
+    integrations: false
+  };
 
   return {
     id,
     name,
     specialization: industry === 'real_estate_mexico' ? 'real_estate_mexico' : 'general_agency',
     currency,
+    plan,
+    modules: effectiveModules,
     whiteLabel,
     agent: {
       agentName: tpl.agentName,
@@ -548,6 +562,8 @@ interface MasterDatabaseSchema {
     status: 'active' | 'suspended';
     industry: IndustryTemplateId;
     currency: 'USD' | 'MXN' | 'BS';
+    plan?: TenantPlanId;
+    modules?: TenantModulesConfig;
     createdAt: string;
     whiteLabel: WhiteLabelBranding;
   }>;
@@ -645,12 +661,37 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
 
   try {
     if (fs.existsSync(dbPath)) {
-      return JSON.parse(fs.readFileSync(dbPath, 'utf-8'));
+      const parsed: TenantDatabaseFile = JSON.parse(fs.readFileSync(dbPath, 'utf-8'));
+      if (!parsed.settings.plan) {
+        parsed.settings.plan = 'enterprise';
+      }
+      if (!parsed.settings.modules) {
+        parsed.settings.modules = PLAN_PRESETS[parsed.settings.plan]?.modules || {
+          inbox: true,
+          pipeline: true,
+          prospector: true,
+          agentStudio: true,
+          integrations: true
+        };
+      }
+      return parsed;
     }
   } catch (err) {
     console.warn(`[Tenant DB ${safeId}] Primary file corrupted, self-healing from .bak...`, err);
     if (fs.existsSync(bakPath)) {
-      const recovered = JSON.parse(fs.readFileSync(bakPath, 'utf-8'));
+      const recovered: TenantDatabaseFile = JSON.parse(fs.readFileSync(bakPath, 'utf-8'));
+      if (!recovered.settings.plan) {
+        recovered.settings.plan = 'enterprise';
+      }
+      if (!recovered.settings.modules) {
+        recovered.settings.modules = PLAN_PRESETS[recovered.settings.plan]?.modules || {
+          inbox: true,
+          pipeline: true,
+          prospector: true,
+          agentStudio: true,
+          integrations: true
+        };
+      }
       fs.writeFileSync(dbPath, JSON.stringify(recovered, null, 2), 'utf-8');
       return recovered;
     }
@@ -663,6 +704,14 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
     name: 'A4R Inmobiliaria Cancún & CDMX',
     industry: 'real_estate_mexico' as IndustryTemplateId,
     currency: 'USD' as const,
+    plan: 'enterprise' as const,
+    modules: {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: true
+    },
     whiteLabel: {
       enabled: false,
       brandName: 'ChatNova ARM',
@@ -679,6 +728,8 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
       name: meta.name,
       industry: meta.industry,
       currency: meta.currency,
+      plan: meta.plan || 'enterprise',
+      modules: meta.modules,
       whiteLabel: meta.whiteLabel
     }),
     leads: buildInitialLeadsForTenant(safeId, meta.name),
@@ -1278,6 +1329,14 @@ app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) 
       // ignore
     }
     const appointmentsCount = tDb.leads.filter((l) => Boolean(l.appointment)).length;
+    const effectivePlan = t.plan || tDb.settings.plan || 'enterprise';
+    const effectiveModules = t.modules || tDb.settings.modules || PLAN_PRESETS[effectivePlan]?.modules || {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: true
+    };
 
     return {
       id: t.id,
@@ -1287,6 +1346,8 @@ app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) 
       status: t.status,
       industry: t.industry,
       currency: t.currency,
+      plan: effectivePlan,
+      modules: effectiveModules,
       dbFilePath: `data/tenants/${t.id}.db.json`,
       dbSizeBytes: sizeBytes,
       dbStatus: 'healthy',
@@ -1302,7 +1363,7 @@ app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) 
 });
 
 app.post('/api/admin/tenants', requireSuperAdmin, (req: Request, res: Response) => {
-  const { name, email, password, industry, currency, whiteLabel } = req.body;
+  const { name, email, password, industry, currency, plan, modules, whiteLabel } = req.body;
   if (!name || !email || !password) {
     res.status(400).json({ error: 'name, email and password are required' });
     return;
@@ -1325,6 +1386,15 @@ app.post('/api/admin/tenants', requireSuperAdmin, (req: Request, res: Response) 
     accentColor: '#F59E0B'
   };
 
+  const assignedPlan: TenantPlanId = plan || 'pro';
+  const assignedModules: TenantModulesConfig = modules || PLAN_PRESETS[assignedPlan]?.modules || {
+    inbox: true,
+    pipeline: true,
+    prospector: true,
+    agentStudio: true,
+    integrations: false
+  };
+
   const newEntry = {
     id: slug,
     name,
@@ -1333,6 +1403,8 @@ app.post('/api/admin/tenants', requireSuperAdmin, (req: Request, res: Response) 
     status: 'active' as const,
     industry: (industry || 'real_estate_mexico') as IndustryTemplateId,
     currency: (currency || 'USD') as 'USD' | 'MXN' | 'BS',
+    plan: assignedPlan,
+    modules: assignedModules,
     createdAt: new Date().toISOString(),
     whiteLabel: wl
   };
@@ -1342,6 +1414,9 @@ app.post('/api/admin/tenants', requireSuperAdmin, (req: Request, res: Response) 
 
   // Immediately provision isolated physical database for this new client
   const tenantDb = loadTenantDb(slug);
+  tenantDb.settings.plan = assignedPlan;
+  tenantDb.settings.modules = assignedModules;
+  saveTenantDb(slug, tenantDb);
 
   res.status(201).json({
     success: true,
@@ -1361,13 +1436,15 @@ app.patch('/api/admin/tenants/:tenantId', requireSuperAdmin, (req: Request, res:
   }
 
   const current = master.tenants[idx];
-  const { name, email, password, status, currency, whiteLabel } = req.body;
+  const { name, email, password, status, currency, plan, modules, whiteLabel } = req.body;
 
   if (name) current.name = name;
   if (email) current.email = email;
   if (password) current.password = password;
   if (status) current.status = status;
   if (currency) current.currency = currency;
+  if (plan) current.plan = plan;
+  if (modules) current.modules = modules;
   if (whiteLabel) current.whiteLabel = whiteLabel;
 
   saveMasterDb(master);
@@ -1379,6 +1456,8 @@ app.patch('/api/admin/tenants/:tenantId', requireSuperAdmin, (req: Request, res:
     tDb.settings.agent.businessName = name;
   }
   if (currency) tDb.settings.currency = currency;
+  if (plan) tDb.settings.plan = plan;
+  if (modules) tDb.settings.modules = modules;
   if (whiteLabel) tDb.settings.whiteLabel = whiteLabel;
   saveTenantDb(tenantId, tDb);
 

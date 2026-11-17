@@ -8,6 +8,7 @@ import { WebProspector } from './components/ARM/WebProspector';
 import { ManualGuideModal } from './components/ARM/ManualGuideModal';
 import { SuperAdminTenants } from './components/ARM/SuperAdminTenants';
 import { LoginModal } from './components/ARM/LoginModal';
+import { UpgradeRequiredView } from './components/ARM/UpgradeRequiredView';
 import { LegalComplianceModal, LegalTabId } from './components/ARM/LegalComplianceModal';
 import { CookieConsentBanner } from './components/ARM/CookieConsentBanner';
 import { playArmSound } from './utils/audioAlert';
@@ -30,7 +31,10 @@ import {
   QuickReplyTemplate,
   LeadTagDefinition,
   FollowUpSettings,
-  AdsIntegrationsSettings
+  AdsIntegrationsSettings,
+  TenantPlanId,
+  TenantModulesConfig,
+  PLAN_PRESETS
 } from './types/arm';
 
 const INITIAL_SETTINGS: TenantSettings = {
@@ -133,6 +137,14 @@ const INITIAL_SETTINGS: TenantSettings = {
     qualifiedRatePercent: 89,
     avgResponseSeconds: 4,
     pipelineValueEstimated: 1480000
+  },
+  plan: 'enterprise',
+  modules: {
+    inbox: true,
+    pipeline: true,
+    prospector: true,
+    agentStudio: true,
+    integrations: true
   }
 };
 
@@ -145,6 +157,14 @@ const INITIAL_TENANTS: TenantAccountSummary[] = [
     status: 'active',
     industry: 'real_estate_mexico',
     currency: 'USD',
+    plan: 'enterprise',
+    modules: {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: true
+    },
     dbFilePath: 'data/tenants/default.db.json',
     dbSizeBytes: 18432,
     dbStatus: 'healthy',
@@ -167,6 +187,14 @@ const INITIAL_TENANTS: TenantAccountSummary[] = [
     status: 'active',
     industry: 'real_estate_mexico',
     currency: 'USD',
+    plan: 'pro',
+    modules: {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: false
+    },
     dbFilePath: 'data/tenants/tulum-luxury.db.json',
     dbSizeBytes: 12288,
     dbStatus: 'healthy',
@@ -572,6 +600,8 @@ export function App() {
     password: string;
     industry: IndustryTemplateId;
     currency: 'USD' | 'MXN' | 'BS';
+    plan?: TenantPlanId;
+    modules?: TenantModulesConfig;
     whiteLabel: WhiteLabelBranding;
   }) => {
     const res = await fetch('/api/admin/tenants', {
@@ -596,6 +626,8 @@ export function App() {
       password: string;
       status: 'active' | 'suspended';
       currency: 'USD' | 'MXN' | 'BS';
+      plan: TenantPlanId;
+      modules: TenantModulesConfig;
       whiteLabel: WhiteLabelBranding;
     }>
   ) => {
@@ -1228,6 +1260,20 @@ export function App() {
         </header>
 
         <main className="flex-1">
+          {session.role !== 'super_admin' &&
+            ((activeTab === 'inbox' && settings.modules?.inbox === false) ||
+              (activeTab === 'pipeline' && settings.modules?.pipeline === false) ||
+              (activeTab === 'prospector' && settings.modules?.prospector === false) ||
+              (activeTab === 'agent' && settings.modules?.agentStudio === false) ||
+              (activeTab === 'integrations' && settings.modules?.integrations === false)) && (
+              <UpgradeRequiredView
+                tab={activeTab}
+                currentPlan={settings.plan || 'starter'}
+                clientName={settings.name || 'Tu Empresa'}
+                onGoToInbox={() => setActiveTab('inbox')}
+              />
+            )}
+
           {activeTab === 'tenants' && session.role === 'super_admin' && (
             <SuperAdminTenants
               tenants={tenants}
@@ -1244,7 +1290,7 @@ export function App() {
             />
           )}
 
-          {activeTab === 'inbox' && (
+          {activeTab === 'inbox' && (session.role === 'super_admin' || settings.modules?.inbox !== false) && (
             <LiveInbox
               leads={leads}
               selectedLeadId={selectedLeadId}
@@ -1270,7 +1316,7 @@ export function App() {
             />
           )}
 
-          {activeTab === 'pipeline' && (
+          {activeTab === 'pipeline' && (session.role === 'super_admin' || settings.modules?.pipeline !== false) && (
             <PipelineKanban
               leads={leads}
               onSelectLeadForChat={(id) => {
@@ -1286,7 +1332,7 @@ export function App() {
             />
           )}
 
-          {activeTab === 'prospector' && (
+          {activeTab === 'prospector' && (session.role === 'super_admin' || settings.modules?.prospector !== false) && (
             <WebProspector
               onTransferToInbound={handleTransferToInbound}
               companyName={settings.name}
@@ -1295,7 +1341,7 @@ export function App() {
             />
           )}
 
-          {activeTab === 'agent' && (
+          {activeTab === 'agent' && (session.role === 'super_admin' || settings.modules?.agentStudio !== false) && (
             <AgentStudio
               settings={settings}
               onSaveAgent={handleSaveAgent}
@@ -1303,7 +1349,7 @@ export function App() {
             />
           )}
 
-          {activeTab === 'integrations' && (
+          {activeTab === 'integrations' && (session.role === 'super_admin' || settings.modules?.integrations !== false) && (
             <IntegrationsHub
               settings={settings}
               onSaveMeta={handleSaveMeta}

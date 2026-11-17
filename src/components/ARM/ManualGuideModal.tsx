@@ -25,7 +25,8 @@ import {
   QrCode,
   Compass,
   MapPin,
-  Sparkles
+  Sparkles,
+  KeyRound
 } from 'lucide-react';
 
 interface ManualGuideModalProps {
@@ -253,6 +254,55 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                       <strong>Suspender / Reactivar:</strong> Si un cliente tiene pagos pendientes, pulsa el botón de suspensión para bloquear su inicio de sesión conservando intacta su base de datos.
                     </li>
                   </ul>
+                </div>
+
+                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-[#1A1A1E] space-y-2">
+                  <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <span>5. Venta por Planes & Habilitación Quirúrgica de Módulos</span>
+                  </h5>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    La plataforma permite monetizar mediante suscripciones escalonadas. En la tarjeta de cada cliente, pulsa <strong>Habilitar Módulos &amp; Planes</strong> para configurar:
+                  </p>
+                  <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+                    <li>
+                      <strong>Plan Starter ($29/mes):</strong> Asesor Inbound básico (Bandeja Omnicanal WhatsApp/Web y Pipeline Kanban). Ideal para independientes.
+                    </li>
+                    <li>
+                      <strong>Plan Pro / Growth ($79/mes):</strong> Inbound + Prospectador Web Outbound (Google Maps B2B, Bases de Datos, Guiones) + Agente Gemini 2.5 Flash.
+                    </li>
+                    <li>
+                      <strong>Plan Enterprise / Agencia ($149/mes):</strong> Suite total sin restricciones con Conexiones Ads (Meta, Google, TikTok), Webhooks CRM y Marca Blanca.
+                    </li>
+                    <li>
+                      <strong>Plan Personalizado (Custom):</strong> Switches individuales para encender o apagar quirúrgicamente cualquiera de los 5 módulos según el contrato.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-[#131B2A] space-y-2">
+                  <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-blue-500" />
+                    <span>6. Cómo Ingresar como Super Administrador</span>
+                  </h5>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Para acceder a la consola maestra de administración de clientes y planes:
+                  </p>
+                  <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+                    <li>
+                      En la parte inferior del menú lateral (o en el botón superior en móvil), haz clic en la tarjeta de sesión <strong>[Acceso Cliente / Super Admin] &rarr; Cambiar</strong>.
+                    </li>
+                    <li>
+                      En la ventana emergente, pulsa el botón rápido <strong>👑 Super Admin</strong> o introduce manualmente:
+                      <br />
+                      &bull; Correo: <code>admin@plataforma.com</code> (o cualquiera con &apos;admin&apos;)
+                      <br />
+                      &bull; Contraseña: <code>admin2026</code>
+                    </li>
+                    <li>
+                      Al iniciar sesión, aparecerá la pestaña <strong>🏢 Clientes &amp; Planes BD</strong> en la barra de navegación, dándote control absoluto sobre todas las bases de datos y módulos.
+                    </li>
+                  </ol>
                 </div>
               </div>
             </div>

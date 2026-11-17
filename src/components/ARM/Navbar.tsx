@@ -17,9 +17,10 @@ import {
   ShieldCheck,
   KeyRound,
   Scale,
-  Compass
+  Compass,
+  Lock
 } from 'lucide-react';
-import { TenantSettings, AuthSession, TenantAccountSummary } from '../../types/arm';
+import { TenantSettings, AuthSession, TenantAccountSummary, PLAN_PRESETS } from '../../types/arm';
 
 export type ArmNavTab = 'inbox' | 'pipeline' | 'prospector' | 'agent' | 'integrations' | 'tenants';
 
@@ -69,6 +70,32 @@ export const Navbar: React.FC<NavbarProps> = ({
       ? 'Perfex CRM'
       : 'Webhook API';
 
+  const isModuleActive = (tabId: ArmNavTab): boolean => {
+    if (tabId === 'tenants') return isSuperAdmin;
+    const mods = settings.modules;
+    if (!mods) return true;
+    switch (tabId) {
+      case 'inbox':
+        return mods.inbox !== false;
+      case 'pipeline':
+        return mods.pipeline !== false;
+      case 'prospector':
+        return mods.prospector !== false;
+      case 'agent':
+        return mods.agentStudio !== false;
+      case 'integrations':
+        return mods.integrations !== false;
+      default:
+        return true;
+    }
+  };
+
+  const prospectorActive = isModuleActive('prospector');
+  const agentActive = isModuleActive('agent');
+  const integrationsActive = isModuleActive('integrations');
+  const inboxActive = isModuleActive('inbox');
+  const pipelineActive = isModuleActive('pipeline');
+
   const navSections: Array<{
     id: string;
     title: string;
@@ -81,6 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       badge: string;
       badgeHighlight?: boolean;
       badgeColor?: string;
+      isLocked?: boolean;
     }>;
   }> = [
     {
@@ -92,16 +120,30 @@ export const Navbar: React.FC<NavbarProps> = ({
           label: 'Bandeja Omnicanal',
           shortLabel: 'Bandeja',
           icon: Inbox,
-          badge: unreadCount > 0 ? String(unreadCount) : 'En Vivo',
-          badgeHighlight: unreadCount > 0
+          badge: !inboxActive && !isSuperAdmin
+            ? '🔒 Bloqueado'
+            : !inboxActive && isSuperAdmin
+            ? 'Inactivo'
+            : unreadCount > 0
+            ? String(unreadCount)
+            : 'En Vivo',
+          badgeHighlight: unreadCount > 0 && inboxActive,
+          badgeColor: !inboxActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-normal' : undefined,
+          isLocked: !inboxActive && !isSuperAdmin
         },
         {
           id: 'pipeline',
           label: 'Pipeline Comercial',
           shortLabel: 'Pipeline',
           icon: Kanban,
-          badge: String(leadsCount),
-          badgeHighlight: false
+          badge: !pipelineActive && !isSuperAdmin
+            ? '🔒 Bloqueado'
+            : !pipelineActive && isSuperAdmin
+            ? 'Inactivo'
+            : String(leadsCount),
+          badgeHighlight: false,
+          badgeColor: !pipelineActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-normal' : undefined,
+          isLocked: !pipelineActive && !isSuperAdmin
         }
       ]
     },
@@ -115,9 +157,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           shortLabel: 'Prospectador',
           subtext: 'Bases, Maps, Guiones, Tareas',
           icon: Compass,
-          badge: 'Outbound',
-          badgeHighlight: true,
-          badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/25'
+          badge: !prospectorActive && !isSuperAdmin
+            ? '🔒 Plan Pro'
+            : !prospectorActive && isSuperAdmin
+            ? 'Off (Pro)'
+            : 'Outbound',
+          badgeHighlight: prospectorActive,
+          badgeColor: !prospectorActive
+            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/20'
+            : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/25',
+          isLocked: !prospectorActive && !isSuperAdmin
         }
       ]
     },
@@ -130,25 +179,37 @@ export const Navbar: React.FC<NavbarProps> = ({
           label: 'Estudio del Agente',
           shortLabel: 'Estudio IA',
           icon: Sparkles,
-          badge: 'Gemini 2.5',
-          badgeHighlight: false
+          badge: !agentActive && !isSuperAdmin
+            ? '🔒 Plan Pro'
+            : !agentActive && isSuperAdmin
+            ? 'Off'
+            : 'Gemini 2.5',
+          badgeHighlight: false,
+          badgeColor: !agentActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : undefined,
+          isLocked: !agentActive && !isSuperAdmin
         },
         {
           id: 'integrations',
           label: 'Hub de Conexiones',
           shortLabel: 'Conexiones',
           icon: Share2,
-          badge: '7 Canales',
-          badgeHighlight: false
+          badge: !integrationsActive && !isSuperAdmin
+            ? '🔒 Enterprise'
+            : !integrationsActive && isSuperAdmin
+            ? 'Off'
+            : '7 Canales',
+          badgeHighlight: false,
+          badgeColor: !integrationsActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : undefined,
+          isLocked: !integrationsActive && !isSuperAdmin
         },
         ...(isSuperAdmin
           ? [
               {
                 id: 'tenants' as const,
-                label: 'Clientes & Bases de Datos',
+                label: 'Clientes & Planes BD',
                 shortLabel: 'Clientes BD',
                 icon: Database,
-                badge: `${tenants.length} BDs`,
+                badge: `${tenants.length} Clientes`,
                 badgeHighlight: true
               }
             ]
@@ -277,13 +338,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                       title={`${item.label}${item.subtext ? ` (${item.subtext})` : ''}`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`w-4 h-4 shrink-0 ${
-                            isActive ? 'text-slate-950 stroke-[2.2]' : 'text-slate-400 dark:text-slate-400'
-                          }`}
-                        />
+                        <div className="relative shrink-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-slate-950 stroke-[2.2]' : 'text-slate-400 dark:text-slate-400'
+                            }`}
+                          />
+                          {item.isLocked && (
+                            <Lock className="w-2.5 h-2.5 text-amber-500 absolute -bottom-1 -right-1 bg-white dark:bg-[#0D121C] rounded-full" />
+                          )}
+                        </div>
                         <div className="min-w-0 text-left">
-                          <span className="truncate block">{item.label}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate block">{item.label}</span>
+                            {item.isLocked && (
+                              <Lock className="w-3 h-3 text-amber-500/80 shrink-0" />
+                            )}
+                          </div>
                           {item.subtext && (
                             <span
                               className={`text-[9px] truncate block font-normal leading-tight ${
@@ -368,9 +439,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <KeyRound className="w-4 h-4 text-emerald-500 shrink-0" />
                 )}
                 <div className="text-left min-w-0">
-                  <span className="font-bold text-slate-900 dark:text-white block text-[11px] truncate">
-                    {isSuperAdmin ? 'Modo Super Admin' : 'Acceso Cliente'}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-slate-900 dark:text-white block text-[11px] truncate">
+                      {isSuperAdmin ? 'Modo Super Admin' : 'Acceso Cliente'}
+                    </span>
+                    {!isSuperAdmin && settings.plan && (
+                      <span className="px-1 py-0.2 rounded text-[8px] font-extrabold uppercase bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+                        {settings.plan}
+                      </span>
+                    )}
+                  </div>
                   <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate block">
                     {session.userEmail}
                   </span>
@@ -514,6 +592,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{item.shortLabel}</span>
+                {item.isLocked && <Lock className="w-2.5 h-2.5 text-amber-500 shrink-0" />}
                 <span className="text-[10px] opacity-80 font-mono tabular-nums">({item.badge})</span>
               </button>
             );

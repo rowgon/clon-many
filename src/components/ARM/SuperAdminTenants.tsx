@@ -23,12 +23,24 @@ import {
   RefreshCw,
   ImagePlus,
   Bot,
-  X
+  X,
+  MessageSquare,
+  Compass,
+  Share2,
+  Sparkles,
+  Kanban,
+  Sliders,
+  CheckCircle2,
+  XCircle,
+  Lock
 } from 'lucide-react';
 import {
   TenantAccountSummary,
   IndustryTemplateId,
-  WhiteLabelBranding
+  WhiteLabelBranding,
+  TenantPlanId,
+  TenantModulesConfig,
+  PLAN_PRESETS
 } from '../../types/arm';
 
 interface SuperAdminTenantsProps {
@@ -42,6 +54,8 @@ interface SuperAdminTenantsProps {
     password: string;
     industry: IndustryTemplateId;
     currency: 'USD' | 'MXN' | 'BS';
+    plan?: TenantPlanId;
+    modules?: TenantModulesConfig;
     whiteLabel: WhiteLabelBranding;
   }) => Promise<void>;
   onUpdateTenant: (
@@ -52,12 +66,58 @@ interface SuperAdminTenantsProps {
       password: string;
       status: 'active' | 'suspended';
       currency: 'USD' | 'MXN' | 'BS';
+      plan: TenantPlanId;
+      modules: TenantModulesConfig;
       whiteLabel: WhiteLabelBranding;
     }>
   ) => Promise<void>;
   onDeleteTenant: (tenantId: string) => Promise<void>;
   onRestoreTenantDb: (tenantId: string, backupData: any) => Promise<void>;
 }
+
+const MODULE_KEYS: Array<{
+  key: keyof TenantModulesConfig;
+  label: string;
+  shortLabel: string;
+  desc: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  {
+    key: 'inbox',
+    label: 'Bandeja Omnicanal (Live Inbox)',
+    shortLabel: 'Bandeja Inbound',
+    desc: 'Atención WhatsApp y Web con modo híbrido Asesor + IA',
+    icon: MessageSquare
+  },
+  {
+    key: 'pipeline',
+    label: 'Pipeline Comercial Kanban',
+    shortLabel: 'Pipeline Kanban',
+    desc: 'Etapas de venta, filtros por canal y métricas de cierre',
+    icon: Kanban
+  },
+  {
+    key: 'prospector',
+    label: 'Prospectador Web Outbound',
+    shortLabel: 'Prospectador Outbound',
+    desc: 'Búsqueda Google Maps B2B, reactivador de bases y guiones',
+    icon: Compass
+  },
+  {
+    key: 'agentStudio',
+    label: 'Estudio del Agente IA (Gemini 2.5)',
+    shortLabel: 'Estudio IA',
+    desc: 'Prompts, FAQs del sector y cualificación autónoma',
+    icon: Sparkles
+  },
+  {
+    key: 'integrations',
+    label: 'Hub de Conexiones & Pauta Ads',
+    shortLabel: 'Conexiones Ads & CRM',
+    desc: 'Meta Ads, Google Ads, TikTok Ads, Webhooks CRM y Maps Key',
+    icon: Share2
+  }
+];
 
 const INDUSTRY_OPTIONS: Array<{
   id: IndustryTemplateId;
@@ -155,6 +215,141 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
   const [editWlColor, setEditWlColor] = useState('#F59E0B');
   const [editWlSecondaryColor, setEditWlSecondaryColor] = useState('#0F172A');
 
+  // Plan & Modules State (Create)
+  const [newPlan, setNewPlan] = useState<TenantPlanId>('pro');
+  const [newModules, setNewModules] = useState<TenantModulesConfig>({
+    inbox: true,
+    pipeline: true,
+    prospector: true,
+    agentStudio: true,
+    integrations: false
+  });
+
+  // Plan & Modules State (Edit)
+  const [editPlan, setEditPlan] = useState<TenantPlanId>('pro');
+  const [editModules, setEditModules] = useState<TenantModulesConfig>({
+    inbox: true,
+    pipeline: true,
+    prospector: true,
+    agentStudio: true,
+    integrations: false
+  });
+
+  // Quick Plan Modal State
+  const [quickPlanTenant, setQuickPlanTenant] = useState<TenantAccountSummary | null>(null);
+  const [quickPlan, setQuickPlan] = useState<TenantPlanId>('pro');
+  const [quickModules, setQuickModules] = useState<TenantModulesConfig>({
+    inbox: true,
+    pipeline: true,
+    prospector: true,
+    agentStudio: true,
+    integrations: false
+  });
+
+  const detectMatchingPlan = (m: TenantModulesConfig): TenantPlanId => {
+    if (
+      m.inbox === PLAN_PRESETS.enterprise.modules.inbox &&
+      m.pipeline === PLAN_PRESETS.enterprise.modules.pipeline &&
+      m.prospector === PLAN_PRESETS.enterprise.modules.prospector &&
+      m.agentStudio === PLAN_PRESETS.enterprise.modules.agentStudio &&
+      m.integrations === PLAN_PRESETS.enterprise.modules.integrations
+    ) {
+      return 'enterprise';
+    }
+    if (
+      m.inbox === PLAN_PRESETS.pro.modules.inbox &&
+      m.pipeline === PLAN_PRESETS.pro.modules.pipeline &&
+      m.prospector === PLAN_PRESETS.pro.modules.prospector &&
+      m.agentStudio === PLAN_PRESETS.pro.modules.agentStudio &&
+      m.integrations === PLAN_PRESETS.pro.modules.integrations
+    ) {
+      return 'pro';
+    }
+    if (
+      m.inbox === PLAN_PRESETS.starter.modules.inbox &&
+      m.pipeline === PLAN_PRESETS.starter.modules.pipeline &&
+      m.prospector === PLAN_PRESETS.starter.modules.prospector &&
+      m.agentStudio === PLAN_PRESETS.starter.modules.agentStudio &&
+      m.integrations === PLAN_PRESETS.starter.modules.integrations
+    ) {
+      return 'starter';
+    }
+    return 'custom';
+  };
+
+  const handleSelectNewPlan = (p: TenantPlanId) => {
+    setNewPlan(p);
+    if (p !== 'custom') {
+      setNewModules({ ...PLAN_PRESETS[p].modules });
+    }
+  };
+
+  const handleToggleNewModule = (modKey: keyof TenantModulesConfig) => {
+    setNewModules((prev) => {
+      const next = { ...prev, [modKey]: !prev[modKey] };
+      setNewPlan(detectMatchingPlan(next));
+      return next;
+    });
+  };
+
+  const handleSelectEditPlan = (p: TenantPlanId) => {
+    setEditPlan(p);
+    if (p !== 'custom') {
+      setEditModules({ ...PLAN_PRESETS[p].modules });
+    }
+  };
+
+  const handleToggleEditModule = (modKey: keyof TenantModulesConfig) => {
+    setEditModules((prev) => {
+      const next = { ...prev, [modKey]: !prev[modKey] };
+      setEditPlan(detectMatchingPlan(next));
+      return next;
+    });
+  };
+
+  const handleOpenQuickPlan = (t: TenantAccountSummary) => {
+    const plan = t.plan || 'pro';
+    const mods = t.modules || PLAN_PRESETS[plan]?.modules || {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: false
+    };
+    setQuickPlanTenant(t);
+    setQuickPlan(plan);
+    setQuickModules({ ...mods });
+  };
+
+  const handleSelectQuickPlan = (p: TenantPlanId) => {
+    setQuickPlan(p);
+    if (p !== 'custom') {
+      setQuickModules({ ...PLAN_PRESETS[p].modules });
+    }
+  };
+
+  const handleToggleQuickModule = (modKey: keyof TenantModulesConfig) => {
+    setQuickModules((prev) => {
+      const next = { ...prev, [modKey]: !prev[modKey] };
+      setQuickPlan(detectMatchingPlan(next));
+      return next;
+    });
+  };
+
+  const handleQuickPlanSave = async () => {
+    if (!quickPlanTenant) return;
+    setIsSubmitting(true);
+    try {
+      await onUpdateTenant(quickPlanTenant.id, {
+        plan: quickPlan,
+        modules: quickModules
+      });
+      setQuickPlanTenant(null);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const totalLeads = tenants.reduce((acc, t) => acc + (t.leadsCount || 0), 0);
   const totalAppointments = tenants.reduce((acc, t) => acc + (t.appointmentsCount || 0), 0);
   const activeCount = tenants.filter((t) => t.status === 'active').length;
@@ -196,6 +391,15 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
     setEditWlLogoUrl(t.whiteLabel?.logoUrl || '');
     setEditWlColor(t.whiteLabel?.accentColor || '#F59E0B');
     setEditWlSecondaryColor(t.whiteLabel?.secondaryColor || '#0F172A');
+    const p = t.plan || 'pro';
+    setEditPlan(p);
+    setEditModules(t.modules || PLAN_PRESETS[p]?.modules || {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: false
+    });
   };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -209,6 +413,8 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         password: newPassword.trim(),
         industry: newIndustry,
         currency: newCurrency,
+        plan: newPlan,
+        modules: newModules,
         whiteLabel: {
           enabled: newWlEnabled,
           brandName: newWlBrandName.trim() || newName.trim(),
@@ -242,6 +448,8 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         email: editEmail.trim().toLowerCase(),
         password: editPassword.trim() || undefined,
         currency: editCurrency,
+        plan: editPlan,
+        modules: editModules,
         whiteLabel: {
           enabled: editWlEnabled,
           brandName: editWlBrandName.trim() || editName.trim(),
@@ -457,6 +665,77 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                 </div>
               </div>
 
+              {/* Plan Comercial & Módulos Habilitados */}
+              {(() => {
+                const planKey = tenant.plan || 'pro';
+                const preset = PLAN_PRESETS[planKey] || PLAN_PRESETS.pro;
+                const mods = tenant.modules || preset.modules;
+
+                return (
+                  <div className="space-y-2 p-3 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200/70 dark:border-slate-800/80">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase text-slate-400">
+                          Plan Comercial:
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-extrabold flex items-center gap-1.5 ${
+                          planKey === 'enterprise'
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
+                            : planKey === 'starter'
+                            ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                            : planKey === 'custom'
+                            ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25'
+                            : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25'
+                        }`}>
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>{preset.name}</span>
+                          {preset.priceMonthlyUSD > 0 ? (
+                            <span className="font-mono text-[10px]">(${preset.priceMonthlyUSD}/mes)</span>
+                          ) : (
+                            <span className="text-[9px]">A Medida</span>
+                          )}
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => handleOpenQuickPlan(tenant)}
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] transition-all cursor-pointer shadow-xs"
+                      >
+                        <Sliders className="w-3 h-3" />
+                        <span>Habilitar Módulos & Planes</span>
+                      </button>
+                    </div>
+
+                    {/* 5 Modules Active Status Indicators */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 pt-1">
+                      {MODULE_KEYS.map((mod) => {
+                        const isModActive = mods[mod.key] !== false;
+                        const ModIcon = mod.icon;
+                        return (
+                          <div
+                            key={mod.key}
+                            title={`${mod.label}: ${isModActive ? 'Habilitado' : 'Deshabilitado'}`}
+                            className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-medium border transition-colors ${
+                              isModActive
+                                ? 'bg-white dark:bg-[#131B2A] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                                : 'bg-slate-100/50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 border-dashed border-slate-200 dark:border-slate-800 opacity-60'
+                            }`}
+                          >
+                            <ModIcon className={`w-3 h-3 shrink-0 ${isModActive ? 'text-amber-500' : 'text-slate-400'}`} />
+                            <span className="truncate flex-1">{mod.shortLabel}</span>
+                            {isModActive ? (
+                              <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500 shrink-0" />
+                            ) : (
+                              <XCircle className="w-2.5 h-2.5 text-rose-500 shrink-0" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Middle Row: Isolated Database Telemetry & Client Credentials */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200/70 dark:border-slate-800/80 text-xs">
                 {/* Physical DB Box */}
@@ -664,6 +943,96 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                     placeholder="Ej: Maya2026*"
                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-amber-500"
                   />
+                </div>
+              </div>
+
+              {/* Plan de Suscripción & Módulos Habilitados */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <div>
+                      <span className="font-bold text-slate-900 dark:text-white block">
+                        Plan de Suscripción & Módulos Habilitados
+                      </span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Selecciona un plan o personaliza qué herramientas tiene activas este cliente
+                      </span>
+                    </div>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    newPlan === 'enterprise' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' :
+                    newPlan === 'starter' ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300' :
+                    newPlan === 'custom' ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30' :
+                    'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                  }`}>
+                    {PLAN_PRESETS[newPlan]?.name || 'Plan Pro'}
+                  </span>
+                </div>
+
+                {/* Plan Selector Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(['starter', 'pro', 'enterprise', 'custom'] as TenantPlanId[]).map((planKey) => {
+                    const preset = PLAN_PRESETS[planKey];
+                    const isSelected = newPlan === planKey;
+                    return (
+                      <button
+                        type="button"
+                        key={planKey}
+                        onClick={() => handleSelectNewPlan(planKey)}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-500/10 border-amber-500 ring-1 ring-amber-500/50'
+                            : 'bg-white dark:bg-[#131B2A] border-slate-200 dark:border-slate-800 hover:border-slate-400'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span className="font-bold text-[11px] text-slate-900 dark:text-white truncate">
+                            {preset.name}
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold text-xs text-amber-600 dark:text-amber-400 block">
+                          {preset.priceMonthlyUSD > 0 ? `$${preset.priceMonthlyUSD}/mes` : 'Variable'}
+                        </span>
+                        <span className="text-[9px] text-slate-500 dark:text-slate-400 block line-clamp-1 mt-0.5">
+                          {preset.tagline}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 5 Module Toggles */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                    Módulos Individuales (Activar / Desactivar):
+                  </span>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {MODULE_KEYS.map((mod) => (
+                      <label
+                        key={mod.key}
+                        className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#131B2A] border border-slate-200/80 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <mod.icon className="w-4 h-4 text-amber-500 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="font-bold text-[11px] text-slate-900 dark:text-white block truncate">
+                              {mod.label}
+                            </span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
+                              {mod.desc}
+                            </span>
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={newModules[mod.key]}
+                          onChange={() => handleToggleNewModule(mod.key)}
+                          className="w-4 h-4 accent-amber-500 rounded cursor-pointer shrink-0 ml-2"
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -911,6 +1280,127 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         </div>
       )}
 
+      {/* QUICK MODAL: MANAGE PLAN & MODULES FOR TENANT */}
+      {quickPlanTenant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-xl bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-[#0D131F]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                  <Sliders className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                    Habilitar Módulos & Planes · {quickPlanTenant.name}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Ajusta los módulos disponibles y el plan de suscripción de este cliente
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setQuickPlanTenant(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-4 text-xs">
+              {/* Plan Presets */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-2">
+                  Selecciona el Plan Comercial:
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(['starter', 'pro', 'enterprise', 'custom'] as TenantPlanId[]).map((planKey) => {
+                    const preset = PLAN_PRESETS[planKey];
+                    const isSelected = quickPlan === planKey;
+                    return (
+                      <button
+                        type="button"
+                        key={planKey}
+                        onClick={() => handleSelectQuickPlan(planKey)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-500/50'
+                            : 'bg-slate-50 dark:bg-[#0D131F] border-slate-200 dark:border-slate-800 hover:border-slate-400'
+                        }`}
+                      >
+                        <span className="font-bold text-xs text-slate-900 dark:text-white block truncate mb-0.5">
+                          {preset.name}
+                        </span>
+                        <span className="font-mono font-bold text-xs text-amber-600 dark:text-amber-400 block">
+                          {preset.priceMonthlyUSD > 0 ? `$${preset.priceMonthlyUSD}/mes` : 'Variable'}
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block line-clamp-1 mt-1">
+                          {preset.tagline}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Module Switches */}
+              <div className="space-y-2 pt-2">
+                <label className="block font-bold text-slate-700 dark:text-slate-300">
+                  Módulos Habilitados para este Cliente:
+                </label>
+                <div className="space-y-2">
+                  {MODULE_KEYS.map((mod) => (
+                    <label
+                      key={mod.key}
+                      className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="p-2 rounded-lg bg-white dark:bg-[#131B2A] border border-slate-200 dark:border-slate-800 text-amber-500">
+                          <mod.icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-bold text-xs text-slate-900 dark:text-white block">
+                            {mod.label}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                            {mod.desc}
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={quickModules[mod.key]}
+                        onChange={() => handleToggleQuickModule(mod.key)}
+                        className="w-5 h-5 accent-amber-500 rounded cursor-pointer shrink-0 ml-3"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setQuickPlanTenant(null)}
+                  className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickPlanSave}
+                  disabled={isSubmitting}
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm cursor-pointer"
+                >
+                  {isSubmitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Aplicar Plan & Módulos</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL: EDIT TENANT CREDENTIALS, LOGO & WHITE-LABEL HEX COLORS */}
       {editingTenant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-fade-in">
@@ -1144,6 +1634,96 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                     </div>
                   </div>
                 )}
+              </div>
+
+              {/* Plan de Suscripción & Módulos Habilitados (Edición) */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0D131F] border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <div>
+                      <span className="font-bold text-slate-900 dark:text-white block">
+                        Plan Comercial & Módulos Asignados
+                      </span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Modifica el paquete contratado o activa herramientas individuales
+                      </span>
+                    </div>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    editPlan === 'enterprise' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' :
+                    editPlan === 'starter' ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300' :
+                    editPlan === 'custom' ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30' :
+                    'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                  }`}>
+                    {PLAN_PRESETS[editPlan]?.name || 'Plan Pro'}
+                  </span>
+                </div>
+
+                {/* Plan Selector Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(['starter', 'pro', 'enterprise', 'custom'] as TenantPlanId[]).map((planKey) => {
+                    const preset = PLAN_PRESETS[planKey];
+                    const isSelected = editPlan === planKey;
+                    return (
+                      <button
+                        type="button"
+                        key={planKey}
+                        onClick={() => handleSelectEditPlan(planKey)}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-500/10 border-amber-500 ring-1 ring-amber-500/50'
+                            : 'bg-white dark:bg-[#131B2A] border-slate-200 dark:border-slate-800 hover:border-slate-400'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span className="font-bold text-[11px] text-slate-900 dark:text-white truncate">
+                            {preset.name}
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold text-xs text-amber-600 dark:text-amber-400 block">
+                          {preset.priceMonthlyUSD > 0 ? `$${preset.priceMonthlyUSD}/mes` : 'Variable'}
+                        </span>
+                        <span className="text-[9px] text-slate-500 dark:text-slate-400 block line-clamp-1 mt-0.5">
+                          {preset.tagline}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 5 Module Toggles */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                    Módulos Individuales (Activar / Desactivar):
+                  </span>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {MODULE_KEYS.map((mod) => (
+                      <label
+                        key={mod.key}
+                        className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#131B2A] border border-slate-200/80 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <mod.icon className="w-4 h-4 text-amber-500 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="font-bold text-[11px] text-slate-900 dark:text-white block truncate">
+                              {mod.label}
+                            </span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
+                              {mod.desc}
+                            </span>
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={editModules[mod.key]}
+                          onChange={() => handleToggleEditModule(mod.key)}
+                          className="w-4 h-4 accent-amber-500 rounded cursor-pointer shrink-0 ml-2"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">

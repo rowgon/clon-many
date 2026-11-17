@@ -31,6 +31,111 @@ export interface WhiteLabelBranding {
   secondaryColor?: string;
 }
 
+export type TenantPlanId = 'starter' | 'pro' | 'enterprise' | 'custom';
+
+export interface TenantModulesConfig {
+  inbox: boolean;        // Bandeja Omnicanal Inbound (WhatsApp / Web / Redes)
+  pipeline: boolean;     // Pipeline Comercial Kanban
+  prospector: boolean;   // Prospectador Web Outbound (Maps, Bases, Redes, Guiones)
+  agentStudio: boolean;  // Estudio del Agente IA (Gemini 2.5 Flash)
+  integrations: boolean; // Hub de Conexiones & Ads (Meta, Google, TikTok, CRM)
+}
+
+export const PLAN_PRESETS: Record<TenantPlanId, {
+  id: TenantPlanId;
+  name: string;
+  badge: string;
+  tagline: string;
+  priceMonthlyUSD: number;
+  color: string;
+  modules: TenantModulesConfig;
+  features: string[];
+}> = {
+  starter: {
+    id: 'starter',
+    name: 'Plan Starter',
+    badge: 'Básico',
+    tagline: 'Atención Inbound esencial para agentes individuales',
+    priceMonthlyUSD: 29,
+    color: 'slate',
+    modules: {
+      inbox: true,
+      pipeline: true,
+      prospector: false,
+      agentStudio: false,
+      integrations: false
+    },
+    features: [
+      'Bandeja Omnicanal WhatsApp & Web',
+      'Pipeline Comercial Kanban',
+      'Base de datos física independiente',
+      'Seguimientos y notas manuales'
+    ]
+  },
+  pro: {
+    id: 'pro',
+    name: 'Plan Pro / Growth',
+    badge: 'Recomendado',
+    tagline: 'Inbound + Prospectador Web Outbound + Agente Gemini 2.5',
+    priceMonthlyUSD: 79,
+    color: 'amber',
+    modules: {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: false
+    },
+    features: [
+      'Todo lo del Plan Starter',
+      'Prospectador Web Outbound (Maps, Bases de datos, Redes)',
+      'Estudio del Agente IA con Gemini 2.5 Flash',
+      'Biblioteca de guiones de venta y tareas programadas',
+      'Cualificación autónoma de prospectos'
+    ]
+  },
+  enterprise: {
+    id: 'enterprise',
+    name: 'Plan Enterprise / Agencia',
+    badge: 'Todo Incluido',
+    tagline: 'Suite completa omnicanal, pauta publicitaria y webhooks CRM',
+    priceMonthlyUSD: 149,
+    color: 'emerald',
+    modules: {
+      inbox: true,
+      pipeline: true,
+      prospector: true,
+      agentStudio: true,
+      integrations: true
+    },
+    features: [
+      'Todo lo del Plan Pro',
+      'Hub de Conexiones & Ads (Meta Ads, Google Ads, TikTok)',
+      'Google Maps Places API integrada para B2B',
+      'Sincronización Webhook CRM (Odoo / Perfex / Custom)',
+      'Marca Blanca (White-Label) completa con logo propio'
+    ]
+  },
+  custom: {
+    id: 'custom',
+    name: 'Plan Personalizado',
+    badge: 'A Medida',
+    tagline: 'Selección quirúrgica de módulos según contrato',
+    priceMonthlyUSD: 0,
+    color: 'blue',
+    modules: {
+      inbox: true,
+      pipeline: true,
+      prospector: false,
+      agentStudio: false,
+      integrations: false
+    },
+    features: [
+      'Módulos habilitados manualmente por el Super Administrador'
+    ]
+  }
+};
+
 export interface TenantAccountSummary {
   id: string;
   name: string;
@@ -39,6 +144,8 @@ export interface TenantAccountSummary {
   status: 'active' | 'suspended';
   industry: IndustryTemplateId;
   currency: 'USD' | 'MXN' | 'BS';
+  plan?: TenantPlanId;
+  modules?: TenantModulesConfig;
   dbFilePath: string;
   dbSizeBytes: number;
   dbStatus: 'healthy' | 'recovered_from_backup' | 'error';
@@ -238,6 +345,8 @@ export interface TenantSettings {
   name: string;
   specialization: 'real_estate_mexico' | 'general_agency';
   currency: 'USD' | 'MXN' | 'BS';
+  plan?: TenantPlanId;
+  modules?: TenantModulesConfig;
   whiteLabel?: WhiteLabelBranding;
   agent: AgentTraining;
   meta: MetaSettings;
