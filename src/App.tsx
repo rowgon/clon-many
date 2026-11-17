@@ -8,7 +8,6 @@ import { WebProspector } from './components/ARM/WebProspector';
 import { ManualGuideModal } from './components/ARM/ManualGuideModal';
 import { SuperAdminTenants } from './components/ARM/SuperAdminTenants';
 import { LoginModal } from './components/ARM/LoginModal';
-import { UpgradeRequiredView } from './components/ARM/UpgradeRequiredView';
 import { LegalComplianceModal, LegalTabId } from './components/ARM/LegalComplianceModal';
 import { CookieConsentBanner } from './components/ARM/CookieConsentBanner';
 import { playArmSound } from './utils/audioAlert';
@@ -485,6 +484,34 @@ export function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDark]);
+
+  // Guard client navigation: automatically redirect to first available module if tab is disabled or unauthorized
+  useEffect(() => {
+    if (session.role === 'super_admin') return;
+    const isTabDisabled =
+      (activeTab === 'inbox' && settings.modules?.inbox === false) ||
+      (activeTab === 'pipeline' && settings.modules?.pipeline === false) ||
+      (activeTab === 'prospector' && settings.modules?.prospector === false) ||
+      (activeTab === 'agent' && settings.modules?.agentStudio === false) ||
+      (activeTab === 'integrations' && settings.modules?.integrations === false) ||
+      activeTab === 'tenants';
+
+    if (isTabDisabled) {
+      if (settings.modules?.inbox !== false) {
+        setActiveTab('inbox');
+      } else if (settings.modules?.pipeline !== false) {
+        setActiveTab('pipeline');
+      } else if (settings.modules?.prospector !== false) {
+        setActiveTab('prospector');
+      } else if (settings.modules?.agentStudio !== false) {
+        setActiveTab('agent');
+      } else if (settings.modules?.integrations !== false) {
+        setActiveTab('integrations');
+      } else {
+        setActiveTab('inbox');
+      }
+    }
+  }, [activeTab, session.role, settings.modules]);
 
   // Load Master DB tenants list (Strictly for Super Admin)
   const fetchTenantsList = useCallback(async () => {
@@ -1260,20 +1287,6 @@ export function App() {
         </header>
 
         <main className="flex-1">
-          {session.role !== 'super_admin' &&
-            ((activeTab === 'inbox' && settings.modules?.inbox === false) ||
-              (activeTab === 'pipeline' && settings.modules?.pipeline === false) ||
-              (activeTab === 'prospector' && settings.modules?.prospector === false) ||
-              (activeTab === 'agent' && settings.modules?.agentStudio === false) ||
-              (activeTab === 'integrations' && settings.modules?.integrations === false)) && (
-              <UpgradeRequiredView
-                tab={activeTab}
-                currentPlan={settings.plan || 'starter'}
-                clientName={settings.name || 'Tu Empresa'}
-                onGoToInbox={() => setActiveTab('inbox')}
-              />
-            )}
-
           {activeTab === 'tenants' && session.role === 'super_admin' && (
             <SuperAdminTenants
               tenants={tenants}

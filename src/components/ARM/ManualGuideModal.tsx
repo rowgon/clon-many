@@ -290,17 +290,20 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                   </p>
                   <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
                     <li>
-                      En la parte inferior del menú lateral (o en el botón superior en móvil), haz clic en la tarjeta de sesión <strong>[Acceso Cliente / Super Admin] &rarr; Cambiar</strong>.
+                      En la parte inferior del menú lateral, haz clic en tu tarjeta de sesión <strong>[Modo Super Admin] &rarr; Cambiar</strong> (o pulsa <strong>Salir</strong> si estás en una sesión de cliente).
                     </li>
                     <li>
-                      En la ventana emergente, pulsa el botón rápido <strong>👑 Super Admin</strong> o introduce manualmente:
+                      En el formulario de acceso, introduce tus credenciales de Super Administrador:
                       <br />
                       &bull; Correo: <code>admin@plataforma.com</code> (o cualquiera con &apos;admin&apos;)
                       <br />
                       &bull; Contraseña: <code>admin2026</code>
                     </li>
                     <li>
-                      Al iniciar sesión, aparecerá la pestaña <strong>🏢 Clientes &amp; Planes BD</strong> en la barra de navegación, dándote control absoluto sobre todas las bases de datos y módulos.
+                      Al iniciar sesión, se habilitará la pestaña exclusiva <strong>🏢 Clientes &amp; Planes BD</strong> en la barra de navegación, dándote control absoluto sobre todas las bases de datos y módulos.
+                    </li>
+                    <li>
+                      Dentro de esa pestaña, pulsa el botón <strong>⚡ Habilitar Módulos &amp; Planes</strong> en la tarjeta de cualquier cliente para encender o apagar módulos de forma individual según el paquete contratado. Los clientes jamás verán este modal ni los módulos inactivos en su panel.
                     </li>
                   </ol>
                 </div>
