@@ -1,0 +1,21 @@
+# ChatNova ARM / ClonMany - Configuración Apache para despliegue local y producción
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /ClonMany/
+
+    # Si se solicita un archivo real que exista dentro de dist/, permitirlo
+    RewriteCond %{DOCUMENT_ROOT}/ClonMany/dist/%{REQUEST_URI} -f
+    RewriteRule ^(.*)$ dist/$1 [L]
+
+    # Servir assets directamente desde dist/assets/
+    RewriteRule ^assets/(.*)$ dist/assets/$1 [L]
+
+    # Para la raíz de /ClonMany/ o /ClonMany/index.html, servir directamente dist/index.html
+    RewriteRule ^$ dist/index.html [L]
+    RewriteRule ^index\.html$ dist/index.html [L]
+
+    # Rutas SPA: Si la ruta solicitada no es un archivo ni directorio real, enviar a dist/index.html
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ dist/index.html [L]
+</IfModule>
