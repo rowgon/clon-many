@@ -10,6 +10,8 @@ import { TenantAccountSummary, AuthSession } from '../../types/arm';
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
+  canClose?: boolean;
+  brandName?: string;
   session?: AuthSession | null;
   tenants?: TenantAccountSummary[];
   onLogin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -18,6 +20,8 @@ interface LoginModalProps {
 export const LoginModal: React.FC<LoginModalProps> = ({
   isOpen,
   onClose,
+  canClose = true,
+  brandName = 'A4R ARM',
   onLogin
 }) => {
   const [email, setEmail] = useState('');
@@ -46,7 +50,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in ${
+      canClose ? 'bg-slate-950/80 backdrop-blur-sm' : 'bg-[#090D16]'
+    }`}>
       <div className="w-full max-w-md bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-[#0D131F]">
@@ -56,19 +62,21 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                Acceso a la Plataforma ARM
+                Acceso a {brandName}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Inicia sesión con tus credenciales asignadas
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {canClose && (
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Form */}

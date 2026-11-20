@@ -171,11 +171,30 @@ export function App() {
     setLegalModalState({ isOpen: true, tab });
   };
 
-  const [session, setSession] = useState<AuthSession>({
-    role: 'super_admin',
-    userEmail: 'admin@plataforma.com',
-    userName: 'Super Administrador',
-    activeTenantId: 'default'
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('arm_auth_session_v1'));
+    } catch {
+      return false;
+    }
+  });
+
+  const [session, setSession] = useState<AuthSession>(() => {
+    try {
+      const raw = localStorage.getItem('arm_auth_session_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.session) return parsed.session;
+      }
+    } catch {
+      // ignore
+    }
+    return {
+      role: 'tenant_client',
+      userEmail: '',
+      userName: '',
+      activeTenantId: 'default'
+    };
   });
 
   const [tenants, setTenants] = useState<TenantAccountSummary[]>(INITIAL_TENANTS);
@@ -348,12 +367,14 @@ export function App() {
   );
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetchTenantsList();
-  }, [fetchTenantsList]);
+  }, [isAuthenticated, fetchTenantsList]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetchTenantState(session.activeTenantId);
-  }, [session.activeTenantId, fetchTenantState]);
+  }, [isAuthenticated, session.activeTenantId, fetchTenantState]);
 
   const handleSwitchTenant = (tenantId: string) => {
     setSession((prev) => ({
@@ -424,6 +445,31 @@ export function App() {
     }
   };
 
+  const saveAuthStorage = (nextSession: AuthSession, token: string | null) => {
+    try {
+      localStorage.setItem('arm_auth_session_v1', JSON.stringify({ session: nextSession, token }));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem('arm_auth_session_v1');
+    } catch {
+      // ignore
+    }
+    setAuthToken(null);
+    setIsAuthenticated(false);
+    setSession({
+      role: 'tenant_client',
+      userEmail: '',
+      userName: '',
+      activeTenantId: 'default'
+    });
+    setActiveTab('today');
+  };
+
   const handleLogin = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
     try {
       const res = await fetch('/api/auth/login', {
@@ -439,19 +485,24 @@ export function App() {
         setAuthToken(data.token);
       }
       setSession(data.session);
+      setIsAuthenticated(true);
+      saveAuthStorage(data.session, data.token || null);
       if (data.session.role === 'tenant_client') {
-        setActiveTab('inbox');
+        setActiveTab('today');
       }
       return { ok: true };
     } catch {
       // Local fallback authentication
       if (email.toLowerCase().includes('admin') && password === 'admin2026') {
-        setSession({
+        const nextSession: AuthSession = {
           role: 'super_admin',
           userEmail: email,
           userName: 'Super Administrador',
           activeTenantId: 'default'
-        });
+        };
+        setSession(nextSession);
+        setIsAuthenticated(true);
+        saveAuthStorage(nextSession, null);
         return { ok: true };
       }
       const match = tenants.find(
@@ -461,13 +512,16 @@ export function App() {
         if (match.status === 'suspended') {
           return { ok: false, error: 'Esta cuenta se encuentra suspendida por el administrador.' };
         }
-        setSession({
+        const nextSession: AuthSession = {
           role: 'tenant_client',
           userEmail: match.email,
           userName: match.name,
           activeTenantId: match.id
-        });
-        setActiveTab('inbox');
+        };
+        setSession(nextSession);
+        setIsAuthenticated(true);
+        saveAuthStorage(nextSession, null);
+        setActiveTab('today');
         return { ok: true };
       }
       return { ok: false, error: 'Usuario o contraseña incorrectos.' };
@@ -1099,6 +1153,7 @@ export function App() {
 
   // Show guided step-by-step onboarding modal automatically on first visit for each workspace/user
   useEffect(() => {
+    if (!isAuthenticated) return;
     try {
       const key = `arm_onboarding_done_${session.activeTenantId}`;
       if (localStorage.getItem(key) !== 'true') {
@@ -1107,7 +1162,7 @@ export function App() {
     } catch {
       // ignore storage errors
     }
-  }, [session.activeTenantId]);
+  }, [isAuthenticated, session.activeTenantId]);
 
   const handleCloseOnboarding = (dontShowAgain: boolean) => {
     setIsOnboardingOpen(false);
@@ -1119,6 +1174,22 @@ export function App() {
       }
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#090D16] text-slate-100">
+        <LoginModal
+          isOpen={true}
+          canClose={false}
+          brandName={activeBrandName}
+          onClose={() => {}}
+          session={session}
+          tenants={tenants}
+          onLogin={handleLogin}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors">
@@ -1138,6 +1209,7 @@ export function App() {
         onOpenManual={() => setIsManualOpen(true)}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}
         onOpenLogin={() => setIsLoginOpen(true)}
+        onLogout={handleLogout}
         onOpenLegal={() => handleOpenLegal('ai_policy')}
       />
 

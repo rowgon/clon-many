@@ -46,6 +46,7 @@ interface NavbarProps {
   onOpenManual?: () => void;
   onOpenOnboarding?: () => void;
   onOpenLogin?: () => void;
+  onLogout?: () => void;
   onOpenLegal?: () => void;
 }
 
@@ -65,6 +66,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenManual,
   onOpenOnboarding,
   onOpenLogin,
+  onLogout,
   onOpenLegal
 }) => {
   const isRealEstate = settings.specialization === 'real_estate_mexico';
@@ -490,11 +492,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Sidebar Footer: Role Session, Manual Guide, Legal/AI & System Status */}
         <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2 bg-slate-50/50 dark:bg-[#0A0E17]">
-          {isSuperAdmin && onOpenLogin && (
-            <button
-              onClick={onOpenLogin}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#131B2A] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 text-xs transition-all cursor-pointer"
-            >
+          {isSuperAdmin && (
+            <div className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#131B2A] border border-slate-200/80 dark:border-slate-800 text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <ShieldCheck className="w-4 h-4 text-amber-500 shrink-0" />
                 <div className="text-left min-w-0">
@@ -506,10 +505,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                 </div>
               </div>
-              <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0">
-                Cambiar
-              </span>
-            </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {onOpenLogin && (
+                  <button
+                    onClick={onOpenLogin}
+                    className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                  >
+                    Cambiar
+                  </button>
+                )}
+                {onLogout && (
+                  <button
+                    onClick={onLogout}
+                    className="text-[10px] font-semibold text-slate-400 hover:text-rose-500 cursor-pointer"
+                    title="Cerrar sesión"
+                  >
+                    Salir
+                  </button>
+                )}
+              </div>
+            </div>
           )}
 
           {!isSuperAdmin && (
@@ -534,10 +549,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                 </div>
               </div>
-              {onOpenLogin && (
+              {(onLogout || onOpenLogin) && (
                 <button
-                  onClick={onOpenLogin}
-                  className="text-[10px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0 ml-1"
+                  onClick={onLogout || onOpenLogin}
+                  className="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition-colors cursor-pointer shrink-0 ml-1"
                   title="Cerrar sesión"
                 >
                   Salir
