@@ -12,6 +12,7 @@ import { SuperAdminTenants } from './components/ARM/SuperAdminTenants';
 import { LoginModal } from './components/ARM/LoginModal';
 import { LegalComplianceModal, LegalTabId } from './components/ARM/LegalComplianceModal';
 import { CookieConsentBanner } from './components/ARM/CookieConsentBanner';
+import { OnboardingWizardModal } from './components/ARM/OnboardingWizardModal';
 import { playArmSound } from './utils/audioAlert';
 import { 
   Lead, 
@@ -179,36 +180,6 @@ const INITIAL_TENANTS: TenantAccountSummary[] = [
       brandName: 'A4R ARM',
       brandSubtitle: 'Agentic Relationship Mgmt',
       accentColor: '#F59E0B'
-    }
-  },
-  {
-    id: 'tulum-luxury',
-    name: 'Mayan Luxury Brokers Tulum',
-    email: 'direccion@mayanluxury.mx',
-    password: 'tulum2026',
-    status: 'active',
-    industry: 'real_estate_mexico',
-    currency: 'USD',
-    plan: 'pro',
-    modules: {
-      inbox: true,
-      pipeline: true,
-      prospector: true,
-      agentStudio: true,
-      integrations: false
-    },
-    dbFilePath: 'data/tenants/tulum-luxury.db.json',
-    dbSizeBytes: 12288,
-    dbStatus: 'healthy',
-    lastBackupAt: new Date().toISOString(),
-    createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-    leadsCount: 2,
-    appointmentsCount: 1,
-    whiteLabel: {
-      enabled: true,
-      brandName: 'Mayan Luxury AI',
-      brandSubtitle: 'Portal Exclusivo Brokers Tulum',
-      accentColor: '#10B981'
     }
   }
 ];
@@ -421,6 +392,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ArmNavTab>('today');
   const [isDark, setIsDark] = useState(true);
   const [isManualOpen, setIsManualOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [legalModalState, setLegalModalState] = useState<{ isOpen: boolean; tab: LegalTabId }>({
@@ -1382,6 +1354,29 @@ export function App() {
     ? settings.whiteLabel.brandName
     : 'A4R ARM';
 
+  // Show guided step-by-step onboarding modal automatically on first visit for each workspace/user
+  useEffect(() => {
+    try {
+      const key = `arm_onboarding_done_${session.activeTenantId}`;
+      if (localStorage.getItem(key) !== 'true') {
+        setIsOnboardingOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [session.activeTenantId]);
+
+  const handleCloseOnboarding = (dontShowAgain: boolean) => {
+    setIsOnboardingOpen(false);
+    if (dontShowAgain) {
+      try {
+        localStorage.setItem(`arm_onboarding_done_${session.activeTenantId}`, 'true');
+      } catch {
+        // ignore
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors">
       <Navbar
@@ -1397,6 +1392,7 @@ export function App() {
         tenants={tenants}
         onSwitchTenant={handleSwitchTenant}
         onOpenManual={() => setIsManualOpen(true)}
+        onOpenOnboarding={() => setIsOnboardingOpen(true)}
         onOpenLogin={() => setIsLoginOpen(true)}
         onOpenLegal={() => handleOpenLegal('ai_policy')}
       />
@@ -1600,6 +1596,16 @@ export function App() {
         specialization={settings.specialization}
         role={session.role}
         brandName={activeBrandName}
+      />
+
+      {/* First-Time Step-by-Step Guided Onboarding Modal */}
+      <OnboardingWizardModal
+        isOpen={isOnboardingOpen}
+        onClose={handleCloseOnboarding}
+        onNavigate={(tab) => setActiveTab(tab)}
+        brandName={activeBrandName}
+        userName={session.userName}
+        companyName={settings.name}
       />
 
       {/* Multi-Tenant Login & Role Switcher Modal */}

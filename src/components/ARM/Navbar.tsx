@@ -19,7 +19,8 @@ import {
   KeyRound,
   Scale,
   Compass,
-  Lock
+  Lock,
+  UserPlus
 } from 'lucide-react';
 import { TenantSettings, AuthSession, TenantAccountSummary, PLAN_PRESETS } from '../../types/arm';
 
@@ -38,6 +39,7 @@ interface NavbarProps {
   tenants: TenantAccountSummary[];
   onSwitchTenant: (tenantId: string) => void;
   onOpenManual?: () => void;
+  onOpenOnboarding?: () => void;
   onOpenLogin?: () => void;
   onOpenLegal?: () => void;
 }
@@ -55,6 +57,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   tenants,
   onSwitchTenant,
   onOpenManual,
+  onOpenOnboarding,
   onOpenLogin,
   onOpenLegal
 }) => {
@@ -352,6 +355,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
               <span className="text-emerald-500 font-semibold shrink-0">Aislada</span>
             </div>
+
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('tenants')}
+                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shadow-xs transition-all cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                <span>+ Agregar / Gestionar Clientes</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -522,6 +536,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               )}
             </div>
+          )}
+
+          {onOpenOnboarding && (
+            <button
+              onClick={onOpenOnboarding}
+              className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 transition-all cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+              <span>Guía Inicial Paso a Paso</span>
+            </button>
           )}
 
           <div className="grid grid-cols-2 gap-1.5">

@@ -624,22 +624,6 @@ function loadMasterDb(): MasterDatabaseSchema {
           brandSubtitle: 'Agentic Relationship Mgmt',
           accentColor: '#F59E0B'
         }
-      },
-      {
-        id: 'tulum-luxury',
-        name: 'Mayan Luxury Brokers Tulum',
-        email: 'direccion@mayanluxury.mx',
-        password: 'tulum2026',
-        status: 'active',
-        industry: 'real_estate_mexico',
-        currency: 'USD',
-        createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-        whiteLabel: {
-          enabled: true,
-          brandName: 'Mayan Luxury AI',
-          brandSubtitle: 'Portal Exclusivo Brokers Tulum',
-          accentColor: '#10B981'
-        }
       }
     ]
   };
