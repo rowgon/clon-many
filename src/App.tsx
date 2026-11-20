@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Navbar, ArmNavTab } from './components/ARM/Navbar';
 import { TodayDashboard } from './components/ARM/TodayDashboard';
 import { OutboxDesk } from './components/ARM/OutboxDesk';
@@ -137,10 +137,10 @@ const INITIAL_SETTINGS: TenantSettings = {
     meetingDurationMinutes: 30
   },
   roi: {
-    hoursSaved: 168,
-    qualifiedRatePercent: 89,
-    avgResponseSeconds: 4,
-    pipelineValueEstimated: 1480000
+    hoursSaved: 0,
+    qualifiedRatePercent: 0,
+    avgResponseSeconds: 0,
+    pipelineValueEstimated: 0
   },
   plan: 'enterprise',
   modules: {
@@ -210,6 +210,55 @@ export function App() {
   const unreadCount = leads.filter(
     (l) => l.aiPaused || l.crmStage === 'en_asesor' || l.crmStage === 'nuevo'
   ).length;
+
+  const liveRoi = useMemo(() => {
+    const aiMessages = messages.filter((m) => m.role === 'assistant');
+    const qualifiedLeads = leads.filter(
+      (l) =>
+        l.qualification?.qualified ||
+        Boolean(l.qualification?.budget) ||
+        l.crmStage === 'cualificando' ||
+        l.crmStage === 'cita_agendada' ||
+        l.crmStage === 'ganado'
+    );
+
+    // Calculate real average AI response latency from user -> assistant message pairs
+    const byLead: Record<string, ChatMessage[]> = {};
+    for (const msg of messages) {
+      if (!byLead[msg.leadId]) byLead[msg.leadId] = [];
+      byLead[msg.leadId].push(msg);
+    }
+    const responseDiffsSec: number[] = [];
+    for (const list of Object.values(byLead)) {
+      const sorted = [...list].sort(
+        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      );
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i].role === 'assistant' && sorted[i - 1].role === 'user') {
+          const diffSec = Math.round(
+            (new Date(sorted[i].timestamp).getTime() - new Date(sorted[i - 1].timestamp).getTime()) / 1000
+          );
+          if (diffSec >= 1 && diffSec <= 300) {
+            responseDiffsSec.push(diffSec);
+          }
+        }
+      }
+    }
+
+    const avgResponseSeconds =
+      responseDiffsSec.length > 0
+        ? Math.round(responseDiffsSec.reduce((a, b) => a + b, 0) / responseDiffsSec.length)
+        : 0;
+
+    // Each AI reply saves ~4 min; each qualified/booked lead saves ~10 min of manual triage
+    const totalMinutesSaved = aiMessages.length * 4 + qualifiedLeads.length * 10;
+    const hoursSaved = Math.round((totalMinutesSaved / 60) * 10) / 10;
+
+    const qualifiedRatePercent =
+      leads.length > 0 ? Math.round((qualifiedLeads.length / leads.length) * 100) : 0;
+
+    return { avgResponseSeconds, hoursSaved, qualifiedRatePercent };
+  }, [leads, messages]);
 
   const tenantHeaders = useCallback(
     (extra: Record<string, string> = {}) => {
@@ -1104,6 +1153,7 @@ export function App() {
         leadsCount={leads.length}
         unreadCount={unreadCount}
         outboxPendingCount={outboxDrafts.filter((d) => d.status === 'pending_approval').length}
+        liveRoi={liveRoi}
         session={session}
         tenants={tenants}
         onSwitchTenant={handleSwitchTenant}

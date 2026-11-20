@@ -427,10 +427,10 @@ function buildInitialSettingsForTenant(params: {
       meetingDurationMinutes: 30
     },
     roi: {
-      hoursSaved: 168,
-      qualifiedRatePercent: 89,
-      avgResponseSeconds: 4,
-      pipelineValueEstimated: 1480000
+      hoursSaved: 0,
+      qualifiedRatePercent: 0,
+      avgResponseSeconds: 0,
+      pipelineValueEstimated: 0
     },
     quickReplies: DEFAULT_QUICK_REPLIES,
     availableTags: DEFAULT_LEAD_TAGS,

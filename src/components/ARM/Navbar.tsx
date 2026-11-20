@@ -35,6 +35,11 @@ interface NavbarProps {
   leadsCount: number;
   unreadCount?: number;
   outboxPendingCount?: number;
+  liveRoi?: {
+    avgResponseSeconds: number;
+    hoursSaved: number;
+    qualifiedRatePercent: number;
+  };
   session: AuthSession;
   tenants: TenantAccountSummary[];
   onSwitchTenant: (tenantId: string) => void;
@@ -53,6 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   leadsCount,
   unreadCount = 0,
   outboxPendingCount = 0,
+  liveRoi,
   session,
   tenants,
   onSwitchTenant,
@@ -453,7 +459,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Speed-to-Lead</span>
                 </span>
                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {settings.roi?.avgResponseSeconds || 4}s
+                  {(liveRoi?.avgResponseSeconds ?? settings.roi?.avgResponseSeconds ?? 0) > 0
+                    ? `${liveRoi?.avgResponseSeconds ?? settings.roi?.avgResponseSeconds}s`
+                    : '—'}
                 </span>
               </div>
 
@@ -463,7 +471,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Tiempo Ahorrado</span>
                 </span>
                 <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                  {settings.roi?.hoursSaved || 168}h/mes
+                  {liveRoi?.hoursSaved ?? settings.roi?.hoursSaved ?? 0}h/mes
                 </span>
               </div>
 
@@ -473,7 +481,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Tasa Cualificación</span>
                 </span>
                 <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                  {settings.roi?.qualifiedRatePercent || 89}%
+                  {liveRoi?.qualifiedRatePercent ?? settings.roi?.qualifiedRatePercent ?? 0}%
                 </span>
               </div>
             </div>
