@@ -73,6 +73,7 @@ interface SuperAdminTenantsProps {
   ) => Promise<void>;
   onDeleteTenant: (tenantId: string) => Promise<void>;
   onRestoreTenantDb: (tenantId: string, backupData: any) => Promise<void>;
+  onOpenSuperAdminCredentials?: () => void;
 }
 
 const MODULE_KEYS: Array<{
@@ -187,7 +188,8 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
   onCreateTenant,
   onUpdateTenant,
   onDeleteTenant,
-  onRestoreTenantDb
+  onRestoreTenantDb,
+  onOpenSuperAdminCredentials
 }) => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingTenant, setEditingTenant] = useState<TenantAccountSummary | null>(null);
@@ -514,13 +516,24 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
           </h2>
         </div>
 
-        <button
-          onClick={() => setIsCreateOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all cursor-pointer"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Crear Cliente + Aprovisionar Base de Datos</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenSuperAdminCredentials && (
+            <button
+              onClick={onOpenSuperAdminCredentials}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111722] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs shadow-xs transition-all cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4 text-blue-500" />
+              <span>Credenciales Super Admin</span>
+            </button>
+          )}
+          <button
+            onClick={() => setIsCreateOpen(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Crear Cliente + Aprovisionar Base de Datos</span>
+          </button>
+        </div>
       </div>
 
       {/* Unified Multi-DB Telemetry Strip */}

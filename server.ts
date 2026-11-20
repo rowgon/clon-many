@@ -1235,11 +1235,8 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   const { email = '', password = '' } = req.body;
   const master = loadMasterDb();
 
-  if (
-    email.trim().toLowerCase() === master.superAdminEmail.toLowerCase() ||
-    (email.trim().toLowerCase().includes('admin') && password === 'admin2026')
-  ) {
-    if (password !== master.superAdminPassword && password !== 'admin2026') {
+  if (email.trim().toLowerCase() === master.superAdminEmail.toLowerCase()) {
+    if (password !== master.superAdminPassword) {
       loginAttempts.set(clientIp, {
         count: (attempt?.count || 0) + 1,
         resetAt: now + 5 * 60 * 1000
@@ -1310,6 +1307,58 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     session: sessionObj,
     token
   });
+});
+
+// Update Super Admin credentials (Strictly for Super Admin)
+app.put('/api/admin/superadmin-credentials', requireSuperAdmin, (req: Request, res: Response) => {
+  const { newEmail, currentPassword = '', newPassword = '' } = req.body || {};
+  const master = loadMasterDb();
+
+  if (String(currentPassword).trim() !== master.superAdminPassword) {
+    res.status(401).json({ error: 'La contraseña actual del Super Administrador es incorrecta.' });
+    return;
+  }
+  if (String(newPassword).trim().length < 6) {
+    res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+    return;
+  }
+
+  if (newEmail && String(newEmail).trim()) {
+    master.superAdminEmail = String(newEmail).trim().toLowerCase();
+  }
+  master.superAdminPassword = String(newPassword).trim();
+  saveMasterDb(master);
+
+  res.json({
+    success: true,
+    userEmail: master.superAdminEmail
+  });
+});
+
+// Change password for authenticated tenant_client (or self)
+app.put('/api/auth/change-password', (req: Request, res: Response) => {
+  const { currentPassword = '', newPassword = '' } = req.body || {};
+  const tenantId = resolveTenantIdFromRequest(req);
+  const master = loadMasterDb();
+
+  const tenant = master.tenants.find((t) => t.id === tenantId);
+  if (!tenant) {
+    res.status(404).json({ error: 'Cuenta de cliente no encontrada.' });
+    return;
+  }
+  if ((tenant.password || 'cliente2026') !== String(currentPassword).trim()) {
+    res.status(401).json({ error: 'La contraseña actual es incorrecta.' });
+    return;
+  }
+  if (String(newPassword).trim().length < 6) {
+    res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+    return;
+  }
+
+  tenant.password = String(newPassword).trim();
+  saveMasterDb(master);
+
+  res.json({ success: true });
 });
 
 app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) => {

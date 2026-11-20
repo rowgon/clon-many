@@ -46,6 +46,7 @@ interface NavbarProps {
   onOpenManual?: () => void;
   onOpenOnboarding?: () => void;
   onOpenLogin?: () => void;
+  onOpenChangePassword?: () => void;
   onLogout?: () => void;
   onOpenLegal?: () => void;
 }
@@ -66,6 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenManual,
   onOpenOnboarding,
   onOpenLogin,
+  onOpenChangePassword,
   onLogout,
   onOpenLegal
 }) => {
@@ -506,6 +508,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {onOpenChangePassword && (
+                  <button
+                    onClick={onOpenChangePassword}
+                    className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    title="Cambiar correo o contraseña de Super Admin"
+                  >
+                    Clave
+                  </button>
+                )}
                 {onOpenLogin && (
                   <button
                     onClick={onOpenLogin}
@@ -549,15 +560,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                 </div>
               </div>
-              {(onLogout || onOpenLogin) && (
-                <button
-                  onClick={onLogout || onOpenLogin}
-                  className="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition-colors cursor-pointer shrink-0 ml-1"
-                  title="Cerrar sesión"
-                >
-                  Salir
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0 ml-1">
+                {onOpenChangePassword && (
+                  <button
+                    onClick={onOpenChangePassword}
+                    className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    title="Cambiar mi contraseña"
+                  >
+                    Clave
+                  </button>
+                )}
+                {(onLogout || onOpenLogin) && (
+                  <button
+                    onClick={onLogout || onOpenLogin}
+                    className="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
+                    title="Cerrar sesión"
+                  >
+                    Salir
+                  </button>
+                )}
+              </div>
             </div>
           )}
 

@@ -14,6 +14,7 @@ import { LegalComplianceModal, LegalTabId } from './components/ARM/LegalComplian
 import { CookieConsentBanner } from './components/ARM/CookieConsentBanner';
 import { OnboardingWizardModal } from './components/ARM/OnboardingWizardModal';
 import { MetaSetupCopilot } from './components/ARM/MetaSetupCopilot';
+import { ChangePasswordModal } from './components/ARM/ChangePasswordModal';
 import { playArmSound } from './utils/audioAlert';
 import { 
   Lead, 
@@ -142,6 +143,7 @@ export function App() {
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isMetaCopilotOpen, setIsMetaCopilotOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [legalModalState, setLegalModalState] = useState<{ isOpen: boolean; tab: LegalTabId }>({
@@ -468,6 +470,37 @@ export function App() {
       activeTenantId: 'default'
     });
     setActiveTab('today');
+  };
+
+  const handleChangeCredentials = async (payload: {
+    newEmail?: string;
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    const endpoint =
+      session.role === 'super_admin'
+        ? '/api/admin/superadmin-credentials'
+        : '/api/auth/change-password';
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'PUT',
+        headers: tenantHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'No se pudieron actualizar las credenciales.' };
+      }
+      if (session.role === 'super_admin' && data.userEmail) {
+        const updatedSession: AuthSession = { ...session, userEmail: data.userEmail };
+        setSession(updatedSession);
+        saveAuthStorage(updatedSession, authToken);
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Error de conexión con el servidor.' };
+    }
   };
 
   const handleLogin = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
@@ -1209,6 +1242,7 @@ export function App() {
         onOpenManual={() => setIsManualOpen(true)}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}
         onOpenLogin={() => setIsLoginOpen(true)}
+        onOpenChangePassword={() => setIsChangePasswordOpen(true)}
         onLogout={handleLogout}
         onOpenLegal={() => handleOpenLegal('ai_policy')}
       />
@@ -1288,6 +1322,7 @@ export function App() {
               onUpdateTenant={handleUpdateTenant}
               onDeleteTenant={handleDeleteTenant}
               onRestoreTenantDb={handleRestoreTenantDb}
+              onOpenSuperAdminCredentials={() => setIsChangePasswordOpen(true)}
             />
           )}
 
@@ -1441,6 +1476,15 @@ export function App() {
         session={session}
         tenants={tenants}
         onLogin={handleLogin}
+      />
+
+      {/* Change Password / Super Admin Credentials Modal */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        role={session.role}
+        currentEmail={session.userEmail}
+        onSubmit={handleChangeCredentials}
       />
 
       {/* Legal, Privacy, Cookie Policy & AI Transparency Modal */}
