@@ -48,6 +48,7 @@ interface IntegrationsHubProps {
   onResetQuickReplies?: () => Promise<void>;
   onSaveFollowUp?: (settings: FollowUpSettings) => Promise<void>;
   onRunFollowUpCheck?: (forceSimulate?: boolean) => Promise<{ reactivatedCount: number; message?: string }>;
+  onOpenMetaCopilot?: () => void;
 }
 
 type IntegrationTab =
@@ -75,7 +76,8 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   onDeleteQuickReply,
   onResetQuickReplies,
   onSaveFollowUp,
-  onRunFollowUpCheck
+  onRunFollowUpCheck,
+  onOpenMetaCopilot
 }) => {
   const [activeTab, setActiveTab] = useState<IntegrationTab>('meta');
 
@@ -298,6 +300,17 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
             Conecta tus fuentes de tráfico (WhatsApp, Meta Ads, Google Ads, TikTok, Web) y tus destinos (Odoo, Perfex CRM, Google Calendar).
           </p>
         </div>
+
+        {onOpenMetaCopilot && (
+          <button
+            type="button"
+            onClick={onOpenMetaCopilot}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all cursor-pointer shrink-0"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Copiloto Meta &amp; WhatsApp (IA)</span>
+          </button>
+        )}
       </div>
 
       {/* Master-Detail Grid (4 cols directory + 8 cols configuration) */}

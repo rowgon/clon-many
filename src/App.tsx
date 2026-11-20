@@ -13,6 +13,7 @@ import { LoginModal } from './components/ARM/LoginModal';
 import { LegalComplianceModal, LegalTabId } from './components/ARM/LegalComplianceModal';
 import { CookieConsentBanner } from './components/ARM/CookieConsentBanner';
 import { OnboardingWizardModal } from './components/ARM/OnboardingWizardModal';
+import { MetaSetupCopilot } from './components/ARM/MetaSetupCopilot';
 import { playArmSound } from './utils/audioAlert';
 import { 
   Lead, 
@@ -162,6 +163,7 @@ export function App() {
   const [isDark, setIsDark] = useState(true);
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isMetaCopilotOpen, setIsMetaCopilotOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [legalModalState, setLegalModalState] = useState<{ isOpen: boolean; tab: LegalTabId }>({
@@ -1262,6 +1264,7 @@ export function App() {
               onResetQuickReplies={handleResetQuickReplies}
               onSaveFollowUp={handleSaveFollowUpSettings}
               onRunFollowUpCheck={handleRunFollowUpCheck}
+              onOpenMetaCopilot={() => setIsMetaCopilotOpen(true)}
             />
           )}
         </main>
@@ -1320,6 +1323,15 @@ export function App() {
         brandName={activeBrandName}
         userName={session.userName}
         companyName={settings.name}
+      />
+
+      {/* Interactive Meta & WhatsApp Setup Copilot Drawer (Gemini / Meta Muse / $0 Guide) */}
+      <MetaSetupCopilot
+        isOpen={isMetaCopilotOpen}
+        onClose={() => setIsMetaCopilotOpen(false)}
+        brandName={activeBrandName}
+        verifyToken={settings.meta?.verifyToken}
+        metaAdsVerifyToken={settings.ads?.metaAdsVerifyToken}
       />
 
       {/* Multi-Tenant Login & Role Switcher Modal */}

@@ -2981,6 +2981,102 @@ app.post('/api/prospector/scan-signals', async (req: Request, res: Response) => 
   res.json({ success: true, signals: result });
 });
 
+// ==========================================
+// META & WHATSAPP SETUP COPILOT (Meta Muse / Gemini / Local Guide)
+// ==========================================
+app.post('/api/assistant/meta-copilot', async (req: Request, res: Response) => {
+  const {
+    question = '',
+    brandName = 'A4R ARM',
+    verifyToken = 'a4r_arm_token_2026',
+    metaAdsVerifyToken = 'a4r_meta_ads_2026',
+    museApiKey,
+    history = []
+  } = req.body || {};
+
+  const cleanQuestion = String(question || '').trim();
+  if (!cleanQuestion) {
+    res.status(400).json({ success: false, message: 'Pregunta requerida' });
+    return;
+  }
+
+  const systemPrompt = `Eres el Copiloto Técnico Oficial de ${brandName} experto en Meta for Developers (developers.facebook.com), Meta Business Manager (business.facebook.com), WhatsApp Cloud API, Modo Coexistencia Móvil y Webhooks de Meta Lead Ads.
+Tu misión es guiar paso a paso al usuario o PM para configurar su cuenta rápido y sin errores:
+- Phone Number ID y WABA ID se obtienen en developers.facebook.com > App Negocios > WhatsApp > Configuración de la API.
+- Token Permanente (para evitar Error 190 cada 24h) se genera en business.facebook.com > Configuración del negocio > Usuarios del sistema (Administrador) > Generar token con vencimiento Nunca y permisos whatsapp_business_messaging + whatsapp_business_management.
+- Webhook WhatsApp: URL HTTPS + /api/webhook/whatsapp, Verify Token actual: "${verifyToken}", campo suscrito: "messages".
+- Webhook Meta Ads: URL HTTPS + /api/webhook/meta-ads, Verify Token actual: "${metaAdsVerifyToken}", campo suscrito: "leadgen".
+- Modo Coexistencia: mantiene la app WhatsApp Business en el teléfono celular mientras la API responde en paralelo sin riesgo de baneo.
+Responde en español, de forma directa, numerada y concisa.`;
+
+  // 1. Optional Meta Muse API (muse.ai -> https://api.meta.ai/v1)
+  const effectiveMuseKey = (museApiKey || process.env.META_MUSE_API_KEY || '').trim();
+  if (effectiveMuseKey) {
+    try {
+      const museMessages = [
+        { role: 'system', content: systemPrompt },
+        ...(Array.isArray(history)
+          ? history.slice(-6).map((m: any) => ({
+              role: m.role === 'user' ? 'user' : 'assistant',
+              content: String(m.text || '')
+            }))
+          : []),
+        { role: 'user', content: cleanQuestion }
+      ];
+      const museResp = await fetch('https://api.meta.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${effectiveMuseKey}`
+        },
+        body: JSON.stringify({
+          model: 'muse-spark',
+          messages: museMessages,
+          temperature: 0.3
+        })
+      });
+      if (museResp.ok) {
+        const museData = (await museResp.json()) as any;
+        const text = museData?.choices?.[0]?.message?.content;
+        if (text) {
+          res.json({ success: true, reply: text, engine: 'Meta Muse API (muse-spark)' });
+          return;
+        }
+      }
+    } catch {
+      // fall through to Gemini or local guide
+    }
+  }
+
+  // 2. Gemini 2.5 Flash (built-in)
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: `${systemPrompt}\n\nPregunta del usuario: ${cleanQuestion}`
+      });
+      const text = response.text;
+      if (text) {
+        res.json({ success: true, reply: text, engine: 'Gemini 2.5 Flash' });
+        return;
+      }
+    } catch {
+      // fall through to deterministic local guide
+    }
+  }
+
+  // 3. Deterministic $0 Fallback Guide
+  const qLower = cleanQuestion.toLowerCase();
+  let fallbackReply = `Para configurar Meta y WhatsApp en ${brandName}:\n1. Crea tu App tipo Negocios en developers.facebook.com y agrega WhatsApp.\n2. Copia Phone Number ID y WABA ID en Hub de Conexiones.\n3. Genera tu Token Permanente en business.facebook.com > Usuarios del sistema.\n4. Configura el Webhook con Verify Token: ${verifyToken}.`;
+  if (qLower.includes('token') || qLower.includes('190')) {
+    fallbackReply = `Para generar un Token Permanente (y evitar el Error 190):\n1. Entra a business.facebook.com > Configuración del negocio > Usuarios del sistema.\n2. Crea un usuario Administrador, asígnale tu App y tu WABA.\n3. Genera el token con vencimiento "Nunca" y permisos whatsapp_business_messaging + whatsapp_business_management.`;
+  } else if (qLower.includes('webhook') || qLower.includes('verifica')) {
+    fallbackReply = `Para verificar el Webhook en Meta:\n1. En developers.facebook.com > WhatsApp > Configuración > Webhook.\n2. Callback URL: tu dominio HTTPS + /api/webhook/whatsapp.\n3. Verify Token: ${verifyToken} (o ${metaAdsVerifyToken} para Meta Ads).\n4. Suscribe el campo "messages" (y "leadgen" para Ads).`;
+  }
+  res.json({ success: true, reply: fallbackReply, engine: 'Guía Meta $0' });
+});
+
 // Dynamic Embeddable Web Widget Script (/widget.js?tenantId=...)
 app.get('/widget.js', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
