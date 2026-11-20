@@ -570,10 +570,74 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
   // Engine: 'osm' ($0 Gratis) vs 'google_maps'
   const [searchEngine, setSearchEngine] = useState<'osm' | 'google_maps'>('osm');
 
-  // B2B Search State (Free-text Niche + Address/City/ZIP)
+  // B2B Search State (Free-text Niche + Address/City/ZIP with live Autocomplete)
   const [mapsCategory, setMapsCategory] = useState('Barberías');
   const [mapsCity, setMapsCity] = useState('Caracas');
+  const [selectedGeoCoords, setSelectedGeoCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [locationSuggestions, setLocationSuggestions] = useState<
+    Array<{
+      displayName: string;
+      shortLabel: string;
+      postcode?: string;
+      city?: string;
+      state?: string;
+      country?: string;
+      lat: number;
+      lon: number;
+    }>
+  >([]);
+  const [showLocationSuggestions, setShowLocationSuggestions] = useState(false);
+  const [isLoadingGeo, setIsLoadingGeo] = useState(false);
   const [mapsRadius, setMapsRadius] = useState<number>(10);
+
+  useEffect(() => {
+    const query = mapsCity.trim();
+    if (!showLocationSuggestions || query.length < 2) {
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setIsLoadingGeo(true);
+      try {
+        const resp = await fetch(`/api/prospector/geocode?q=${encodeURIComponent(query)}`);
+        if (!cancelled && resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+            setLocationSuggestions(data.suggestions);
+            setIsLoadingGeo(false);
+            return;
+          }
+        }
+      } catch {
+        // fallback below
+      }
+      if (!cancelled) {
+        const fallbackCities = [
+          { shortLabel: 'Caracas, Distrito Capital, Venezuela', lat: 10.491, lon: -66.883 },
+          { shortLabel: 'Valencia, Carabobo, Venezuela', lat: 10.162, lon: -67.997 },
+          { shortLabel: 'Cancún, Quintana Roo, México', lat: 21.161, lon: -86.851 },
+          { shortLabel: 'Tulum, Quintana Roo, México', lat: 20.211, lon: -87.465 },
+          { shortLabel: 'Polanco, Ciudad de México, México', lat: 19.432, lon: -99.195 },
+          { shortLabel: '33139, Miami Beach, Florida, United States', lat: 25.79, lon: -80.137 },
+          { shortLabel: '28001, Madrid, Comunidad de Madrid, España', lat: 40.423, lon: -3.686 },
+          { shortLabel: 'Bogotá, Cundinamarca, Colombia', lat: 4.711, lon: -74.072 }
+        ].filter((c) => c.shortLabel.toLowerCase().includes(query.toLowerCase()));
+        setLocationSuggestions(
+          fallbackCities.map((c) => ({
+            displayName: c.shortLabel,
+            shortLabel: c.shortLabel,
+            lat: c.lat,
+            lon: c.lon
+          }))
+        );
+        setIsLoadingGeo(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [mapsCity, showLocationSuggestions]);
   const [isSearchingMaps, setIsSearchingMaps] = useState(false);
   const [mapsResults, setMapsResults] = useState<B2BBusinessResult[]>([]);
   const [mapsApiKey, setMapsApiKey] = useState<string>(() => {
@@ -826,7 +890,9 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
           body: JSON.stringify({
             city: targetCity,
             category: targetCategoryRaw,
-            radiusKm: mapsRadius
+            radiusKm: mapsRadius,
+            lat: selectedGeoCoords?.lat,
+            lon: selectedGeoCoords?.lon
           })
         });
         if (resp.ok) {
@@ -846,7 +912,7 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
                 mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.name + ' ' + b.city)}`
               }))
             );
-            showToast(`✓ ${data.businesses.length} empresas encontradas vía OpenStreetMap Overpass ($0.00 USD).`);
+            showToast(`✓ ${data.businesses.length} empresas encontradas vía ${data.source || 'OpenStreetMap ($0.00 USD)'}.`);
             setIsSearchingMaps(false);
             return;
           }
@@ -2192,29 +2258,54 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
                 </datalist>
               </div>
 
-              {/* Address / City / ZIP Code (Free Text + Suggestions) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Dirección, Ciudad o Código Postal (ZIP)
+              {/* Address / City / State / ZIP Code (Live Autocomplete) */}
+              <div className="space-y-1.5 relative">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span>Dirección, Ciudad, Estado o ZIP</span>
+                  {isLoadingGeo && (
+                    <span className="text-[10px] text-blue-500 font-semibold animate-pulse">Buscando zona...</span>
+                  )}
                 </label>
                 <input
                   type="text"
-                  list="b2b-location-suggestions"
                   value={mapsCity}
-                  onChange={(e) => setMapsCity(e.target.value)}
-                  placeholder="Ej. 33139 Miami, Cancún, Av. Masaryk CDMX, 28001 Madrid..."
+                  onFocus={() => setShowLocationSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowLocationSuggestions(false), 180)}
+                  onChange={(e) => {
+                    setMapsCity(e.target.value);
+                    setSelectedGeoCoords(null);
+                    setShowLocationSuggestions(true);
+                  }}
+                  placeholder="Ej. 33139, Miami Florida, Cancún Quintana Roo, 28001 Madrid..."
                   className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
                 />
-                <datalist id="b2b-location-suggestions">
-                  <option value="Caracas" />
-                  <option value="Valencia" />
-                  <option value="Cancún" />
-                  <option value="Tulum" />
-                  <option value="Polanco, CDMX" />
-                  <option value="Miami, 33139" />
-                  <option value="Madrid, 28001" />
-                  <option value="Bogotá" />
-                </datalist>
+                {showLocationSuggestions && locationSuggestions.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111722] shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                    {locationSuggestions.map((sug, idx) => (
+                      <button
+                        key={`${sug.lat}-${sug.lon}-${idx}`}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setMapsCity(sug.shortLabel || sug.displayName);
+                          setSelectedGeoCoords({ lat: sug.lat, lon: sug.lon });
+                          setShowLocationSuggestions(false);
+                        }}
+                        className="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors flex items-start gap-2 cursor-pointer"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                            {sug.shortLabel || sug.displayName}
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            {sug.displayName}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Radius */}
