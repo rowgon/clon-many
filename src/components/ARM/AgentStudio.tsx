@@ -110,7 +110,7 @@ const PLAYBOOKS = [
     name: 'Marketing & SaaS B2B',
     icon: Briefcase,
     agentName: 'Mateo',
-    businessName: 'ChatNova IA Growth',
+    businessName: 'A4R ARM Growth',
     tone: 'profesional' as const,
     catalogPricing: `• Implementación Agente IA Omnicanal + CRM: Desde $150 USD/mes.
 • Gestión de Campañas Meta Ads & Google Ads: Desde $300 USD/mes.

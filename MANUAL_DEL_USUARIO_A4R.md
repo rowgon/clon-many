@@ -391,7 +391,7 @@ La plataforma cuenta con un rol maestro exclusivo de administración (`super_adm
 2. Haz clic sobre la tarjeta de sesión donde dice **`Acceso Cliente` &rarr; `Cambiar`**.
 3. Se abrirá la ventana emergente de autenticación (**Acceso a la Plataforma ARM**).
 4. Puedes hacer clic en el botón de acceso rápido **👑 Super Admin** para auto-completar los datos o ingresarlos manualmente:
-   - **Correo Electrónico**: `admin@plataforma.com` (o cualquier correo que contenga la palabra `admin`, como `admin@chatnova.ia` o `admin@a4r.com`).
+   - **Correo Electrónico**: `admin@plataforma.com` (o cualquier correo que contenga la palabra `admin`, como `admin@a4r.ia` o `admin@a4r.com`).
    - **Contraseña**: `admin2026` (o la definida en la variable de entorno `SUPER_ADMIN_PASSWORD`).
 5. Presiona **"Entrar a la Plataforma"**.
 6. Una vez dentro:

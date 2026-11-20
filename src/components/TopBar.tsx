@@ -44,7 +44,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <Layers className="w-4 h-4" />
         </div>
         <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">
-          FlowStack AI
+          A4R ARM
         </span>
         <span className="text-xs text-slate-500 whitespace-nowrap hidden sm:inline">
           · {activeTenantName}

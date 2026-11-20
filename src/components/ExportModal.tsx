@@ -72,7 +72,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     2
   );
 
-  const terraformConfig = `# Terraform GCP Configuration (FlowStack AI Production Stack)
+  const terraformConfig = `# Terraform GCP Configuration (A4R ARM Production Stack)
 terraform {
   required_providers {
     google = {
@@ -113,7 +113,7 @@ resource "google_cloud_tasks_queue" "journey_queue" {
 
 # 3. Cloud SQL PostgreSQL 16 with pgvector
 resource "google_sql_database_instance" "crm_instance" {
-  name             = "flowstack-crm-pg"
+  name             = "a4r-crm-pg"
   database_version = "POSTGRES_16"
   region           = "us-central1"
   settings {
@@ -147,7 +147,7 @@ CMD ["node", "server.js"]`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `flowstack-journey-35d-${Date.now()}.json`;
+    a.download = `a4r-journey-35d-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

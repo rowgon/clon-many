@@ -1,6 +1,6 @@
-# FlowStack AI (`clon-many`) — Constructor Visual de Automatizaciones Omnicanal
+# A4R ARM — Constructor Visual de Automatizaciones Omnicanal
 
-**FlowStack AI** es un constructor visual de flujos conversacionales al estilo *ManyChat* combinado con un simulador de agendamiento y seguimiento comercial automatizado mediante **Google Gemini**, **Vertex AI** y **Voice AI**.
+**A4R ARM** es un constructor visual de flujos conversacionales al estilo *ManyChat* combinado con un simulador de agendamiento y seguimiento comercial automatizado mediante **Google Gemini**, **Vertex AI** y **Voice AI**.
 
 Permite diseñar arquitecturas de conversión multicanal (WhatsApp, Instagram, Facebook Messenger, Web y Voz) y simular el recorrido completo del prospecto desde el primer clic en el anuncio hasta la cita agendada en el CRM.
 

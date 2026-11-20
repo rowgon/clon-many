@@ -66,7 +66,7 @@ const COLOR_PRESETS = [
 
 export const WhatsAppQrGenerator: React.FC<WhatsAppQrGeneratorProps> = ({
   defaultPhone = '584128013543',
-  brandName = 'ClonMany ARM',
+  brandName = 'A4R ARM',
   accentColor = '#F59E0B'
 }) => {
   const [phone, setPhone] = useState(defaultPhone.replace(/[^0-9]/g, '') || '584128013543');

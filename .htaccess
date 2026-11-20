@@ -1,4 +1,4 @@
-# ChatNova ARM / ClonMany - Configuración Apache para despliegue local y producción
+# A4R ARM - Configuración Apache para despliegue local y producción
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /ClonMany/

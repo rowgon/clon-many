@@ -158,7 +158,7 @@ app.use(express.urlencoded({ extended: true }));
 app.get(['/api/webhook/meta/status', '/api/health', '/health'], (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
-    service: 'ChatNova ARM Multi-DB Platform',
+    service: 'A4R ARM Multi-DB Platform',
     architecture: 'database-per-tenant',
     timestamp: new Date().toISOString()
   });
@@ -620,7 +620,7 @@ function loadMasterDb(): MasterDatabaseSchema {
         createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
         whiteLabel: {
           enabled: false,
-          brandName: 'ChatNova ARM',
+          brandName: 'A4R ARM',
           brandSubtitle: 'Agentic Relationship Mgmt',
           accentColor: '#F59E0B'
         }
@@ -717,7 +717,7 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
     },
     whiteLabel: {
       enabled: false,
-      brandName: 'ChatNova ARM',
+      brandName: 'A4R ARM',
       brandSubtitle: 'Agentic Relationship Mgmt',
       accentColor: '#F59E0B'
     }
@@ -880,7 +880,7 @@ async function dispatchExternalCrmWebhook(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'ChatNova-ARM/2.0'
+        'User-Agent': 'A4R-ARM/2.0'
       },
       body: JSON.stringify(payload),
       signal: controller.signal
@@ -2173,9 +2173,9 @@ app.get(['/api/webhook/meta-ads', '/api/webhook/meta-ads/:tenantId'], (req: Requ
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  const expected = tDb.settings.ads?.metaAdsVerifyToken || 'chatnova_meta_ads_2026';
+  const expected = tDb.settings.ads?.metaAdsVerifyToken || 'a4r_meta_ads_2026';
 
-  if (mode === 'subscribe' && (token === expected || token === 'chatnova_meta_ads_2026')) {
+  if (mode === 'subscribe' && (token === expected || token === 'a4r_meta_ads_2026')) {
     res.status(200).send(challenge);
   } else {
     res.status(403).send('Meta Ads Token mismatch');
@@ -2296,9 +2296,9 @@ app.get(['/api/webhook/meta', '/api/webhook/meta/:tenantId'], (req: Request, res
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
 
-  const expectedToken = tDb.settings.meta.verifyToken || 'chatnova_arm_token_2026';
+  const expectedToken = tDb.settings.meta.verifyToken || 'a4r_arm_token_2026';
 
-  if (mode === 'subscribe' && (token === expectedToken || token === 'chatnova_arm_token_2026')) {
+  if (mode === 'subscribe' && (token === expectedToken || token === 'a4r_arm_token_2026')) {
     res.status(200).send(challenge);
   } else {
     res.status(403).send('Verification token mismatch');
@@ -2401,7 +2401,7 @@ app.post('/api/integrations/test-webhook', async (req: Request, res: Response) =
   const pingPayload = {
     event: 'test_ping',
     timestamp: new Date().toISOString(),
-    source: 'ChatNova ARM Platform',
+    source: 'A4R ARM Platform',
     sampleLead: {
       fullName: 'Carlos Mendoza (Lead de Prueba)',
       phone: '+52 55 1234 5678',
@@ -2455,7 +2455,7 @@ export const DEFAULT_OUTBOX_DRAFTS: OutboxDraft[] = [
       { code: 'no_booking', label: 'Sin sistema de agendamiento online', impact: 'negative', evidence: 'Formulario manual sin Calendly' },
       { code: 'prime_location', label: 'Ubicación Premium (Las Mercedes)', impact: 'positive', evidence: 'Av. Las Mercedes, Torre Financiera' }
     ],
-    generatedMessage: 'Hola Carlos, un gusto saludarte. Veo el excelente trabajo que tienen en Barbería VIP El Conde en Las Mercedes. Te escribe Sofía de ChatNova ARM. Estuve revisando su sitio web y noté que aún atienden citas de forma manual y no tienen agendamiento directo por WhatsApp. Estamos implementando un asistente con IA que agenda a los clientes 24/7 y envía recordatorios automáticos para reducir cancelaciones a cero. Si te comparto un demo interactivo de 1 minuto, ¿te gustaría probarlo?',
+    generatedMessage: 'Hola Carlos, un gusto saludarte. Veo el excelente trabajo que tienen en Barbería VIP El Conde en Las Mercedes. Te escribe Sofía de A4R ARM. Estuve revisando su sitio web y noté que aún atienden citas de forma manual y no tienen agendamiento directo por WhatsApp. Estamos implementando un asistente con IA que agenda a los clientes 24/7 y envía recordatorios automáticos para reducir cancelaciones a cero. Si te comparto un demo interactivo de 1 minuto, ¿te gustaría probarlo?',
     status: 'pending_approval',
     createdAt: new Date().toISOString()
   },
@@ -2474,7 +2474,7 @@ export const DEFAULT_OUTBOX_DRAFTS: OutboxDraft[] = [
       { code: 'no_booking', label: 'Sin agendamiento médico automatizado', impact: 'negative', evidence: 'No cuenta con triaje previo' },
       { code: 'medical_tourism', label: 'Tráfico de pacientes extranjeros', impact: 'positive', evidence: 'Sección en inglés para turismo dental' }
     ],
-    generatedMessage: 'Estimada Dra. Sofía, un placer saludarla. Revisando la presencia digital de Dental Plus Cancún en Av. Bonampak, veo que están invirtiendo en publicidad en Meta, pero su web aún no cualifica en automático el tipo de tratamiento dental ni agenda la valoración por WhatsApp. Con ChatNova ARM ayudamos a clínicas en Quintana Roo a filtrar presupuesto y agendar pacientes en Google Calendar en menos de 4 segundos. ¿Estaría abierta a ver un ejemplo aplicado a su clínica?',
+    generatedMessage: 'Estimada Dra. Sofía, un placer saludarla. Revisando la presencia digital de Dental Plus Cancún en Av. Bonampak, veo que están invirtiendo en publicidad en Meta, pero su web aún no cualifica en automático el tipo de tratamiento dental ni agenda la valoración por WhatsApp. Con A4R ARM ayudamos a clínicas en Quintana Roo a filtrar presupuesto y agendar pacientes en Google Calendar en menos de 4 segundos. ¿Estaría abierta a ver un ejemplo aplicado a su clínica?',
     status: 'pending_approval',
     createdAt: new Date().toISOString()
   },
@@ -2493,7 +2493,7 @@ export const DEFAULT_OUTBOX_DRAFTS: OutboxDraft[] = [
       { code: 'whatsapp_active', label: 'Canal de WhatsApp activo', impact: 'positive', evidence: 'wa.me/529841239876' },
       { code: 'needs_qualification', label: 'Alto volumen de leads no cualificados', impact: 'negative', evidence: 'Preventas desde $185k USD' }
     ],
-    generatedMessage: 'Hola Rodrigo, qué tal. Vi los desarrollos y preventas de alta plusvalía que manejan en Maya Luxury Investments en Tulum. Te escribe Sofía de ChatNova ARM. Muchos brokers con pauta en Google Ads pierden hasta el 60% de prospectos porque tardan horas en responderles por WhatsApp. Nuestro agente de IA califica el presupuesto en dólares del comprador y le agenda la videollamada de 30 minutos al instante. ¿Te gustaría ver cómo funciona en preventas?',
+    generatedMessage: 'Hola Rodrigo, qué tal. Vi los desarrollos y preventas de alta plusvalía que manejan en Maya Luxury Investments en Tulum. Te escribe Sofía de A4R ARM. Muchos brokers con pauta en Google Ads pierden hasta el 60% de prospectos porque tardan horas en responderles por WhatsApp. Nuestro agente de IA califica el presupuesto en dólares del comprador y le agenda la videollamada de 30 minutos al instante. ¿Te gustaría ver cómo funciona en preventas?',
     status: 'pending_approval',
     createdAt: new Date().toISOString()
   }
@@ -2643,7 +2643,7 @@ app.post('/api/prospector/osm-search', async (req: Request, res: Response) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'ChatNovaARM/1.0 (https://chatnova.io; open-source-outreach)'
+          'User-Agent': 'A4R-ARM/1.0 (https://a4r.gonrow.com; open-source-outreach)'
         },
         body: `data=${encodeURIComponent(overpassQuery)}`,
         signal: controller.signal
@@ -2881,9 +2881,9 @@ app.get('/widget.js', (req: Request, res: Response) => {
 
   const scriptContent = `
 (function() {
-  if (document.getElementById('chatnova-arm-widget')) return;
+  if (document.getElementById('a4r-arm-widget')) return;
   var container = document.createElement('div');
-  container.id = 'chatnova-arm-widget';
+  container.id = 'a4r-arm-widget';
   container.style.position = 'fixed';
   container.style.bottom = '24px';
   container.style.${w.position === 'left' ? 'left' : 'right'} = '24px';
@@ -2984,7 +2984,7 @@ async function startServer() {
   }
 
   app.listen(PORT, () => {
-    console.log(`🚀 ChatNova ARM Multi-DB Platform running on port ${PORT}`);
+    console.log(`🚀 A4R ARM Multi-DB Platform running on port ${PORT}`);
     console.log(`• Mode: ${isProduction ? 'Production (static dist)' : 'Development (Vite middlewares)'}`);
     console.log(`• Master DB: ${MASTER_DB_PATH}`);
     console.log(`• Isolated Tenant DBs: ${TENANTS_DB_DIR}`);

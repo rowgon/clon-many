@@ -46,7 +46,7 @@ const INITIAL_SETTINGS: TenantSettings = {
   currency: 'USD',
   whiteLabel: {
     enabled: false,
-    brandName: 'ChatNova ARM',
+    brandName: 'A4R ARM',
     brandSubtitle: 'Agentic Relationship Mgmt',
     accentColor: '#F59E0B'
   },
@@ -101,13 +101,13 @@ const INITIAL_SETTINGS: TenantSettings = {
     phoneNumberId: '104829105829102',
     wabaId: '295819284910294',
     accessToken: '',
-    verifyToken: 'chatnova_arm_token_2026',
+    verifyToken: 'a4r_arm_token_2026',
     coexistenceMode: true,
     connected: true
   },
   ads: {
-    metaAdsVerifyToken: 'chatnova_meta_ads_2026',
-    googleAdsKey: 'chatnova_google_key_2026',
+    metaAdsVerifyToken: 'a4r_meta_ads_2026',
+    googleAdsKey: 'a4r_google_key_2026',
     tiktokSecret: 'tiktok_arm_sec_2026'
   },
   widget: {
@@ -176,7 +176,7 @@ const INITIAL_TENANTS: TenantAccountSummary[] = [
     appointmentsCount: 2,
     whiteLabel: {
       enabled: false,
-      brandName: 'ChatNova ARM',
+      brandName: 'A4R ARM',
       brandSubtitle: 'Agentic Relationship Mgmt',
       accentColor: '#F59E0B'
     }
@@ -477,7 +477,7 @@ export function App() {
         { code: 'no_whatsapp', label: 'Sin botón WhatsApp en la web', impact: 'negative', evidence: 'Página web sin enlaces wa.me' },
         { code: 'no_booking', label: 'Sin sistema de agendamiento online', impact: 'negative', evidence: 'Formulario manual sin Calendly' }
       ],
-      generatedMessage: 'Hola Carlos, un gusto saludarte. Veo el excelente trabajo que tienen en Barbería VIP El Conde en Las Mercedes. Te escribe Sofía de ChatNova ARM. Estuve revisando su sitio web y noté que aún atienden citas de forma manual y no tienen agendamiento directo por WhatsApp. Estamos implementando un asistente con IA que agenda a los clientes 24/7 y envía recordatorios automáticos para reducir cancelaciones a cero. Si te comparto un demo interactivo de 1 minuto, ¿te gustaría probarlo?',
+      generatedMessage: 'Hola Carlos, un gusto saludarte. Veo el excelente trabajo que tienen en Barbería VIP El Conde en Las Mercedes. Te escribe Sofía de A4R ARM. Estuve revisando su sitio web y noté que aún atienden citas de forma manual y no tienen agendamiento directo por WhatsApp. Estamos implementando un asistente con IA que agenda a los clientes 24/7 y envía recordatorios automáticos para reducir cancelaciones a cero. Si te comparto un demo interactivo de 1 minuto, ¿te gustaría probarlo?',
       status: 'pending_approval',
       createdAt: new Date().toISOString()
     },
@@ -495,7 +495,7 @@ export function App() {
         { code: 'runs_meta_ads', label: 'Píxel de Meta Ads activo', impact: 'positive', evidence: 'fbq("init") detectado en el header' },
         { code: 'no_booking', label: 'Sin agendamiento médico automatizado', impact: 'negative', evidence: 'No cuenta con triaje previo' }
       ],
-      generatedMessage: 'Estimada Dra. Sofía, un placer saludarla. Revisando la presencia digital de Dental Plus Cancún en Av. Bonampak, veo que están invirtiendo en publicidad en Meta, pero su web aún no cualifica en automático el tipo de tratamiento dental ni agenda la valoración por WhatsApp. Con ChatNova ARM ayudamos a clínicas en Quintana Roo a filtrar presupuesto y agendar pacientes en Google Calendar en menos de 4 segundos. ¿Estaría abierta a ver un ejemplo aplicado a su clínica?',
+      generatedMessage: 'Estimada Dra. Sofía, un placer saludarla. Revisando la presencia digital de Dental Plus Cancún en Av. Bonampak, veo que están invirtiendo en publicidad en Meta, pero su web aún no cualifica en automático el tipo de tratamiento dental ni agenda la valoración por WhatsApp. Con A4R ARM ayudamos a clínicas en Quintana Roo a filtrar presupuesto y agendar pacientes en Google Calendar en menos de 4 segundos. ¿Estaría abierta a ver un ejemplo aplicado a su clínica?',
       status: 'pending_approval',
       createdAt: new Date().toISOString()
     },
@@ -513,7 +513,7 @@ export function App() {
         { code: 'runs_google_ads', label: 'Campañas de Google Ads detectadas', impact: 'positive', evidence: 'gtag/Google Ads tag activo' },
         { code: 'whatsapp_active', label: 'Canal de WhatsApp activo', impact: 'positive', evidence: 'wa.me/529841239876' }
       ],
-      generatedMessage: 'Hola Rodrigo, qué tal. Vi los desarrollos y preventas de alta plusvalía que manejan en Maya Luxury Investments en Tulum. Te escribe Sofía de ChatNova ARM. Muchos brokers con pauta en Google Ads pierden hasta el 60% de prospectos porque tardan horas en responderles por WhatsApp. Nuestro agente de IA califica el presupuesto en dólares del comprador y le agenda la videollamada de 30 minutos al instante. ¿Te gustaría ver cómo funciona en preventas?',
+      generatedMessage: 'Hola Rodrigo, qué tal. Vi los desarrollos y preventas de alta plusvalía que manejan en Maya Luxury Investments en Tulum. Te escribe Sofía de A4R ARM. Muchos brokers con pauta en Google Ads pierden hasta el 60% de prospectos porque tardan horas en responderles por WhatsApp. Nuestro agente de IA califica el presupuesto en dólares del comprador y le agenda la videollamada de 30 minutos al instante. ¿Te gustaría ver cómo funciona en preventas?',
       status: 'pending_approval',
       createdAt: new Date().toISOString()
     }
@@ -1380,7 +1380,7 @@ export function App() {
 
   const activeBrandName = settings.whiteLabel?.enabled
     ? settings.whiteLabel.brandName
-    : 'ChatNova ARM (A4R)';
+    : 'A4R ARM';
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors">

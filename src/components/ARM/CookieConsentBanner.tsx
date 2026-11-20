@@ -12,7 +12,7 @@ interface CookieConsentBannerProps {
 
 export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   visible,
-  brandName = 'ChatNova ARM',
+  brandName = 'A4R ARM',
   onAcceptAll,
   onAcceptEssential,
   onOpenLegalModal

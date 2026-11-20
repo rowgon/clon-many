@@ -81,8 +81,8 @@ export const ChannelsManager: React.FC<ChannelsManagerProps> = ({
   } | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
 
-  const webhookUrl = channels.webhookUrl || 'https://chatnova.gonrow.com/api/webhook/meta';
-  const verifyToken = channels.verifyToken || 'chatnova_meta_verify_token_2026';
+  const webhookUrl = channels.webhookUrl || 'https://a4r.gonrow.com/api/webhook/meta';
+  const verifyToken = channels.verifyToken || 'a4r_meta_verify_token_2026';
 
   const handleCopy = (key: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -263,14 +263,14 @@ export const ChannelsManager: React.FC<ChannelsManagerProps> = ({
           <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
             <div className="flex flex-wrap items-center gap-2">
               <strong className="text-emerald-900 dark:text-emerald-300 font-extrabold text-sm">
-                ¿Por qué ChatNova utiliza Coexistencia Oficial y NO códigos QR no oficiales?
+                ¿Por qué A4R ARM utiliza Coexistencia Oficial y NO códigos QR no oficiales?
               </strong>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white dark:bg-white/10 border border-emerald-300 dark:border-white/10 text-emerald-800 dark:text-emerald-200">
                 Arquitectura Segura Anti-Baneo
               </span>
             </div>
             <p className="leading-relaxed">
-              Escanear códigos QR con emuladores web piratas viola las políticas comerciales de Meta y causa la <strong>suspensión definitiva de tu número telefónico</strong>. En ChatNova implementamos la <strong>Coexistencia Oficial de Meta Cloud API / YCloud</strong>:
+              Escanear códigos QR con emuladores web piratas viola las políticas comerciales de Meta y causa la <strong>suspensión definitiva de tu número telefónico</strong>. En A4R ARM implementamos la <strong>Coexistencia Oficial de Meta Cloud API / YCloud</strong>:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
               <div className="p-2.5 rounded-xl bg-white/80 dark:bg-black/30 border border-emerald-200/80 dark:border-white/10 flex items-start gap-2">
@@ -322,7 +322,7 @@ export const ChannelsManager: React.FC<ChannelsManagerProps> = ({
           <div className="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-500/20 text-[11px] text-indigo-900 dark:text-indigo-200 flex items-start gap-1.5">
             <span className="font-bold shrink-0">📍 Callback URL:</span>
             <span>
-              Es la dirección de nuestro servidor ChatNova. Cópiala y pégala en Meta for Developers en la casilla que dice <em>"URL de devolución de llamada"</em>.
+              Es la dirección de nuestro servidor A4R ARM. Cópiala y pégala en Meta for Developers en la casilla que dice <em>"URL de devolución de llamada"</em>.
             </span>
           </div>
         </div>
@@ -357,7 +357,7 @@ export const ChannelsManager: React.FC<ChannelsManagerProps> = ({
           <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/20 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-start gap-1.5">
             <span className="font-bold shrink-0">🔑 ¿De dónde sale este token?</span>
             <span>
-              <strong>¡Es 100% de nosotros (ChatNova)!</strong> Es una clave secreta que definimos en nuestro servidor para validar que es Meta quien se conecta. <strong>No tienes que buscarlo en ningún lado</strong>: solo haz clic en <strong>"Copiar Token"</strong> y pégalo en la casilla de Meta Developers.
+              <strong>¡Es 100% de nosotros (A4R ARM)!</strong> Es una clave secreta que definimos en nuestro servidor para validar que es Meta quien se conecta. <strong>No tienes que buscarlo en ningún lado</strong>: solo haz clic en <strong>"Copiar Token"</strong> y pégalo en la casilla de Meta Developers.
             </span>
           </div>
         </div>
@@ -993,7 +993,7 @@ export const ChannelsManager: React.FC<ChannelsManagerProps> = ({
                       <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-500/20 text-blue-900 dark:text-blue-200 space-y-1">
                         <strong>Atención Directa en Messenger & Anuncios:</strong>
                         <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                          Cada mensaje recibido en la Fanpage o proveniente de un anuncio publicitario de Facebook será atendido en tiempo real por el asistente de ChatNova.
+                          Cada mensaje recibido en la Fanpage o proveniente de un anuncio publicitario de Facebook será atendido en tiempo real por el asistente de A4R ARM.
                         </p>
                       </div>
 

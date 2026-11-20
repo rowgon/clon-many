@@ -61,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isRealEstate = settings.specialization === 'real_estate_mexico';
   const isSuperAdmin = session.role === 'super_admin';
   const wl = settings.whiteLabel;
-  const displayBrandName = wl?.enabled && wl.brandName ? wl.brandName : 'ChatNova';
+  const displayBrandName = wl?.enabled && wl.brandName ? wl.brandName : 'A4R';
   const displaySubtitle =
     wl?.enabled && wl.brandSubtitle ? wl.brandSubtitle : 'Agentic Relationship Mgmt';
   const brandColor = wl?.enabled && wl.accentColor ? wl.accentColor : '#F59E0B';

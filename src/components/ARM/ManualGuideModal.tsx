@@ -45,7 +45,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
   onClose,
   specialization,
   role = 'tenant_client',
-  brandName = 'ChatNova ARM'
+  brandName = 'A4R ARM'
 }) => {
   const isSuperAdmin = role === 'super_admin';
   const [activeSection, setActiveSection] = useState<ManualSectionId>(
@@ -569,7 +569,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                   <span>Escáner Determinístico de Señales de Compra ($0 Costo en Tokens)</span>
                 </h5>
                 <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
-                  A diferencia de otras soluciones que gastan costosos tokens de OpenAI para leer páginas web, ChatNova ARM analiza el código fuente con expresiones regulares determinísticas en menos de 500ms:
+                  A diferencia de otras soluciones que gastan costosos tokens de OpenAI para leer páginas web, A4R ARM analiza el código fuente con expresiones regulares determinísticas en menos de 500ms:
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
@@ -676,7 +676,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     </span>
                   </div>
                   <p className="text-slate-600 dark:text-slate-300">
-                    A diferencia de extensiones no oficiales que escanean códigos QR y provocan el bloqueo del número por Meta, ChatNova utiliza la <strong>API Oficial de Meta en la Nube</strong>.
+                    A diferencia de extensiones no oficiales que escanean códigos QR y provocan el bloqueo del número por Meta, A4R ARM utiliza la <strong>API Oficial de Meta en la Nube</strong>.
                   </p>
                   
                   <div className="p-3 rounded-lg bg-blue-600/5 dark:bg-blue-950/20 border border-blue-600/20 space-y-1">
@@ -708,7 +708,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                         <strong>Configurar el Webhook de Meta:</strong> En developers.facebook.com ve a <em>WhatsApp &gt; Configuración &gt; Webhook</em>. Haz clic en <em>Editar</em>:
                         <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
                           <li><strong>Callback URL:</strong> Pega la URL que figura en tu Hub (ej. <code>https://tudominio.com/api/webhook/meta</code>).</li>
-                          <li><strong>Verify Token:</strong> Pega tu token de verificación (ej. <code>chatnova_arm_token_2026</code>).</li>
+                          <li><strong>Verify Token:</strong> Pega tu token de verificación (ej. <code>a4r_arm_token_2026</code>).</li>
                           <li>Pulsa <em>Verificar y Guardar</em> y luego suscríbete al campo <code>messages</code>.</li>
                         </ul>
                       </li>
@@ -746,7 +746,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                         <code className="block mt-1 p-1 bg-slate-100 dark:bg-slate-900 rounded font-mono text-[10px] text-blue-600">
                           https://tudominio.com/api/webhook/meta-ads
                         </code>
-                        Verify Token: <code>chatnova_meta_ads_2026</code>. Al enviarse el formulario, se crea el lead en el CRM automáticamente.
+                        Verify Token: <code>a4r_meta_ads_2026</code>. Al enviarse el formulario, se crea el lead en el CRM automáticamente.
                       </p>
                     </div>
                   </div>
@@ -786,7 +786,7 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                           <strong>URL del Webhook:</strong> Pega tu URL del Hub de Conexiones: <code>https://tudominio.com/api/webhook/google-ads</code>.
                         </li>
                         <li>
-                          <strong>Clave (Google Ads Key):</strong> Pega tu clave de seguridad configurada en el sistema (ej. <code>chatnova_google_key_2026</code>).
+                          <strong>Clave (Google Ads Key):</strong> Pega tu clave de seguridad configurada en el sistema (ej. <code>a4r_google_key_2026</code>).
                         </li>
                       </ul>
                     </li>

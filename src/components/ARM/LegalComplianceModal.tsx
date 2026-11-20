@@ -28,7 +28,7 @@ export const LegalComplianceModal: React.FC<LegalComplianceModalProps> = ({
   isOpen,
   onClose,
   initialTab = 'ai_policy',
-  brandName = 'ChatNova ARM',
+  brandName = 'A4R ARM',
   specialization = 'real_estate_mexico',
   cookieConsentStatus = 'all',
   onUpdateCookieConsent

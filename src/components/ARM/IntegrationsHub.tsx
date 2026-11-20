@@ -446,11 +446,11 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                     <input
                       type="text"
                       readOnly
-                      value={metaForm.verifyToken || 'chatnova_arm_token_2026'}
+                      value={metaForm.verifyToken || 'a4r_arm_token_2026'}
                       className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
                     />
                     <button
-                      onClick={() => copyToClipboard(metaForm.verifyToken || 'chatnova_arm_token_2026', 'token')}
+                      onClick={() => copyToClipboard(metaForm.verifyToken || 'a4r_arm_token_2026', 'token')}
                       className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold transition-all flex items-center gap-1 shrink-0"
                     >
                       {metaCopied === 'token' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -562,11 +562,11 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                     <input
                       type="text"
                       readOnly
-                      value={settings.ads?.metaAdsVerifyToken || 'chatnova_meta_ads_2026'}
+                      value={settings.ads?.metaAdsVerifyToken || 'a4r_meta_ads_2026'}
                       className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
                     />
                     <button
-                      onClick={() => copyToClipboard(settings.ads?.metaAdsVerifyToken || 'chatnova_meta_ads_2026', 'meta_ads_tok')}
+                      onClick={() => copyToClipboard(settings.ads?.metaAdsVerifyToken || 'a4r_meta_ads_2026', 'meta_ads_tok')}
                       className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold flex items-center gap-1 shrink-0"
                     >
                       {metaCopied === 'meta_ads_tok' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -630,11 +630,11 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                     <input
                       type="text"
                       readOnly
-                      value={settings.ads?.googleAdsKey || 'chatnova_google_key_2026'}
+                      value={settings.ads?.googleAdsKey || 'a4r_google_key_2026'}
                       className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
                     />
                     <button
-                      onClick={() => copyToClipboard(settings.ads?.googleAdsKey || 'chatnova_google_key_2026', 'gads_key')}
+                      onClick={() => copyToClipboard(settings.ads?.googleAdsKey || 'a4r_google_key_2026', 'gads_key')}
                       className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold flex items-center gap-1 shrink-0"
                     >
                       {metaCopied === 'gads_key' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
