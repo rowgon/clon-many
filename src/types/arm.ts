@@ -20,7 +20,8 @@ export type IndustryTemplateId =
   | 'optical_center'
   | 'photo_events'
   | 'auto_repair'
-  | 'agency_b2b';
+  | 'agency_b2b'
+  | 'custom';
 
 export interface WhiteLabelBranding {
   enabled: boolean;

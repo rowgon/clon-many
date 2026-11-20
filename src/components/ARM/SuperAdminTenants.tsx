@@ -160,6 +160,12 @@ const INDUSTRY_OPTIONS: Array<{
     label: 'Agencia de Marketing / B2B SaaS',
     desc: 'Embudos omnicanal, pauta digital y automatización',
     icon: Briefcase
+  },
+  {
+    id: 'custom',
+    label: 'Otro Nicho / Personalizado (Genérico)',
+    desc: 'Base adaptable en blanco para cualquier otro giro o comercio',
+    icon: Sparkles
   }
 ];
 

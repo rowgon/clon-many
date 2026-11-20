@@ -333,6 +333,31 @@ function buildInitialSettingsForTenant(params: {
         '¿Cuántos prospectos diarios reciben actualmente?'
       ],
       customRules: 'Enfócate en agendar una demostración en vivo de 20 minutos.'
+    },
+    custom: {
+      agentName: 'Sofía',
+      tone: 'profesional',
+      companyBrief: `${name} ofrece productos y servicios especializados con atención personalizada, respuesta rápida y seguimiento comercial automatizado.`,
+      catalogPricing: `• Servicio / Producto Principal: Personaliza tus precios en Estudio del Agente IA.
+• Paquete Premium / Asesoría: Personalizable según requerimientos del cliente.`,
+      faqList: [
+        {
+          id: 'faq-1',
+          question: '¿Cuáles son sus horarios de atención y cobertura?',
+          answer: 'Atendemos consultas 24/7 por este canal y coordinamos citas o entregas según tu zona.'
+        },
+        {
+          id: 'faq-2',
+          question: '¿Cómo puedo solicitar una cotización o agendar?',
+          answer: 'Compárteme qué servicio o producto necesitas y con gusto te cotizo o agendo una llamada.'
+        }
+      ],
+      qualificationQuestions: [
+        '¿Qué servicio o producto específico estás buscando?',
+        '¿Para cuándo necesitas implementarlo o recibirlo?',
+        '¿Cuál es tu presupuesto aproximado?'
+      ],
+      customRules: 'Responde de forma clara, amable y enfocada en entender la necesidad del cliente para agendar una cita o cotizar.'
     }
   };
 
