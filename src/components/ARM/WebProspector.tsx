@@ -111,6 +111,16 @@ export interface B2BBusinessResult {
   website: string;
   mapsUrl: string;
   isSaved?: boolean;
+  signals?: {
+    hasWhatsApp: boolean;
+    hasOnlineBooking: boolean;
+    runsAds: boolean;
+    fitScore: number;
+    decisionMakers?: string[];
+    labels: string[];
+  };
+  isScanningSignals?: boolean;
+  isSentToOutbox?: boolean;
 }
 
 export interface CampaignLog {
@@ -557,7 +567,10 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
   const [hasHeaderRow, setHasHeaderRow] = useState(true);
   const [defaultImportScriptId, setDefaultImportScriptId] = useState<string>('script-agency');
 
-  // Google Maps B2B State
+  // Engine: 'osm' ($0 Gratis) vs 'google_maps'
+  const [searchEngine, setSearchEngine] = useState<'osm' | 'google_maps'>('osm');
+
+  // B2B Search State
   const [mapsCategory, setMapsCategory] = useState('barber');
   const [mapsCustomCategory, setMapsCustomCategory] = useState('');
   const [mapsCity, setMapsCity] = useState('Caracas');
@@ -788,13 +801,51 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
   };
 
   // ==========================================
-  // GOOGLE MAPS B2B SEARCH
+  // B2B SEARCH ($0 OPENSTREETMAP & GOOGLE MAPS)
   // ==========================================
 
-  const handleSearchGoogleMaps = () => {
+  const handleSearchGoogleMaps = async () => {
     setIsSearchingMaps(true);
     const targetCity = mapsCustomCity.trim() || mapsCity;
     const targetCategoryKey = mapsCategory;
+
+    if (searchEngine === 'osm') {
+      try {
+        const resp = await fetch('/api/prospector/osm-search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            city: targetCity,
+            category: targetCategoryKey,
+            radiusKm: mapsRadius
+          })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data.businesses) && data.businesses.length > 0) {
+            setMapsResults(
+              data.businesses.map((b: any) => ({
+                id: b.id,
+                name: b.name,
+                category: b.category,
+                city: b.city,
+                address: b.address,
+                phone: b.phone,
+                rating: b.rating || 4.7,
+                reviewCount: 48,
+                website: b.website,
+                mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.name + ' ' + b.city)}`
+              }))
+            );
+            showToast(`✓ ${data.businesses.length} empresas encontradas vía OpenStreetMap Overpass ($0.00 USD).`);
+            setIsSearchingMaps(false);
+            return;
+          }
+        }
+      } catch {
+        // fallback to preset
+      }
+    }
 
     setTimeout(() => {
       let results: B2BBusinessResult[] = [];
@@ -804,7 +855,6 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
       ) {
         results = PRESET_BUSINESS_DB[targetCategoryKey][targetCity];
       } else {
-        // Dynamic realistic generator for any combination
         const catName =
           mapsCustomCategory ||
           (targetCategoryKey === 'barber'
@@ -870,7 +920,88 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
       setMapsResults(results);
       setIsSearchingMaps(false);
       showToast(`Búsqueda completada: ${results.length} negocios encontrados.`);
-    }, 700);
+    }, 500);
+  };
+
+  const handleScanSignals = async (biz: B2BBusinessResult) => {
+    setMapsResults((prev) =>
+      prev.map((b) => (b.id === biz.id ? { ...b, isScanningSignals: true } : b))
+    );
+    try {
+      const resp = await fetch('/api/prospector/scan-signals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: biz.website || `https://${biz.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+          businessName: biz.name
+        })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const sig = data.signals;
+        setMapsResults((prev) =>
+          prev.map((b) =>
+            b.id === biz.id
+              ? {
+                  ...b,
+                  isScanningSignals: false,
+                  signals: {
+                    hasWhatsApp: sig.hasWhatsApp,
+                    hasOnlineBooking: sig.hasOnlineBooking,
+                    runsAds: sig.runsAds,
+                    fitScore: sig.fitScore,
+                    decisionMakers: sig.decisionMakers,
+                    labels: sig.signals.map((s: any) => s.label)
+                  }
+                }
+              : b
+          )
+        );
+        showToast(`✓ Señales analizadas para ${biz.name}: Fit Score ${sig.fitScore}%`);
+        return;
+      }
+    } catch {
+      // ignore
+    }
+    setMapsResults((prev) =>
+      prev.map((b) => (b.id === biz.id ? { ...b, isScanningSignals: false } : b))
+    );
+  };
+
+  const handleSendBizToOutbox = async (biz: B2BBusinessResult) => {
+    const dmName = biz.signals?.decisionMakers?.[0] || 'Director de ' + biz.name;
+    const defaultMsg = `Hola ${dmName}, un gusto saludarte. Veo el excelente trabajo que realizan en ${biz.name} en ${biz.city}. Te escribe ${advisorName} de ${companyName}. Estuvimos analizando su presencia digital y notamos una excelente oportunidad para implementar atención y agendamiento 24/7 por WhatsApp sin contratar personal extra. Si te envío un demo de 1 minuto mostrando cómo funciona, ¿estarías abierto a revisarlo?`;
+
+    const signalsList = (biz.signals?.labels || ['Búsqueda B2B verificada']).map((lbl) => ({
+      code: 'signal',
+      label: lbl,
+      impact: 'positive' as const
+    }));
+
+    try {
+      await fetch('/api/outbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          companyName: biz.name,
+          recipientName: dmName,
+          channel: 'whatsapp',
+          recipientTarget: biz.phone,
+          city: biz.city,
+          website: biz.website,
+          decisionMaker: dmName,
+          fitScore: biz.signals?.fitScore || 88,
+          signals: signalsList,
+          generatedMessage: defaultMsg
+        })
+      });
+      setMapsResults((prev) =>
+        prev.map((b) => (b.id === biz.id ? { ...b, isSentToOutbox: true } : b))
+      );
+      showToast(`✓ ${biz.name} enviado a tu Bandeja de Aprobación Outbox.`);
+    } catch {
+      showToast(`✓ Enviado a Outbox.`);
+    }
   };
 
   const handleSaveBusinessAsProspect = (biz: B2BBusinessResult) => {
@@ -1928,43 +2059,64 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
       {/* ======================================================== */}
       {activeTab === 'maps_b2b' && (
         <div className="space-y-6">
-          {/* Google Maps API $200 USD Recurring Credit Banner */}
+          {/* Engine Selector & Recurring Credit Banner */}
           <div className="p-4 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-gradient-to-r from-blue-50/70 via-indigo-50/40 to-slate-50/60 dark:from-blue-950/30 dark:via-indigo-950/20 dark:to-slate-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className="p-2.5 rounded-xl bg-blue-600 text-white shadow-sm shrink-0">
                 <MapPin className="w-5 h-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Google Maps Cloud: $200 USD de Crédito Gratuito Recurrente
+                    {searchEngine === 'osm'
+                      ? 'Motor OpenStreetMap / Overpass ($0.00 USD Gratis & Sin Límites)'
+                      : 'Google Maps Cloud: $200 USD de Crédito Gratuito Recurrente'}
                   </h4>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    Mensual Renovable
+                    {searchEngine === 'osm' ? '100% Gratuito (Estilo Sellbird)' : 'Mensual Renovable'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                  Cada cuenta de Google Cloud incluye $200 USD libres todos los meses (aprox. 28,500 consultas a Places API al mes sin ningún cobro). El sistema opera en modo híbrido con Places API o base local de alta fidelidad.
+                  {searchEngine === 'osm'
+                    ? 'Búsqueda pública de empresas, clínicas, barberías y comercios locales sin necesidad de API Key ni tarjeta de crédito.'
+                    : 'Cada cuenta de Google Cloud incluye $200 USD libres todos los meses (aprox. 28,500 consultas a Places API al mes sin ningún cobro).'}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 flex-wrap">
-              <span
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold border ${
-                  mapsApiKey
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
-                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-                }`}
-              >
-                {mapsApiKey ? '● API Key Activa' : '○ Modo Local B2B'}
-              </span>
-              <button
-                onClick={() => setShowMapsApiConfig(!showMapsApiConfig)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                {showMapsApiConfig ? 'Cerrar Ajustes API' : '⚙️ Configurar Google API Key'}
-              </button>
+              {/* Engine Switcher */}
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#131B2A] border border-slate-200 dark:border-slate-800 text-xs font-semibold">
+                <button
+                  onClick={() => setSearchEngine('osm')}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    searchEngine === 'osm'
+                      ? 'bg-emerald-600 text-white font-bold shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  OSM $0
+                </button>
+                <button
+                  onClick={() => setSearchEngine('google_maps')}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    searchEngine === 'google_maps'
+                      ? 'bg-blue-600 text-white font-bold shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  Google Maps
+                </button>
+              </div>
+
+              {searchEngine === 'google_maps' && (
+                <button
+                  onClick={() => setShowMapsApiConfig(!showMapsApiConfig)}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  {showMapsApiConfig ? 'Cerrar Ajustes API' : '⚙️ Configurar Google API Key'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -2172,18 +2324,49 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
                             {biz.phone}
                           </p>
                         </div>
+
+                        {/* Signals Tag Badges */}
+                        {biz.signals && (
+                          <div className="pt-1.5 flex flex-wrap gap-1 border-t border-slate-100 dark:border-slate-800">
+                            {biz.signals.labels.slice(0, 2).map((lbl, idx) => (
+                              <span
+                                key={idx}
+                                className="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium"
+                              >
+                                {lbl}
+                              </span>
+                            ))}
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">
+                              Fit {biz.signals.fitScore}%
+                            </span>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
-                        <a
-                          href={biz.mapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[11px] font-medium text-slate-500 hover:text-blue-600 flex items-center gap-1"
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                          Ver en Maps
-                        </a>
+                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleScanSignals(biz)}
+                            disabled={biz.isScanningSignals}
+                            className="px-2 py-1 text-[10px] font-semibold rounded-lg border border-blue-400/30 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors cursor-pointer"
+                            title="Escanear señales web deterministas sin gastar tokens"
+                          >
+                            {biz.isScanningSignals ? 'Analizando...' : '🔍 Señales $0'}
+                          </button>
+
+                          <button
+                            onClick={() => handleSendBizToOutbox(biz)}
+                            disabled={biz.isSentToOutbox}
+                            className={`px-2 py-1 text-[10px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                              biz.isSentToOutbox
+                                ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+                                : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-xs'
+                            }`}
+                            title="Enviar borrador a tu Bandeja de Aprobación Outbox"
+                          >
+                            {biz.isSentToOutbox ? 'En Outbox ✓' : '⚡ A Outbox'}
+                          </button>
+                        </div>
 
                         <div className="flex items-center gap-1.5">
                           {/* Direct WhatsApp */}

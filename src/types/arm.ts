@@ -39,6 +39,7 @@ export interface TenantModulesConfig {
   prospector: boolean;   // Prospectador Web Outbound (Maps, Bases, Redes, Guiones)
   agentStudio: boolean;  // Estudio del Agente IA (Gemini 2.5 Flash)
   integrations: boolean; // Hub de Conexiones & Ads (Meta, Google, TikTok, CRM)
+  outbox?: boolean;      // Bandeja de Aprobación Outbox & Señales
 }
 
 export const PLAN_PRESETS: Record<TenantPlanId, {
@@ -366,6 +367,50 @@ export interface TenantDatabaseFile {
   settings: TenantSettings;
   leads: Lead[];
   messages: ChatMessage[];
+  outbox?: OutboxDraft[];
+}
+
+export interface WebSignalObservation {
+  code: string;
+  label: string;
+  impact: 'positive' | 'negative' | 'neutral';
+  evidence?: string;
+}
+
+export interface ScannedWebSignals {
+  hasWhatsApp: boolean;
+  whatsAppNumber?: string | null;
+  hasOnlineBooking: boolean;
+  bookingProvider?: string | null;
+  runsAds: boolean;
+  adNetworks?: string[];
+  techStack?: string[];
+  detectedEmails?: string[];
+  decisionMakers?: string[];
+  fitScore: number;
+  signals: WebSignalObservation[];
+  scannedAt: string;
+}
+
+export interface OutboxDraft {
+  id: string;
+  prospectId?: string;
+  recipientName: string;
+  companyName: string;
+  channel: 'whatsapp' | 'email' | 'linkedin';
+  recipientTarget: string; // phone number, email, or profile URL
+  city?: string;
+  website?: string;
+  decisionMaker?: string;
+  fitScore: number;
+  signals: WebSignalObservation[];
+  generatedSubject?: string;
+  generatedMessage: string;
+  status: 'pending_approval' | 'approved' | 'rejected' | 'sent';
+  createdAt: string;
+  approvedAt?: string;
+  rejectedAt?: string;
+  rejectionReason?: string;
 }
 
 export interface ProspectContact {

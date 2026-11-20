@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar, ArmNavTab } from './components/ARM/Navbar';
+import { TodayDashboard } from './components/ARM/TodayDashboard';
+import { OutboxDesk } from './components/ARM/OutboxDesk';
 import { LiveInbox } from './components/ARM/LiveInbox';
 import { PipelineKanban } from './components/ARM/PipelineKanban';
 import { AgentStudio } from './components/ARM/AgentStudio';
@@ -33,6 +35,7 @@ import {
   AdsIntegrationsSettings,
   TenantPlanId,
   TenantModulesConfig,
+  OutboxDraft,
   PLAN_PRESETS
 } from './types/arm';
 
@@ -415,7 +418,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ArmNavTab>('inbox');
+  const [activeTab, setActiveTab] = useState<ArmNavTab>('today');
   const [isDark, setIsDark] = useState(true);
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -459,6 +462,66 @@ export function App() {
   const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>('lead-1');
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const [outboxDrafts, setOutboxDrafts] = useState<OutboxDraft[]>([
+    {
+      id: 'draft-1',
+      companyName: 'Barbería VIP El Conde',
+      recipientName: 'Carlos Mendoza',
+      channel: 'whatsapp',
+      recipientTarget: '+58 412 890 1234',
+      city: 'Caracas',
+      website: 'https://elcondebarber.example.com',
+      decisionMaker: 'Carlos Mendoza (Dueño)',
+      fitScore: 92,
+      signals: [
+        { code: 'no_whatsapp', label: 'Sin botón WhatsApp en la web', impact: 'negative', evidence: 'Página web sin enlaces wa.me' },
+        { code: 'no_booking', label: 'Sin sistema de agendamiento online', impact: 'negative', evidence: 'Formulario manual sin Calendly' }
+      ],
+      generatedMessage: 'Hola Carlos, un gusto saludarte. Veo el excelente trabajo que tienen en Barbería VIP El Conde en Las Mercedes. Te escribe Sofía de ChatNova ARM. Estuve revisando su sitio web y noté que aún atienden citas de forma manual y no tienen agendamiento directo por WhatsApp. Estamos implementando un asistente con IA que agenda a los clientes 24/7 y envía recordatorios automáticos para reducir cancelaciones a cero. Si te comparto un demo interactivo de 1 minuto, ¿te gustaría probarlo?',
+      status: 'pending_approval',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'draft-2',
+      companyName: 'Dental Plus Cancún',
+      recipientName: 'Dra. Sofía Valenzuela',
+      channel: 'whatsapp',
+      recipientTarget: '+52 998 345 6789',
+      city: 'Cancún',
+      website: 'https://dentalcancunplus.mx',
+      decisionMaker: 'Dra. Sofía Valenzuela (Directora Médica)',
+      fitScore: 88,
+      signals: [
+        { code: 'runs_meta_ads', label: 'Píxel de Meta Ads activo', impact: 'positive', evidence: 'fbq("init") detectado en el header' },
+        { code: 'no_booking', label: 'Sin agendamiento médico automatizado', impact: 'negative', evidence: 'No cuenta con triaje previo' }
+      ],
+      generatedMessage: 'Estimada Dra. Sofía, un placer saludarla. Revisando la presencia digital de Dental Plus Cancún en Av. Bonampak, veo que están invirtiendo en publicidad en Meta, pero su web aún no cualifica en automático el tipo de tratamiento dental ni agenda la valoración por WhatsApp. Con ChatNova ARM ayudamos a clínicas en Quintana Roo a filtrar presupuesto y agendar pacientes en Google Calendar en menos de 4 segundos. ¿Estaría abierta a ver un ejemplo aplicado a su clínica?',
+      status: 'pending_approval',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'draft-3',
+      companyName: 'Maya Luxury Investments',
+      recipientName: 'Rodrigo Arismendi',
+      channel: 'whatsapp',
+      recipientTarget: '+52 984 123 9876',
+      city: 'Tulum',
+      website: 'https://mayarealty.example.com',
+      decisionMaker: 'Rodrigo Arismendi (Master Broker)',
+      fitScore: 95,
+      signals: [
+        { code: 'runs_google_ads', label: 'Campañas de Google Ads detectadas', impact: 'positive', evidence: 'gtag/Google Ads tag activo' },
+        { code: 'whatsapp_active', label: 'Canal de WhatsApp activo', impact: 'positive', evidence: 'wa.me/529841239876' }
+      ],
+      generatedMessage: 'Hola Rodrigo, qué tal. Vi los desarrollos y preventas de alta plusvalía que manejan en Maya Luxury Investments en Tulum. Te escribe Sofía de ChatNova ARM. Muchos brokers con pauta en Google Ads pierden hasta el 60% de prospectos porque tardan horas en responderles por WhatsApp. Nuestro agente de IA califica el presupuesto en dólares del comprador y le agenda la videollamada de 30 minutos al instante. ¿Te gustaría ver cómo funciona en preventas?',
+      status: 'pending_approval',
+      createdAt: new Date().toISOString()
+    }
+  ]);
+
+  const unreadCount = leads.filter(
+    (l) => l.aiPaused || l.crmStage === 'en_asesor' || l.crmStage === 'nuevo'
+  ).length;
 
   const tenantHeaders = useCallback(
     (extra: Record<string, string> = {}) => {
@@ -494,6 +557,7 @@ export function App() {
       (activeTab === 'prospector' && settings.modules?.prospector === false) ||
       (activeTab === 'agent' && settings.modules?.agentStudio === false) ||
       (activeTab === 'integrations' && settings.modules?.integrations === false) ||
+      (activeTab === 'outbox' && settings.modules?.outbox === false) ||
       activeTab === 'tenants';
 
     if (isTabDisabled) {
@@ -508,7 +572,7 @@ export function App() {
       } else if (settings.modules?.integrations !== false) {
         setActiveTab('integrations');
       } else {
-        setActiveTab('inbox');
+        setActiveTab('today');
       }
     }
   }, [activeTab, session.role, settings.modules]);
@@ -547,6 +611,20 @@ export function App() {
           }
           if (Array.isArray(data.messages)) setMessages(data.messages);
         }
+
+        try {
+          const outboxRes = await fetch('/api/outbox', {
+            headers: tenantHeaders({ 'x-tenant-id': tenantId })
+          });
+          if (outboxRes.ok) {
+            const outboxData = await outboxRes.json();
+            if (Array.isArray(outboxData.drafts) && outboxData.drafts.length > 0) {
+              setOutboxDrafts(outboxData.drafts);
+            }
+          }
+        } catch {
+          // ignore
+        }
       } catch {
         console.log('Operando con datos locales de inicialización rápida');
       }
@@ -568,6 +646,67 @@ export function App() {
       activeTenantId: tenantId,
       impersonating: prev.role === 'super_admin'
     }));
+  };
+
+  const handleApproveDraft = async (draftId: string) => {
+    setOutboxDrafts((prev) =>
+      prev.map((d) => (d.id === draftId ? { ...d, status: 'approved', approvedAt: new Date().toISOString() } : d))
+    );
+    try {
+      await fetch(`/api/outbox/${draftId}/approve`, {
+        method: 'POST',
+        headers: tenantHeaders()
+      });
+    } catch {}
+  };
+
+  const handleRejectDraft = async (draftId: string, reason?: string) => {
+    setOutboxDrafts((prev) =>
+      prev.map((d) =>
+        d.id === draftId
+          ? { ...d, status: 'rejected', rejectedAt: new Date().toISOString(), rejectionReason: reason }
+          : d
+      )
+    );
+    try {
+      await fetch(`/api/outbox/${draftId}/reject`, {
+        method: 'POST',
+        headers: tenantHeaders(),
+        body: JSON.stringify({ reason })
+      });
+    } catch {}
+  };
+
+  const handleUpdateDraftText = async (draftId: string, newText: string) => {
+    setOutboxDrafts((prev) =>
+      prev.map((d) => (d.id === draftId ? { ...d, generatedMessage: newText } : d))
+    );
+    try {
+      await fetch(`/api/outbox/${draftId}`, {
+        method: 'PUT',
+        headers: tenantHeaders(),
+        body: JSON.stringify({ generatedMessage: newText })
+      });
+    } catch {}
+  };
+
+  const handleApproveAllPendingDrafts = async () => {
+    const pendingIds = outboxDrafts.filter((d) => d.status === 'pending_approval').map((d) => d.id);
+    setOutboxDrafts((prev) =>
+      prev.map((d) =>
+        d.status === 'pending_approval'
+          ? { ...d, status: 'approved', approvedAt: new Date().toISOString() }
+          : d
+      )
+    );
+    for (const id of pendingIds) {
+      try {
+        await fetch(`/api/outbox/${id}/approve`, {
+          method: 'POST',
+          headers: tenantHeaders()
+        });
+      } catch {}
+    }
   };
 
   const handleLogin = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
@@ -1205,6 +1344,14 @@ export function App() {
   };
 
   const viewMetadata: Record<ArmNavTab, { title: string; subtitle: string }> = {
+    today: {
+      title: 'Hoy · Resumen Ejecutivo & Decisiones',
+      subtitle: 'Métricas clave del día, acciones prioritarias requeridas y pulso en tiempo real'
+    },
+    outbox: {
+      title: 'Bandeja de Aprobación · Outbox',
+      subtitle: 'Escritorio de decisiones y revisión con un clic de secuencias redactadas por la IA'
+    },
     tenants: {
       title: 'Clientes & Bases de Datos Independientes',
       subtitle: 'Super Admin · Aprovisionamiento físico de BDs aisladas, credenciales de clientes y Marca Blanca'
@@ -1219,7 +1366,7 @@ export function App() {
     },
     prospector: {
       title: 'Prospectador Web & Reactivador Outbound',
-      subtitle: 'Bases Pasadas · Google Maps B2B · Guiones de Venta · Outreach Escalonado con IA'
+      subtitle: 'OpenStreetMap $0 Gratis · Google Maps B2B · Señales Web · Outreach con IA'
     },
     agent: {
       title: 'Estudio de Entrenamiento IA',
@@ -1244,6 +1391,8 @@ export function App() {
         setIsDark={setIsDark}
         settings={settings}
         leadsCount={leads.length}
+        unreadCount={unreadCount}
+        outboxPendingCount={outboxDrafts.filter((d) => d.status === 'pending_approval').length}
         session={session}
         tenants={tenants}
         onSwitchTenant={handleSwitchTenant}
@@ -1287,6 +1436,33 @@ export function App() {
         </header>
 
         <main className="flex-1">
+          {activeTab === 'today' && (
+            <TodayDashboard
+              leads={leads}
+              unreadCount={unreadCount}
+              outboxDrafts={outboxDrafts}
+              onNavigate={(tab) => setActiveTab(tab)}
+              onApproveDraft={handleApproveDraft}
+              onRejectDraft={handleRejectDraft}
+              agentName={settings.agent?.agentName || 'Sofía'}
+              companyName={settings.agent?.businessName || settings.name}
+              specialization={settings.specialization}
+              currency={settings.currency || 'USD'}
+            />
+          )}
+
+          {activeTab === 'outbox' && (session.role === 'super_admin' || settings.modules?.outbox !== false) && (
+            <OutboxDesk
+              drafts={outboxDrafts}
+              onApprove={handleApproveDraft}
+              onReject={handleRejectDraft}
+              onUpdateDraftText={handleUpdateDraftText}
+              onApproveAllPending={handleApproveAllPendingDrafts}
+              onOpenProspector={() => setActiveTab('prospector')}
+              agentName={settings.agent?.agentName || 'Sofía'}
+            />
+          )}
+
           {activeTab === 'tenants' && session.role === 'super_admin' && (
             <SuperAdminTenants
               tenants={tenants}

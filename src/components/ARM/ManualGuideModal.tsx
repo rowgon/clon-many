@@ -26,7 +26,8 @@ import {
   Compass,
   MapPin,
   Sparkles,
-  KeyRound
+  KeyRound,
+  Send
 } from 'lucide-react';
 
 interface ManualGuideModalProps {
@@ -37,7 +38,7 @@ interface ManualGuideModalProps {
   brandName?: string;
 }
 
-type ManualSectionId = 'superadmin' | 'flow' | 'channels' | 'prospector' | 'agent' | 'crm' | 'security';
+type ManualSectionId = 'superadmin' | 'flow' | 'outbox' | 'channels' | 'prospector' | 'agent' | 'crm' | 'security';
 
 export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
   isOpen,
@@ -75,12 +76,13 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
           }
         ]
       : []),
-    { id: 'flow', label: '1. Flujo Operativo ARM', icon: Workflow },
-    { id: 'channels', label: '2. Conectar Canales y Ads', icon: Share2 },
-    { id: 'prospector', label: '3. Prospectador Web & Google Maps', icon: Compass },
-    { id: 'agent', label: '4. Entrenar al Agente IA', icon: Bot },
-    { id: 'crm', label: '5. Conectar Odoo, Perfex & Calendario', icon: Database },
-    { id: 'security', label: '6. Seguridad, IA y Privacidad', icon: Lock }
+    { id: 'flow', label: '1. Resumen Ejecutivo "Hoy" & Flujo ARM', icon: Workflow },
+    { id: 'outbox', label: '2. Bandeja de Aprobación (Outbox & Señales $0)', icon: Send },
+    { id: 'channels', label: '3. Conectar Canales y Ads', icon: Share2 },
+    { id: 'prospector', label: '4. Prospectador $0 OSM & Google Maps API', icon: Compass },
+    { id: 'agent', label: '5. Entrenar al Agente IA', icon: Bot },
+    { id: 'crm', label: '6. Conectar Odoo, Perfex & Calendario', icon: Database },
+    { id: 'security', label: '7. Seguridad, IA y Privacidad', icon: Lock }
   ];
 
   return (
@@ -492,7 +494,130 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
             </div>
           )}
 
-          {/* SECTION 2: CHANNELS & ADS */}
+          {/* SECTION 2: OUTBOX DESK & DETERMINISTIC SIGNALS */}
+          {activeSection === 'outbox' && (
+            <div className="space-y-4 animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Send className="w-4 h-4 text-amber-500" />
+                    <span>Bandeja de Aprobación (Outbox) y Escáner de Señales $0</span>
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Flujo de prospección ética y supervisada: la IA redacta el mensaje contextual, tú apruebas con 1 clic antes del envío.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 self-start sm:self-auto">
+                  Inspirado en Arquitectura $0 Sellbird
+                </span>
+              </div>
+
+              {/* Filosofía Operativa */}
+              <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-500/5 dark:bg-amber-950/20 space-y-2">
+                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold text-xs">
+                  <Zap className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span>¿Por qué una Bandeja de Aprobación en lugar de envíos masivos a ciegas?</span>
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Enviar mensajes masivos automatizados sin supervisión humana quema tus líneas de WhatsApp y genera tasas de respuesta inferiores al 2%. La <strong>Bandeja de Aprobación (Outbox)</strong> introduce un escritorio de decisión donde la IA realiza el trabajo pesado de análisis y redacción, pero tú mantienes el control absoluto con <strong>aprobación en un solo clic</strong>, edición en línea o descarte inmediato.
+                </p>
+              </div>
+
+              {/* 3 Pasos del Flujo Outbox */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+                  <span className="inline-flex px-2 py-0.5 rounded bg-blue-600/15 text-blue-600 dark:text-blue-400 font-mono font-bold text-[10px]">
+                    PASO 1
+                  </span>
+                  <strong className="text-slate-900 dark:text-white block text-xs">
+                    Descubrimiento &amp; Señales $0
+                  </strong>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Localiza prospectos con <strong>OpenStreetMap (Overpass API Gratis)</strong> o Google Maps. El escáner web inspecciona el sitio del negocio sin consumir tokens de IA.
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+                  <span className="inline-flex px-2 py-0.5 rounded bg-purple-600/15 text-purple-600 dark:text-purple-400 font-mono font-bold text-[10px]">
+                    PASO 2
+                  </span>
+                  <strong className="text-slate-900 dark:text-white block text-xs">
+                    Redacción Hiper-Personalizada
+                  </strong>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    La IA redacta un borrador citando el hallazgo exacto (ej. <em>"noté que invierten en Meta Ads pero aún no tienen botón directo a WhatsApp"</em>).
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
+                  <span className="inline-flex px-2 py-0.5 rounded bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 font-mono font-bold text-[10px]">
+                    PASO 3
+                  </span>
+                  <strong className="text-slate-900 dark:text-white block text-xs">
+                    Decisión en 1 Clic &amp; Envíos Seguros
+                  </strong>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Haz clic en <strong>[Aprobar y Enviar]</strong>, edita el texto si lo deseas o descarta el borrador. Los mensajes aprobados se despachan con intervalos seguros anti-bloqueo.
+                  </p>
+                </div>
+              </div>
+
+              {/* Escáner Determinístico de Señales */}
+              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30] space-y-3">
+                <h5 className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-emerald-500" />
+                  <span>Escáner Determinístico de Señales de Compra ($0 Costo en Tokens)</span>
+                </h5>
+                <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                  A diferencia de otras soluciones que gastan costosos tokens de OpenAI para leer páginas web, ChatNova ARM analiza el código fuente con expresiones regulares determinísticas en menos de 500ms:
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-rose-500" />
+                      <span>Sin botón WhatsApp (`wa.me`)</span>
+                    </span>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      Oportunidad inmejorable: pierden clientes móviles. Tu mensaje les ofrece implementar el asistente de WhatsApp.
+                    </p>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" />
+                      <span>Sin sistema de citas online</span>
+                    </span>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      No tienen Calendly ni agendador. Tu agente les muestra cómo agendar citas automáticamente en Google Calendar.
+                    </p>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-500" />
+                      <span>Píxel de Meta / Google Ads Activo</span>
+                    </span>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      Tienen presupuesto de marketing activo. Son prospectos de alta intención comercial que valoran mejorar el ROI de sus campañas.
+                    </p>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <span>Identificación de Tomadores de Decisión</span>
+                    </span>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      Extrae nombres de fundadores, directores médicos o socios desde el aviso legal, footer o sección de equipo.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 3: CHANNELS & ADS */}
           {activeSection === 'channels' && (
             <div className="space-y-4">
               <div>
@@ -763,6 +888,45 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                     </span>
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                       Dedicado a <strong>salir a buscar clientes proactivamente</strong> y reactivar bases de datos pasadas. Integra buscador de comercios en Google Maps B2B, prospección en LinkedIn e Instagram, biblioteca de guiones por nicho y tareas programadas con retardo anti-bloqueo.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Motor OSM $0 vs Google Maps Engine */}
+              <div className="p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 dark:bg-emerald-950/20 space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-emerald-600 text-white shrink-0">
+                    <Globe className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h5 className="font-bold text-xs text-slate-900 dark:text-white">
+                      Nuevo: Motor Dual de Búsqueda de Negocios (OpenStreetMap $0 vs Google Maps)
+                    </h5>
+                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                      Elige la fuente de prospección ideal según tus requerimientos y presupuesto:
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">RECOMENDADO</span>
+                      <span>🌍 OpenStreetMap / Overpass ($0 Gratis)</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <strong>Costo $0 absoluto:</strong> No requiere tarjeta de crédito, no requiere crear cuenta de Google Cloud y no consume saldo. Consulta la base de datos abierta mundial de comercios por ciudad y nicho.
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <strong className="text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold text-[10px]">OFICIAL</span>
+                      <span>📍 Google Maps Places API</span>
+                    </strong>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Extrae directamente los datos de Google Maps con valoraciones ⭐, número de reseñas y direcciones oficiales. Utiliza tu propia API Key con el crédito gratuito de $200 USD/mes de Google Cloud.
                     </p>
                   </div>
                 </div>

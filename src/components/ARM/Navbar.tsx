@@ -11,6 +11,7 @@ import {
   Layers,
   BookOpen,
   Zap,
+  Send,
   Clock,
   CheckCircle2,
   Database,
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react';
 import { TenantSettings, AuthSession, TenantAccountSummary, PLAN_PRESETS } from '../../types/arm';
 
-export type ArmNavTab = 'inbox' | 'pipeline' | 'prospector' | 'agent' | 'integrations' | 'tenants';
+export type ArmNavTab = 'today' | 'outbox' | 'inbox' | 'pipeline' | 'prospector' | 'agent' | 'integrations' | 'tenants';
 
 interface NavbarProps {
   activeTab: ArmNavTab;
@@ -32,6 +33,7 @@ interface NavbarProps {
   settings: TenantSettings;
   leadsCount: number;
   unreadCount?: number;
+  outboxPendingCount?: number;
   session: AuthSession;
   tenants: TenantAccountSummary[];
   onSwitchTenant: (tenantId: string) => void;
@@ -48,6 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   settings,
   leadsCount,
   unreadCount = 0,
+  outboxPendingCount = 0,
   session,
   tenants,
   onSwitchTenant,
@@ -72,9 +75,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const isModuleActive = (tabId: ArmNavTab): boolean => {
     if (tabId === 'tenants') return isSuperAdmin;
+    if (tabId === 'today') return true;
     const mods = settings.modules;
     if (!mods) return true;
     switch (tabId) {
+      case 'outbox':
+        return mods.outbox !== false && (mods.prospector !== false || mods.inbox !== false);
       case 'inbox':
         return mods.inbox !== false;
       case 'pipeline':
@@ -95,6 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const integrationsActive = isModuleActive('integrations');
   const inboxActive = isModuleActive('inbox');
   const pipelineActive = isModuleActive('pipeline');
+  const outboxActive = isModuleActive('outbox');
 
   const navSections: Array<{
     id: string;
@@ -112,13 +119,36 @@ export const Navbar: React.FC<NavbarProps> = ({
     }>;
   }> = [
     {
-      id: 'inbound',
-      title: 'ASESOR COMERCIAL (INBOUND)',
+      id: 'work',
+      title: 'OPERACIÓN DIARIA (WORK)',
       items: [
+        {
+          id: 'today',
+          label: 'Hoy (Resumen)',
+          shortLabel: 'Hoy',
+          subtext: 'Prioridades & Métricas',
+          icon: Zap,
+          badge: 'En Vivo',
+          badgeHighlight: true
+        },
+        {
+          id: 'outbox',
+          label: 'Aprobación Outbox',
+          shortLabel: 'Outbox',
+          subtext: 'Borradores & Decisiones IA',
+          icon: Send,
+          badge: outboxPendingCount > 0 ? `${outboxPendingCount} Pend.` : 'Al día',
+          badgeHighlight: outboxPendingCount > 0,
+          badgeColor: outboxPendingCount > 0
+            ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/30'
+            : undefined,
+          isLocked: !outboxActive && !isSuperAdmin
+        },
         {
           id: 'inbox',
           label: 'Bandeja Omnicanal',
-          shortLabel: 'Bandeja',
+          shortLabel: 'Chats',
+          subtext: 'WhatsApp, Web & Redes',
           icon: Inbox,
           badge: !inboxActive && !isSuperAdmin
             ? '🔒 Bloqueado'
@@ -130,11 +160,35 @@ export const Navbar: React.FC<NavbarProps> = ({
           badgeHighlight: unreadCount > 0 && inboxActive,
           badgeColor: !inboxActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-normal' : undefined,
           isLocked: !inboxActive && !isSuperAdmin
+        }
+      ]
+    },
+    {
+      id: 'pipeline_group',
+      title: 'PROSPECCIÓN & PIPELINE',
+      items: [
+        {
+          id: 'prospector',
+          label: 'Prospectador $0 & Señales',
+          shortLabel: 'Prospectador',
+          subtext: 'OpenStreetMap $0, Web, Redes',
+          icon: Compass,
+          badge: !prospectorActive && !isSuperAdmin
+            ? '🔒 Plan Pro'
+            : !prospectorActive && isSuperAdmin
+            ? 'Off (Pro)'
+            : 'Motor $0',
+          badgeHighlight: prospectorActive,
+          badgeColor: !prospectorActive
+            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/20'
+            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/25',
+          isLocked: !prospectorActive && !isSuperAdmin
         },
         {
           id: 'pipeline',
           label: 'Pipeline Comercial',
           shortLabel: 'Pipeline',
+          subtext: '6 Fases & Cotizaciones',
           icon: Kanban,
           badge: !pipelineActive && !isSuperAdmin
             ? '🔒 Bloqueado'
@@ -144,29 +198,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           badgeHighlight: false,
           badgeColor: !pipelineActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-normal' : undefined,
           isLocked: !pipelineActive && !isSuperAdmin
-        }
-      ]
-    },
-    {
-      id: 'outbound',
-      title: 'PROSPECTADOR WEB (OUTBOUND)',
-      items: [
-        {
-          id: 'prospector',
-          label: 'Prospectador Web',
-          shortLabel: 'Prospectador',
-          subtext: 'Bases, Maps, Guiones, Tareas',
-          icon: Compass,
-          badge: !prospectorActive && !isSuperAdmin
-            ? '🔒 Plan Pro'
-            : !prospectorActive && isSuperAdmin
-            ? 'Off (Pro)'
-            : 'Outbound',
-          badgeHighlight: prospectorActive,
-          badgeColor: !prospectorActive
-            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/20'
-            : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/25',
-          isLocked: !prospectorActive && !isSuperAdmin
         }
       ]
     },
