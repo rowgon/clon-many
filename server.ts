@@ -696,8 +696,8 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
   const master = loadMasterDb();
   const meta = master.tenants.find((t) => t.id === safeId) || {
     id: safeId,
-    name: 'A4R Inmobiliaria Cancún & CDMX',
-    industry: 'real_estate_mexico' as IndustryTemplateId,
+    name: 'Mi Empresa',
+    industry: 'custom' as IndustryTemplateId,
     currency: 'USD' as const,
     plan: 'enterprise' as const,
     modules: {

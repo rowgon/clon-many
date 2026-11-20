@@ -43,8 +43,8 @@ import {
 
 const INITIAL_SETTINGS: TenantSettings = {
   id: 'default',
-  name: 'A4R Inmobiliaria México & Riviera Maya',
-  specialization: 'real_estate_mexico',
+  name: 'Mi Empresa',
+  specialization: 'general_agency',
   currency: 'USD',
   whiteLabel: {
     enabled: false,
@@ -54,86 +54,64 @@ const INITIAL_SETTINGS: TenantSettings = {
   },
   agent: {
     agentName: 'Sofía',
-    businessName: 'A4R Inmobiliaria Cancún & CDMX',
-    tone: 'consultivo',
-    companyBrief: `A4R Desarrollos e Inversiones Inmobiliarias es una firma líder especializada en preventas exclusivas, condominios frente al mar en Cancún y la Riviera Maya (Tulum, Playa del Carmen), así como residenciales de alta plusvalía en Polanco, CDMX y San Pedro Garza García (Monterrey). Manejamos esquemas de financiamiento directo a 36 meses sin intereses, créditos bancarios hipotecarios y asesoría para compradores extranjeros (EE.UU., Canadá y Europa) con fideicomiso en zona restringida. Todas las unidades cuentan con administración llave en mano para rentas vacacionales tipo Airbnb con proyecciones de ROI entre 10% y 14% anual.`,
-    catalogPricing: `• Preventa Departamentos Tulum Eco-Chic: Desde $185,000 USD (Estudios y 1 recámara con alberca privada).
-• Condominios Frente al Mar Cancún Hotel Zone: Desde $340,000 USD (2 y 3 recámaras, acceso directo a playa).
-• Residencial Polanco & Roma Norte (CDMX): Desde $4,800,000 MXN / $260,000 USD (Alta plusvalía y renta corporativa).
-• Lotes Residenciales en Privada Riviera Maya: Desde $85,000 USD con enganche del 20% y 48 mensualidades.
-• Asesoría Legal y Fideicomiso Extranjeros: Incluida sin costo en la compra de cualquier unidad.
-• Agendamiento: Sesiones de diagnóstico de 30 minutos vía Google Meet o recorrido virtual interactivo.`,
+    businessName: 'Mi Empresa',
+    tone: 'profesional',
+    companyBrief: 'Configura aquí la descripción oficial de tu empresa, productos, servicios y propuesta de valor desde Estudio del Agente IA.',
+    catalogPricing: `• Servicio / Producto 1: Configura tus precios aquí.
+• Servicio / Producto 2: Configura tus planes aquí.`,
     faqList: [
       {
         id: 'faq-1',
-        question: '¿Puedo comprar como extranjero en Cancún o Tulum?',
-        answer: '¡Totalmente sí! Gestionamos tu Fideicomiso Bancario (Bank Trust) conforme al Artículo 27 constitucional mexicano, lo que te otorga propiedad plena y segura al 100% como titular.'
+        question: '¿Cuáles son sus horarios de atención?',
+        answer: 'Nuestro asistente IA atiende consultas 24/7 y agenda citas en nuestro horario comercial.'
       },
       {
         id: 'faq-2',
-        question: '¿Qué esquemas de pago tienen disponibles?',
-        answer: 'Ofrecemos enganche desde el 20%, 50% en mensualidades sin intereses durante la obra, y 30% contra entrega de llaves. También tramitamos créditos con banca mexicana y prestamistas internacionales.'
-      },
-      {
-        id: 'faq-3',
-        question: '¿Las propiedades se pueden rentar en Airbnb?',
-        answer: 'Sí, todas nuestras propiedades de la Riviera Maya cuentan con amenidades de hotel y servicio de Property Management integral para operar en Airbnb, VRBO y Booking generando ingresos en dólares.'
-      },
-      {
-        id: 'faq-4',
-        question: '¿Cuánto tiempo tarda la sesión de asesoría virtual?',
-        answer: 'Dura 30 minutos por Google Meet. Nuestro broker te mostrará planos, renders 3D, cálculos de retorno de inversión (ROI) y disponibilidad de lotes/unidades en tiempo real.'
-      },
-      {
-        id: 'faq-5',
-        question: '¿Aceptan crédito Infonavit o Cofinavit?',
-        answer: 'Para nuestros desarrollos residenciales en CDMX y Monterrey sí aceptamos Cofinavit y crédito bancario con los principales bancos del país.'
+        question: '¿Cómo puedo solicitar una cotización o agendar?',
+        answer: 'Compárteme qué servicio o producto necesitas y con gusto te cotizo o agendo una reunión.'
       }
     ],
     qualificationQuestions: [
-      '¿Qué rango de presupuesto en USD o MXN tienes contemplado para tu inversión?',
-      '¿Buscas la propiedad para uso personal/vacacional o 100% para inversión y rentas en Airbnb?',
-      '¿Prefieres entrega inmediata o preventa con financiamiento a plazos sin intereses?',
-      '¿En qué plazo estimas tomar la decisión de compra o agendar el recorrido virtual?'
+      '¿Qué servicio o producto específico estás buscando?',
+      '¿En qué plazo te gustaría implementarlo o recibirlo?',
+      '¿Cuál es tu presupuesto aproximado?'
     ],
-    customRules: 'Responde de forma cálida, profesional y consultiva. Si el prospecto cuenta con presupuesto desde $85,000 USD o busca preventas en México, ofrécele de inmediato agendar una sesión de 30 minutos por Google Meet.',
+    customRules: 'Responde de forma clara, amable y consultiva. Califica la necesidad del cliente y ofrece agendar una llamada.',
     geminiModel: 'gemini-2.5-flash'
   },
   meta: {
-    phoneNumberId: '104829105829102',
-    wabaId: '295819284910294',
+    phoneNumberId: '',
+    wabaId: '',
     accessToken: '',
     verifyToken: 'a4r_arm_token_2026',
     coexistenceMode: true,
-    connected: true
+    connected: false
   },
   ads: {
     metaAdsVerifyToken: 'a4r_meta_ads_2026',
     googleAdsKey: 'a4r_google_key_2026',
-    tiktokSecret: 'tiktok_arm_sec_2026'
+    tiktokSecret: ''
   },
   widget: {
     mode: 'whatsapp_button',
     primaryColor: '#F59E0B',
     position: 'right',
-    buttonText: '¿Buscas invertir en Cancún o Riviera Maya?',
-    greetingText: '¡Hola! Soy Sofía de A4R Inmobiliaria. ¿Te gustaría conocer nuestras preventas con entrega 2026-2027?',
-    whatsappNumber: '+525512345678',
-    prefilledMessage: 'Hola, vi sus departamentos en la web y quiero información de precios en preventa y agendar llamada.'
+    buttonText: '¿En qué podemos ayudarte?',
+    greetingText: '¡Hola! Soy tu asistente virtual. ¿En qué te puedo ayudar hoy?',
+    whatsappNumber: '',
+    prefilledMessage: 'Hola, me gustaría recibir más información.'
   },
   crm: {
-    crmType: 'odoo',
-    webhookUrl: 'https://mi-empresa-crm.com/api/v1/leads/webhook',
+    crmType: 'custom',
+    webhookUrl: '',
     syncOnBooking: true,
-    syncOnQualification: true,
-    lastSyncStatus: 'success',
-    lastSyncAt: new Date().toISOString()
+    syncOnQualification: true
   },
   calendar: {
     type: 'google_calendar',
-    bookingUrl: 'https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...',
-    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
-    workingHours: { start: '09:00', end: '19:00' },
+    bookingUrl: '',
+    availableDays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
+    workingHours: { start: '09:00', end: '18:00' },
     meetingDurationMinutes: 30
   },
   roi: {
