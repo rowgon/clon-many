@@ -702,8 +702,8 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
       modules: meta.modules,
       whiteLabel: meta.whiteLabel
     }),
-    leads: buildInitialLeadsForTenant(safeId, meta.name),
-    messages: buildInitialMessagesForTenant(safeId)
+    leads: [],
+    messages: []
   };
 
   saveTenantDb(safeId, newDb);
@@ -2406,65 +2406,7 @@ app.post('/api/integrations/test-webhook', async (req: Request, res: Response) =
 // OUTBOX (APPROVAL DESK) ENDPOINTS
 // ==========================================
 
-export const DEFAULT_OUTBOX_DRAFTS: OutboxDraft[] = [
-  {
-    id: 'draft-1',
-    companyName: 'Barbería VIP El Conde',
-    recipientName: 'Carlos Mendoza',
-    channel: 'whatsapp',
-    recipientTarget: '+58 412 890 1234',
-    city: 'Caracas',
-    website: 'https://elcondebarber.example.com',
-    decisionMaker: 'Carlos Mendoza (Dueño)',
-    fitScore: 92,
-    signals: [
-      { code: 'no_whatsapp', label: 'Sin botón WhatsApp en la web', impact: 'negative', evidence: 'Página web sin enlaces wa.me' },
-      { code: 'no_booking', label: 'Sin sistema de agendamiento online', impact: 'negative', evidence: 'Formulario manual sin Calendly' },
-      { code: 'prime_location', label: 'Ubicación Premium (Las Mercedes)', impact: 'positive', evidence: 'Av. Las Mercedes, Torre Financiera' }
-    ],
-    generatedMessage: 'Hola Carlos, un gusto saludarte. Veo el excelente trabajo que tienen en Barbería VIP El Conde en Las Mercedes. Te escribe Sofía de A4R ARM. Estuve revisando su sitio web y noté que aún atienden citas de forma manual y no tienen agendamiento directo por WhatsApp. Estamos implementando un asistente con IA que agenda a los clientes 24/7 y envía recordatorios automáticos para reducir cancelaciones a cero. Si te comparto un demo interactivo de 1 minuto, ¿te gustaría probarlo?',
-    status: 'pending_approval',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'draft-2',
-    companyName: 'Dental Plus Cancún',
-    recipientName: 'Dra. Sofía Valenzuela',
-    channel: 'whatsapp',
-    recipientTarget: '+52 998 345 6789',
-    city: 'Cancún',
-    website: 'https://dentalcancunplus.mx',
-    decisionMaker: 'Dra. Sofía Valenzuela (Directora Médica)',
-    fitScore: 88,
-    signals: [
-      { code: 'runs_meta_ads', label: 'Píxel de Meta Ads activo', impact: 'positive', evidence: 'fbq("init") detectado en el header' },
-      { code: 'no_booking', label: 'Sin agendamiento médico automatizado', impact: 'negative', evidence: 'No cuenta con triaje previo' },
-      { code: 'medical_tourism', label: 'Tráfico de pacientes extranjeros', impact: 'positive', evidence: 'Sección en inglés para turismo dental' }
-    ],
-    generatedMessage: 'Estimada Dra. Sofía, un placer saludarla. Revisando la presencia digital de Dental Plus Cancún en Av. Bonampak, veo que están invirtiendo en publicidad en Meta, pero su web aún no cualifica en automático el tipo de tratamiento dental ni agenda la valoración por WhatsApp. Con A4R ARM ayudamos a clínicas en Quintana Roo a filtrar presupuesto y agendar pacientes en Google Calendar en menos de 4 segundos. ¿Estaría abierta a ver un ejemplo aplicado a su clínica?',
-    status: 'pending_approval',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'draft-3',
-    companyName: 'Maya Luxury Investments',
-    recipientName: 'Rodrigo Arismendi',
-    channel: 'whatsapp',
-    recipientTarget: '+52 984 123 9876',
-    city: 'Tulum',
-    website: 'https://mayarealty.example.com',
-    decisionMaker: 'Rodrigo Arismendi (Master Broker)',
-    fitScore: 95,
-    signals: [
-      { code: 'runs_google_ads', label: 'Campañas de Google Ads detectadas', impact: 'positive', evidence: 'gtag/Google Ads tag activo' },
-      { code: 'whatsapp_active', label: 'Canal de WhatsApp activo', impact: 'positive', evidence: 'wa.me/529841239876' },
-      { code: 'needs_qualification', label: 'Alto volumen de leads no cualificados', impact: 'negative', evidence: 'Preventas desde $185k USD' }
-    ],
-    generatedMessage: 'Hola Rodrigo, qué tal. Vi los desarrollos y preventas de alta plusvalía que manejan en Maya Luxury Investments en Tulum. Te escribe Sofía de A4R ARM. Muchos brokers con pauta en Google Ads pierden hasta el 60% de prospectos porque tardan horas en responderles por WhatsApp. Nuestro agente de IA califica el presupuesto en dólares del comprador y le agenda la videollamada de 30 minutos al instante. ¿Te gustaría ver cómo funciona en preventas?',
-    status: 'pending_approval',
-    createdAt: new Date().toISOString()
-  }
-];
+export const DEFAULT_OUTBOX_DRAFTS: OutboxDraft[] = [];
 
 app.get('/api/outbox', (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
