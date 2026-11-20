@@ -570,11 +570,9 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
   // Engine: 'osm' ($0 Gratis) vs 'google_maps'
   const [searchEngine, setSearchEngine] = useState<'osm' | 'google_maps'>('osm');
 
-  // B2B Search State
-  const [mapsCategory, setMapsCategory] = useState('barber');
-  const [mapsCustomCategory, setMapsCustomCategory] = useState('');
+  // B2B Search State (Free-text Niche + Address/City/ZIP)
+  const [mapsCategory, setMapsCategory] = useState('Barberías');
   const [mapsCity, setMapsCity] = useState('Caracas');
-  const [mapsCustomCity, setMapsCustomCity] = useState('');
   const [mapsRadius, setMapsRadius] = useState<number>(10);
   const [isSearchingMaps, setIsSearchingMaps] = useState(false);
   const [mapsResults, setMapsResults] = useState<B2BBusinessResult[]>([]);
@@ -806,8 +804,19 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
 
   const handleSearchGoogleMaps = async () => {
     setIsSearchingMaps(true);
-    const targetCity = mapsCustomCity.trim() || mapsCity;
-    const targetCategoryKey = mapsCategory;
+    const targetCity = mapsCity.trim() || 'Caracas';
+    const targetCategoryRaw = mapsCategory.trim() || 'Barberías';
+    const catLower = targetCategoryRaw.toLowerCase();
+    const targetCategoryKey =
+      catLower.includes('barber') || catLower.includes('peluquer')
+        ? 'barber'
+        : catLower.includes('dent') || catLower.includes('odont')
+        ? 'dental'
+        : catLower.includes('inmobil') || catLower.includes('bienes') || catLower.includes('real estate')
+        ? 'real_estate'
+        : catLower.includes('agenc') || catLower.includes('consult') || catLower.includes('b2b')
+        ? 'agency_b2b'
+        : targetCategoryRaw;
 
     if (searchEngine === 'osm') {
       try {
@@ -816,7 +825,7 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             city: targetCity,
-            category: targetCategoryKey,
+            category: targetCategoryRaw,
             radiusKm: mapsRadius
           })
         });
@@ -855,15 +864,7 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
       ) {
         results = PRESET_BUSINESS_DB[targetCategoryKey][targetCity];
       } else {
-        const catName =
-          mapsCustomCategory ||
-          (targetCategoryKey === 'barber'
-            ? 'Barbería & Barber Shop'
-            : targetCategoryKey === 'dental'
-            ? 'Clínica Dental & Ortodoncia'
-            : targetCategoryKey === 'real_estate'
-            ? 'Inmobiliaria & Bienes Raíces'
-            : 'Agencia de Soluciones B2B');
+        const catName = targetCategoryRaw;
 
         const phonePrefix = targetCity.includes('Caracas')
           ? '+58 412 '
@@ -2165,61 +2166,55 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Category / Niche */}
+              {/* Category / Niche (Free Text + Suggestions) */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Nicho / Categoría B2B
+                  Nicho / Categoría B2B (Libre)
                 </label>
-                <select
+                <input
+                  type="text"
+                  list="b2b-niche-suggestions"
                   value={mapsCategory}
                   onChange={(e) => setMapsCategory(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden"
-                >
-                  <option value="barber">Barberías & Cuidado Personal</option>
-                  <option value="dental">Clínicas Dentales & Salud</option>
-                  <option value="real_estate">Inmobiliarias & Desarrollos A4R</option>
-                  <option value="agency_b2b">Agencias & Consultoras B2B</option>
-                  <option value="custom">Otro Nicho (Escribir abajo)</option>
-                </select>
-                {mapsCategory === 'custom' && (
-                  <input
-                    type="text"
-                    placeholder="Ej. Talleres Mecánicos, Gimnasios..."
-                    value={mapsCustomCategory}
-                    onChange={(e) => setMapsCustomCategory(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white mt-1.5"
-                  />
-                )}
+                  placeholder="Ej. Barberías, Clínicas Dentales, Gimnasios, Talleres..."
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+                />
+                <datalist id="b2b-niche-suggestions">
+                  <option value="Barberías & Cuidado Personal" />
+                  <option value="Clínicas Dentales & Salud" />
+                  <option value="Inmobiliarias & Bienes Raíces" />
+                  <option value="Agencias & Consultoras B2B" />
+                  <option value="Restaurantes & Gastronomía" />
+                  <option value="Gimnasios & Fitness" />
+                  <option value="Talleres Mecánicos" />
+                  <option value="Veterinarias" />
+                  <option value="Estética & Spa" />
+                </datalist>
               </div>
 
-              {/* City / Zone */}
+              {/* Address / City / ZIP Code (Free Text + Suggestions) */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Ciudad o Zona Objetivo
+                  Dirección, Ciudad o Código Postal (ZIP)
                 </label>
-                <select
+                <input
+                  type="text"
+                  list="b2b-location-suggestions"
                   value={mapsCity}
                   onChange={(e) => setMapsCity(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden"
-                >
-                  <option value="Caracas">Caracas (Las Mercedes / Chacao / Altamira)</option>
-                  <option value="Valencia">Valencia (El Viñedo / Prebo / Guaparo)</option>
-                  <option value="Cancún">Cancún (Zona Hotelera / Puerto Cancún)</option>
-                  <option value="Tulum">Tulum (Aldea Zamá / La Veleta)</option>
-                  <option value="Polanco (CDMX)">Polanco / CDMX (Masaryk / Polanco V)</option>
-                  <option value="Madrid">Madrid (Salamanca / Chamartín)</option>
-                  <option value="Bogotá">Bogotá (Chicó / Usaquén)</option>
-                  <option value="custom">Otra Ciudad (Personalizada)</option>
-                </select>
-                {mapsCity === 'custom' && (
-                  <input
-                    type="text"
-                    placeholder="Ej. Maracaibo, Guadalajara, Medellín..."
-                    value={mapsCustomCity}
-                    onChange={(e) => setMapsCustomCity(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white mt-1.5"
-                  />
-                )}
+                  placeholder="Ej. 33139 Miami, Cancún, Av. Masaryk CDMX, 28001 Madrid..."
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+                />
+                <datalist id="b2b-location-suggestions">
+                  <option value="Caracas" />
+                  <option value="Valencia" />
+                  <option value="Cancún" />
+                  <option value="Tulum" />
+                  <option value="Polanco, CDMX" />
+                  <option value="Miami, 33139" />
+                  <option value="Madrid, 28001" />
+                  <option value="Bogotá" />
+                </datalist>
               </div>
 
               {/* Radius */}

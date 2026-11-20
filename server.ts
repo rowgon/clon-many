@@ -2602,27 +2602,101 @@ const CITY_COORDINATES: Record<string, { lat: number; lon: number; name: string 
   valencia: { lat: 10.162, lon: -67.997, name: 'Valencia' }
 };
 
+async function resolveLocationCoordinates(locationQuery: string): Promise<{ lat: number; lon: number; name: string }> {
+  const cleanQuery = (locationQuery || 'Caracas').trim();
+  const normalized = cleanQuery.toLowerCase().replace(/[^a-z0-9]/g, '_');
+  if (CITY_COORDINATES[normalized]) {
+    return CITY_COORDINATES[normalized];
+  }
+  for (const [key, val] of Object.entries(CITY_COORDINATES)) {
+    if (normalized === key || cleanQuery.toLowerCase() === val.name.toLowerCase()) {
+      return val;
+    }
+  }
+
+  // Free $0 OpenStreetMap Nominatim Geocoding for any address, city, or ZIP code worldwide
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(cleanQuery)}`;
+    const resp = await fetch(nomUrl, {
+      headers: {
+        'User-Agent': 'A4R-ARM/1.0 (https://a4r.gonrow.com; open-source-outreach)',
+        Accept: 'application/json'
+      },
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (resp.ok) {
+      const results = (await resp.json()) as Array<{ lat?: string; lon?: string; display_name?: string }>;
+      if (Array.isArray(results) && results.length > 0 && results[0].lat && results[0].lon) {
+        return {
+          lat: parseFloat(results[0].lat),
+          lon: parseFloat(results[0].lon),
+          name: cleanQuery
+        };
+      }
+    }
+  } catch {
+    // fallback below
+  }
+
+  return { lat: 10.491, lon: -66.883, name: cleanQuery };
+}
+
+function resolveOsmCategoryFilter(categoryInput: string): { osmFilter: string; categoryLabel: string } {
+  const raw = (categoryInput || 'barber').trim();
+  const lower = raw.toLowerCase();
+
+  if (lower === 'barber' || lower.includes('barber') || lower.includes('peluquer')) {
+    return { osmFilter: '["shop"~"hairdresser|barber"]', categoryLabel: raw === 'barber' ? 'Barberías & Cuidado Personal' : raw };
+  }
+  if (lower === 'dental' || lower.includes('dent') || lower.includes('odont')) {
+    return { osmFilter: '["amenity"="dentist"]', categoryLabel: raw === 'dental' ? 'Clínicas Dentales & Salud' : raw };
+  }
+  if (lower === 'real_estate' || lower.includes('inmobil') || lower.includes('bienes ra') || lower.includes('real estate')) {
+    return { osmFilter: '["office"="estate_agent"]', categoryLabel: raw === 'real_estate' ? 'Inmobiliarias & Desarrollos' : raw };
+  }
+  if (lower === 'restaurant' || lower.includes('restaur') || lower.includes('comida') || lower.includes('gastron')) {
+    return { osmFilter: '["amenity"="restaurant"]', categoryLabel: raw === 'restaurant' ? 'Restaurantes & Gastronomía' : raw };
+  }
+  if (lower === 'agency_b2b' || lower.includes('agencia') || lower.includes('consult') || lower.includes('marketing')) {
+    return { osmFilter: '["office"~"company|it|advertising|consulting"]', categoryLabel: raw === 'agency_b2b' ? 'Agencias & Consultoras B2B' : raw };
+  }
+  if (lower.includes('gimnas') || lower.includes('gym') || lower.includes('fitness')) {
+    return { osmFilter: '["leisure"="fitness_centre"]', categoryLabel: raw };
+  }
+  if (lower.includes('taller') || lower.includes('mecán') || lower.includes('mecan') || lower.includes('auto')) {
+    return { osmFilter: '["shop"="car_repair"]', categoryLabel: raw };
+  }
+  if (lower.includes('café') || lower.includes('cafe') || lower.includes('coffee')) {
+    return { osmFilter: '["amenity"="cafe"]', categoryLabel: raw };
+  }
+  if (lower.includes('veterin') || lower.includes('mascota')) {
+    return { osmFilter: '["amenity"="veterinary"]', categoryLabel: raw };
+  }
+  if (lower.includes('hotel') || lower.includes('hosped') || lower.includes('hostal')) {
+    return { osmFilter: '["tourism"~"hotel|hostel|guest_house"]', categoryLabel: raw };
+  }
+  if (lower.includes('abogad') || lower.includes('legal') || lower.includes('notar')) {
+    return { osmFilter: '["office"="lawyer"]', categoryLabel: raw };
+  }
+  if (lower.includes('farmac')) {
+    return { osmFilter: '["amenity"="pharmacy"]', categoryLabel: raw };
+  }
+  if (lower.includes('spa') || lower.includes('estétic') || lower.includes('estetic') || lower.includes('belleza')) {
+    return { osmFilter: '["shop"="beauty"]', categoryLabel: raw };
+  }
+
+  const safeRegex = raw.replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ\s]/g, '').trim().split(/\s+/)[0] || 'shop';
+  return { osmFilter: `["name"~"${safeRegex}",i]`, categoryLabel: raw };
+}
+
 app.post('/api/prospector/osm-search', async (req: Request, res: Response) => {
   const { city = 'Caracas', category = 'barber', radiusKm = 10 } = req.body;
-  const normalizedCity = city.toLowerCase().replace(/[^a-z0-9]/g, '_');
-  const cityMeta = CITY_COORDINATES[normalizedCity] || { lat: 10.491, lon: -66.883, name: city };
-
-  // Tag filter mapping
-  let osmFilter = '["shop"~"hairdresser|barber"]';
-  let categoryLabel = 'Barberías & Cuidado Personal';
-  if (category === 'dental') {
-    osmFilter = '["amenity"="dentist"]';
-    categoryLabel = 'Clínicas Dentales & Salud';
-  } else if (category === 'real_estate') {
-    osmFilter = '["office"="estate_agent"]';
-    categoryLabel = 'Inmobiliarias & Desarrollos';
-  } else if (category === 'restaurant') {
-    osmFilter = '["amenity"="restaurant"]';
-    categoryLabel = 'Restaurantes & Gastronomía';
-  } else if (category === 'agency_b2b') {
-    osmFilter = '["office"~"company|it|advertising|consulting"]';
-    categoryLabel = 'Agencias & Consultoras B2B';
-  }
+  const cityMeta = await resolveLocationCoordinates(city);
+  const normalizedCity = cityMeta.name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'local';
+  const { osmFilter, categoryLabel } = resolveOsmCategoryFilter(category);
 
   const radiusMeters = Math.min(Math.max(radiusKm, 2), 30) * 1000;
   const overpassQuery = `[out:json][timeout:15];(node${osmFilter}(around:${radiusMeters},${cityMeta.lat},${cityMeta.lon});way${osmFilter}(around:${radiusMeters},${cityMeta.lat},${cityMeta.lon}););out center 20;`;
@@ -2669,7 +2743,7 @@ app.post('/api/prospector/osm-search', async (req: Request, res: Response) => {
       {
         id: `osm-${Date.now()}-1`,
         tags: {
-          name: `${category === 'barber' ? 'Barbería & Spa Luxury' : category === 'dental' ? 'Clínica Dental Especializada' : 'Inmobiliaria Premier'} ${cityMeta.name}`,
+          name: `${categoryLabel} Premier ${cityMeta.name}`,
           phone: '+58 412 555 1201',
           website: `https://${normalizedCity}business1.com`,
           'addr:street': `Av. Principal de ${cityMeta.name}`,
@@ -2681,7 +2755,7 @@ app.post('/api/prospector/osm-search', async (req: Request, res: Response) => {
       {
         id: `osm-${Date.now()}-2`,
         tags: {
-          name: `${category === 'barber' ? 'Gentleman Barbershop' : category === 'dental' ? 'Odontología Avanzada' : 'Desarrollos & Inversiones'} ${cityMeta.name}`,
+          name: `${categoryLabel} Elite ${cityMeta.name}`,
           phone: '+58 414 777 8899',
           website: `https://${normalizedCity}corp2.com`,
           'addr:street': `Centro Comercial Plaza ${cityMeta.name}`,
@@ -2693,7 +2767,7 @@ app.post('/api/prospector/osm-search', async (req: Request, res: Response) => {
       {
         id: `osm-${Date.now()}-3`,
         tags: {
-          name: `${category === 'barber' ? 'Barber Club' : category === 'dental' ? 'Centro Odontológico San Rafael' : 'Grupo Inmobiliario'} ${cityMeta.name}`,
+          name: `Grupo ${categoryLabel} ${cityMeta.name}`,
           phone: '+58 424 999 3322',
           website: `https://grupo${normalizedCity}.com`,
           'addr:street': `Boulevard Central, ${cityMeta.name}`,
