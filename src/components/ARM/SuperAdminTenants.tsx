@@ -573,8 +573,30 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         </div>
       </div>
 
-      {/* Tenant Cards Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Empty State when 0 clients exist */}
+      {tenants.length === 0 ? (
+        <div className="bg-white dark:bg-[#111722] border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-500 border border-amber-500/25 flex items-center justify-center mx-auto">
+            <UserPlus className="w-6 h-6" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Aún no tienes clientes registrados
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Crea tu primer cliente (por ejemplo, el acceso de tu PM o empresa cliente). Se aprovisionará automáticamente su base de datos física independiente y sus credenciales de ingreso.
+            </p>
+          </div>
+          <button
+            onClick={() => setIsCreateOpen(true)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm transition-all cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Crear Primer Cliente + Aprovisionar Base de Datos</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {tenants.map((tenant) => {
           const isCurrent = tenant.id === activeTenantId;
           const indMeta =
@@ -856,7 +878,8 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
 
       {/* MODAL: CREATE NEW TENANT + INDEPENDENT DB + LOGO & BRAND COLORS */}
       {isCreateOpen && (

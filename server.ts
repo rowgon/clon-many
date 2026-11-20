@@ -603,29 +603,12 @@ function loadMasterDb(): MasterDatabaseSchema {
     }
   }
 
-  // Initialize default Master DB if none exists
+  // Initialize default Master DB if none exists (clean slate, 0 demo clients)
   const initialMaster: MasterDatabaseSchema = {
     updatedAt: new Date().toISOString(),
     superAdminEmail: process.env.SUPER_ADMIN_EMAIL || 'admin@plataforma.com',
     superAdminPassword: process.env.SUPER_ADMIN_PASSWORD || 'admin2026',
-    tenants: [
-      {
-        id: 'default',
-        name: 'A4R Inmobiliaria Cancún & CDMX',
-        email: 'broker@a4rinmobiliaria.mx',
-        password: 'cliente2026',
-        status: 'active',
-        industry: 'real_estate_mexico',
-        currency: 'USD',
-        createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-        whiteLabel: {
-          enabled: false,
-          brandName: 'A4R ARM',
-          brandSubtitle: 'Agentic Relationship Mgmt',
-          accentColor: '#F59E0B'
-        }
-      }
-    ]
+    tenants: []
   };
 
   saveMasterDb(initialMaster);

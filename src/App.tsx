@@ -151,38 +151,7 @@ const INITIAL_SETTINGS: TenantSettings = {
   }
 };
 
-const INITIAL_TENANTS: TenantAccountSummary[] = [
-  {
-    id: 'default',
-    name: 'A4R Inmobiliaria Cancún & CDMX',
-    email: 'broker@a4rinmobiliaria.mx',
-    password: 'cliente2026',
-    status: 'active',
-    industry: 'real_estate_mexico',
-    currency: 'USD',
-    plan: 'enterprise',
-    modules: {
-      inbox: true,
-      pipeline: true,
-      prospector: true,
-      agentStudio: true,
-      integrations: true
-    },
-    dbFilePath: 'data/tenants/default.db.json',
-    dbSizeBytes: 18432,
-    dbStatus: 'healthy',
-    lastBackupAt: new Date().toISOString(),
-    createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-    leadsCount: 6,
-    appointmentsCount: 2,
-    whiteLabel: {
-      enabled: false,
-      brandName: 'A4R ARM',
-      brandSubtitle: 'Agentic Relationship Mgmt',
-      accentColor: '#F59E0B'
-    }
-  }
-];
+const INITIAL_TENANTS: TenantAccountSummary[] = [];
 
 const INITIAL_LEADS: Lead[] = [
   {
@@ -558,7 +527,7 @@ export function App() {
       });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data.tenants) && data.tenants.length > 0) {
+        if (Array.isArray(data.tenants)) {
           setTenants(data.tenants);
         }
       }
