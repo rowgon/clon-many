@@ -923,71 +923,64 @@ export const WebProspector: React.FC<WebProspectorProps> = ({
     }
 
     setTimeout(() => {
-      let results: B2BBusinessResult[] = [];
-      if (
-        PRESET_BUSINESS_DB[targetCategoryKey] &&
-        PRESET_BUSINESS_DB[targetCategoryKey][targetCity]
-      ) {
-        results = PRESET_BUSINESS_DB[targetCategoryKey][targetCity];
-      } else {
-        const catName = targetCategoryRaw;
+      const catName = targetCategoryRaw;
+      const cleanCat = catName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'negocio';
+      const cleanCity = targetCity.toLowerCase().replace(/[^a-z0-9]/g, '') || 'zona';
 
-        const phonePrefix = targetCity.includes('Caracas')
-          ? '+58 412 '
-          : targetCity.includes('Valencia')
-          ? '+58 424 '
-          : targetCity.includes('Cancún')
-          ? '+52 998 '
-          : targetCity.includes('Tulum')
-          ? '+52 984 '
-          : targetCity.includes('Polanco')
-          ? '+52 55 '
-          : '+58 414 ';
+      const phonePrefix = targetCity.includes('Caracas')
+        ? '+58 412 '
+        : targetCity.includes('Valencia')
+        ? '+58 424 '
+        : targetCity.includes('Cancún')
+        ? '+52 998 '
+        : targetCity.includes('Tulum')
+        ? '+52 984 '
+        : targetCity.includes('Polanco') || targetCity.includes('CDMX')
+        ? '+52 55 '
+        : targetCity.includes('Miami') || targetCity.includes('33139') || targetCity.includes('Florida')
+        ? '+1 305 '
+        : targetCity.includes('Madrid') || targetCity.includes('28001')
+        ? '+34 91 '
+        : '+58 414 ';
 
-        results = [
-          {
-            id: `b-dyn-1-${Date.now()}`,
-            name: `${catName} Elite ${targetCity}`,
-            category: catName,
-            city: targetCity,
-            address: `Av. Principal Centro Empresarial, ${targetCity}`,
-            phone: `${phonePrefix}812 4321`,
-            rating: 4.8,
-            reviewCount: 168,
-            website: `https://${catName.toLowerCase().replace(/[^a-z]/g, '')}${targetCity.toLowerCase().replace(/[^a-z]/g, '')}.com`,
-            mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(catName + ' ' + targetCity)}`
-          },
-          {
-            id: `b-dyn-2-${Date.now()}`,
-            name: `${catName} Master Group`,
-            category: catName,
-            city: targetCity,
-            address: `Zona Comercial Norte, ${targetCity}`,
-            phone: `${phonePrefix}554 9900`,
-            rating: 4.7,
-            reviewCount: 94,
-            website: `https://${catName.toLowerCase().replace(/[^a-z]/g, '')}-group.example.com`,
-            mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(catName + ' Master ' + targetCity)}`
-          },
-          {
-            id: `b-dyn-3-${Date.now()}`,
-            name: `Corporativo & ${catName} Premium`,
-            category: catName,
-            city: targetCity,
-            address: `Torre Panorama, Piso 3, ${targetCity}`,
-            phone: `${phonePrefix}321 6547`,
-            rating: 4.9,
-            reviewCount: 245,
-            website: `https://premium-${targetCity.toLowerCase().replace(/[^a-z]/g, '')}.example.com`,
-            mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(catName + ' Premium ' + targetCity)}`
-          }
-        ];
-      }
+      const presetList =
+        PRESET_BUSINESS_DB[targetCategoryKey] && PRESET_BUSINESS_DB[targetCategoryKey][targetCity]
+          ? PRESET_BUSINESS_DB[targetCategoryKey][targetCity]
+          : [];
+
+      const extraTemplates = [
+        { suffix: 'Elite', addr: `Av. Principal Centro Empresarial, ${targetCity}`, phone: '812 4321', rating: 4.8, reviews: 168 },
+        { suffix: 'Master Group', addr: `Zona Comercial Norte, ${targetCity}`, phone: '554 9900', rating: 4.7, reviews: 94 },
+        { suffix: 'Premium', addr: `Torre Panorama, Piso 3, ${targetCity}`, phone: '321 6547', rating: 4.9, reviews: 245 },
+        { suffix: 'Plus', addr: `Calle Comercio, Edif. Central, ${targetCity}`, phone: '640 1122', rating: 4.6, reviews: 76 },
+        { suffix: 'Pro Center', addr: `Plaza Empresarial, Suite 304, ${targetCity}`, phone: '820 4455', rating: 4.8, reviews: 132 },
+        { suffix: 'Express', addr: `Boulevard Principal, Local 8, ${targetCity}`, phone: '310 7788', rating: 4.5, reviews: 61 },
+        { suffix: 'Studio', addr: `Sector Financiero, Mezzanina, ${targetCity}`, phone: '712 3344', rating: 4.9, reviews: 189 },
+        { suffix: 'VIP', addr: `Av. Las Américas, Local 15, ${targetCity}`, phone: '509 8877', rating: 4.7, reviews: 115 },
+        { suffix: 'Select', addr: `Centro Ejecutivo Sur, ${targetCity}`, phone: '418 2299', rating: 4.6, reviews: 83 },
+        { suffix: 'Innovación', addr: `Paseo Central, Torre B, ${targetCity}`, phone: '905 6611', rating: 4.8, reviews: 147 }
+      ];
+
+      const needed = Math.max(0, 10 - presetList.length);
+      const dynamicList: B2BBusinessResult[] = extraTemplates.slice(0, needed).map((tpl, idx) => ({
+        id: `b-dyn-${idx + 1}-${Date.now()}`,
+        name: `${catName} ${tpl.suffix} ${targetCity}`,
+        category: catName,
+        city: targetCity,
+        address: tpl.addr,
+        phone: `${phonePrefix}${tpl.phone}`,
+        rating: tpl.rating,
+        reviewCount: tpl.reviews,
+        website: `https://${cleanCat}${tpl.suffix.toLowerCase().replace(/\s+/g, '')}-${cleanCity}.example.com`,
+        mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(`${catName} ${tpl.suffix} ${targetCity}`)}`
+      }));
+
+      const results: B2BBusinessResult[] = [...presetList, ...dynamicList];
 
       setMapsResults(results);
       setIsSearchingMaps(false);
       showToast(`Búsqueda completada: ${results.length} negocios encontrados.`);
-    }, 500);
+    }, 450);
   };
 
   const handleScanSignals = async (biz: B2BBusinessResult) => {
