@@ -28,7 +28,8 @@ import type {
   TenantModulesConfig,
   OutboxDraft,
   ScannedWebSignals,
-  WebSignalObservation
+  WebSignalObservation,
+  TenantSubUser
 } from './src/types/arm.ts';
 import { PLAN_PRESETS } from './src/types/arm.ts';
 
@@ -592,6 +593,7 @@ interface MasterDatabaseSchema {
     currency: 'USD' | 'MXN' | 'BS';
     plan?: TenantPlanId;
     modules?: TenantModulesConfig;
+    subUsers?: TenantSubUser[];
     createdAt: string;
     whiteLabel: WhiteLabelBranding;
   }>;
@@ -1266,11 +1268,26 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     return;
   }
 
-  const tenant = master.tenants.find(
-    (t) => t.email.toLowerCase() === email.trim().toLowerCase() && t.password === password
+  const cleanEmail = email.trim().toLowerCase();
+  let matchedTenant = master.tenants.find(
+    (t) => t.email.toLowerCase() === cleanEmail && t.password === password
   );
+  let matchedSubUser: TenantSubUser | undefined;
 
-  if (!tenant) {
+  if (!matchedTenant) {
+    for (const t of master.tenants) {
+      const sub = (t.subUsers || []).find(
+        (u) => u.email.toLowerCase() === cleanEmail && u.password === password
+      );
+      if (sub) {
+        matchedTenant = t;
+        matchedSubUser = sub;
+        break;
+      }
+    }
+  }
+
+  if (!matchedTenant) {
     loginAttempts.set(clientIp, {
       count: (attempt?.count || 0) + 1,
       resetAt: now + 5 * 60 * 1000
@@ -1279,7 +1296,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     return;
   }
 
-  if (tenant.status === 'suspended') {
+  if (matchedTenant.status === 'suspended' || (matchedSubUser && !matchedSubUser.active)) {
     res.status(403).json({
       error: 'Tu cuenta se encuentra temporalmente suspendida. Contacta al administrador.'
     });
@@ -1288,14 +1305,15 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 
   loginAttempts.delete(clientIp);
   // Ensure tenant's isolated DB is loaded
-  loadTenantDb(tenant.id);
+  loadTenantDb(matchedTenant.id);
 
   const token = crypto.randomBytes(24).toString('hex');
   const sessionObj: AuthSession = {
     role: 'tenant_client',
-    userEmail: tenant.email,
-    userName: tenant.name,
-    activeTenantId: tenant.id
+    subRole: matchedSubUser ? matchedSubUser.role : 'owner',
+    userEmail: matchedSubUser ? matchedSubUser.email : matchedTenant.email,
+    userName: matchedSubUser ? matchedSubUser.name : matchedTenant.name,
+    activeTenantId: matchedTenant.id
   };
   activeSessions.set(token, { ...sessionObj, createdAt: now });
   res.setHeader(
@@ -1335,9 +1353,10 @@ app.put('/api/admin/superadmin-credentials', requireSuperAdmin, (req: Request, r
   });
 });
 
-// Change password for authenticated tenant_client (or self)
+// Change password for authenticated tenant_client (owner, manager, or advisor)
 app.put('/api/auth/change-password', (req: Request, res: Response) => {
   const { currentPassword = '', newPassword = '' } = req.body || {};
+  const session = getSessionFromRequest(req);
   const tenantId = resolveTenantIdFromRequest(req);
   const master = loadMasterDb();
 
@@ -1346,19 +1365,143 @@ app.put('/api/auth/change-password', (req: Request, res: Response) => {
     res.status(404).json({ error: 'Cuenta de cliente no encontrada.' });
     return;
   }
-  if ((tenant.password || 'cliente2026') !== String(currentPassword).trim()) {
-    res.status(401).json({ error: 'La contraseña actual es incorrecta.' });
-    return;
-  }
   if (String(newPassword).trim().length < 6) {
     res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres.' });
     return;
   }
 
-  tenant.password = String(newPassword).trim();
+  const subUser =
+    session?.userEmail && session.userEmail.toLowerCase() !== tenant.email.toLowerCase()
+      ? (tenant.subUsers || []).find((u) => u.email.toLowerCase() === session.userEmail.toLowerCase())
+      : undefined;
+
+  if (subUser) {
+    if (subUser.password !== String(currentPassword).trim()) {
+      res.status(401).json({ error: 'La contraseña actual es incorrecta.' });
+      return;
+    }
+    subUser.password = String(newPassword).trim();
+  } else {
+    if ((tenant.password || 'cliente2026') !== String(currentPassword).trim()) {
+      res.status(401).json({ error: 'La contraseña actual es incorrecta.' });
+      return;
+    }
+    tenant.password = String(newPassword).trim();
+  }
+
+  saveMasterDb(master);
+  res.json({ success: true });
+});
+
+// ==========================================
+// TENANT SUB-USERS (MANAGERS & ADVISORS)
+// ==========================================
+app.get('/api/team', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const master = loadMasterDb();
+  const tenant = master.tenants.find((t) => t.id === tenantId);
+  res.json({
+    success: true,
+    subUsers: tenant?.subUsers || []
+  });
+});
+
+app.post('/api/team', (req: Request, res: Response) => {
+  const session = getSessionFromRequest(req);
+  if (session?.role === 'tenant_client' && session.subRole === 'advisor') {
+    res.status(403).json({ error: 'Solo el Administrador o Gerente puede agregar usuarios al equipo.' });
+    return;
+  }
+
+  const tenantId = resolveTenantIdFromRequest(req);
+  const { name = '', email = '', password = '', role = 'advisor' } = req.body || {};
+  const cleanName = String(name).trim();
+  const cleanEmail = String(email).trim().toLowerCase();
+  const cleanPass = String(password).trim();
+
+  if (!cleanName || !cleanEmail || cleanPass.length < 6) {
+    res.status(400).json({ error: 'Nombre, correo y contraseña (mín. 6 caracteres) son obligatorios.' });
+    return;
+  }
+
+  const master = loadMasterDb();
+  const tenant = master.tenants.find((t) => t.id === tenantId);
+  if (!tenant) {
+    res.status(404).json({ error: 'Cliente no encontrado.' });
+    return;
+  }
+
+  const emailInUse =
+    master.superAdminEmail.toLowerCase() === cleanEmail ||
+    master.tenants.some(
+      (t) =>
+        t.email.toLowerCase() === cleanEmail ||
+        (t.subUsers || []).some((u) => u.email.toLowerCase() === cleanEmail)
+    );
+  if (emailInUse) {
+    res.status(409).json({ error: 'Ese correo electrónico ya está registrado en la plataforma.' });
+    return;
+  }
+
+  const newSubUser: TenantSubUser = {
+    id: `usr-${Date.now()}`,
+    name: cleanName,
+    email: cleanEmail,
+    password: cleanPass,
+    role: role === 'manager' ? 'manager' : 'advisor',
+    active: true,
+    createdAt: new Date().toISOString()
+  };
+
+  tenant.subUsers = [...(tenant.subUsers || []), newSubUser];
   saveMasterDb(master);
 
-  res.json({ success: true });
+  res.status(201).json({ success: true, subUser: newSubUser, subUsers: tenant.subUsers });
+});
+
+app.patch('/api/team/:userId', (req: Request, res: Response) => {
+  const session = getSessionFromRequest(req);
+  if (session?.role === 'tenant_client' && session.subRole === 'advisor') {
+    res.status(403).json({ error: 'Sin permisos para modificar usuarios del equipo.' });
+    return;
+  }
+  const tenantId = resolveTenantIdFromRequest(req);
+  const master = loadMasterDb();
+  const tenant = master.tenants.find((t) => t.id === tenantId);
+  if (!tenant) {
+    res.status(404).json({ error: 'Cliente no encontrado.' });
+    return;
+  }
+  const user = (tenant.subUsers || []).find((u) => u.id === req.params.userId);
+  if (!user) {
+    res.status(404).json({ error: 'Usuario no encontrado.' });
+    return;
+  }
+  if (typeof req.body.active === 'boolean') user.active = req.body.active;
+  if (req.body.role === 'manager' || req.body.role === 'advisor') user.role = req.body.role;
+  if (req.body.password && String(req.body.password).trim().length >= 6) {
+    user.password = String(req.body.password).trim();
+  }
+  saveMasterDb(master);
+  res.json({ success: true, subUser: user, subUsers: tenant.subUsers });
+});
+
+app.delete('/api/team/:userId', (req: Request, res: Response) => {
+  const session = getSessionFromRequest(req);
+  if (session?.role === 'tenant_client' && session.subRole === 'advisor') {
+    res.status(403).json({ error: 'Sin permisos para eliminar usuarios del equipo.' });
+    return;
+  }
+  const tenantId = resolveTenantIdFromRequest(req);
+  const master = loadMasterDb();
+  const tenant = master.tenants.find((t) => t.id === tenantId);
+  if (!tenant) {
+    res.status(404).json({ error: 'Cliente no encontrado.' });
+    return;
+  }
+  tenant.subUsers = (tenant.subUsers || []).filter((u) => u.id !== req.params.userId);
+  saveMasterDb(master);
+  res.json({ success: true, subUsers: tenant.subUsers });
 });
 
 app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) => {
@@ -1392,6 +1535,7 @@ app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) 
       currency: t.currency,
       plan: effectivePlan,
       modules: effectiveModules,
+      subUsers: t.subUsers || [],
       dbFilePath: `data/tenants/${t.id}.db.json`,
       dbSizeBytes: sizeBytes,
       dbStatus: 'healthy',

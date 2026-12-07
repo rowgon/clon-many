@@ -138,6 +138,18 @@ export const PLAN_PRESETS: Record<TenantPlanId, {
   }
 };
 
+export type TenantUserRole = 'manager' | 'advisor';
+
+export interface TenantSubUser {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: TenantUserRole;
+  active: boolean;
+  createdAt: string;
+}
+
 export interface TenantAccountSummary {
   id: string;
   name: string;
@@ -148,6 +160,7 @@ export interface TenantAccountSummary {
   currency: 'USD' | 'MXN' | 'BS';
   plan?: TenantPlanId;
   modules?: TenantModulesConfig;
+  subUsers?: TenantSubUser[];
   dbFilePath: string;
   dbSizeBytes: number;
   dbStatus: 'healthy' | 'recovered_from_backup' | 'error';
@@ -160,6 +173,7 @@ export interface TenantAccountSummary {
 
 export interface AuthSession {
   role: 'super_admin' | 'tenant_client';
+  subRole?: 'owner' | 'manager' | 'advisor';
   userEmail: string;
   userName: string;
   activeTenantId: string;
@@ -254,6 +268,7 @@ export interface Lead {
   followUpStatus?: LeadFollowUpStatus;
   aiPaused: boolean;
   crmSynced: boolean;
+  assignedTo?: string;
   lastMessageText: string;
   lastMessageAt: string;
   createdAt: string;

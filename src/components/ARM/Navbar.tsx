@@ -20,7 +20,9 @@ import {
   Scale,
   Compass,
   Lock,
-  UserPlus
+  UserPlus,
+  Users,
+  ArrowLeft
 } from 'lucide-react';
 import { TenantSettings, AuthSession, TenantAccountSummary, PLAN_PRESETS } from '../../types/arm';
 
@@ -47,6 +49,8 @@ interface NavbarProps {
   onOpenOnboarding?: () => void;
   onOpenLogin?: () => void;
   onOpenChangePassword?: () => void;
+  onOpenTeam?: () => void;
+  onBackToGlobalConsole?: () => void;
   onLogout?: () => void;
   onOpenLegal?: () => void;
 }
@@ -68,6 +72,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenOnboarding,
   onOpenLogin,
   onOpenChangePassword,
+  onOpenTeam,
+  onBackToGlobalConsole,
   onLogout,
   onOpenLegal
 }) => {
@@ -262,7 +268,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   ];
 
+  const isAdvisorOnly = !isSuperAdmin && session.subRole === 'advisor';
+  const canManageTeam =
+    isSuperAdmin || session.subRole === 'owner' || session.subRole === 'manager' || !session.subRole;
+
   const visibleNavSections = navSections
+    .filter((section) => !(isAdvisorOnly && section.id === 'config'))
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => {
@@ -369,11 +380,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             {isSuperAdmin && (
               <button
                 type="button"
-                onClick={() => setActiveTab('tenants')}
+                onClick={onBackToGlobalConsole || (() => setActiveTab('tenants'))}
                 className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shadow-xs transition-all cursor-pointer"
               >
-                <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                <span>+ Agregar / Gestionar Clientes</span>
+                {onBackToGlobalConsole ? (
+                  <>
+                    <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                    <span>Volver a Consola Global</span>
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                    <span>+ Agregar / Gestionar Clientes</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {canManageTeam && onOpenTeam && (
+              <button
+                type="button"
+                onClick={onOpenTeam}
+                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-bold text-[11px] transition-all cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span>Equipo (Gerentes &amp; Asesores)</span>
               </button>
             )}
           </div>
