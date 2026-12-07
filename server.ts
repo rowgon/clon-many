@@ -29,7 +29,10 @@ import type {
   OutboxDraft,
   ScannedWebSignals,
   WebSignalObservation,
-  TenantSubUser
+  TenantSubUser,
+  CrmTask,
+  TaskAutomationRule,
+  TaskTriggerEvent
 } from './src/types/arm.ts';
 import { PLAN_PRESETS } from './src/types/arm.ts';
 
@@ -1929,7 +1932,10 @@ app.post('/api/leads/:id/takeover', (req: Request, res: Response) => {
     return;
   }
   lead.aiPaused = !lead.aiPaused;
-  if (lead.aiPaused) lead.crmStage = 'en_asesor';
+  if (lead.aiPaused) {
+    lead.crmStage = 'en_asesor';
+    triggerTaskAutomations(tDb, 'stage_en_asesor', lead);
+  }
   saveTenantDb(tenantId, tDb);
   res.json({ success: true, aiPaused: lead.aiPaused, stage: lead.crmStage });
 });
@@ -1944,8 +1950,26 @@ app.patch('/api/leads/:id/stage', (req: Request, res: Response) => {
   }
   const { stage } = req.body;
   lead.crmStage = stage as CrmStage;
+  if (stage === 'cualificando') triggerTaskAutomations(tDb, 'stage_cualificando', lead);
+  if (stage === 'cita_agendada') triggerTaskAutomations(tDb, 'stage_cita_agendada', lead);
+  if (stage === 'en_asesor') triggerTaskAutomations(tDb, 'stage_en_asesor', lead);
+  if (stage === 'ganado') triggerTaskAutomations(tDb, 'stage_ganado', lead);
   saveTenantDb(tenantId, tDb);
   dispatchExternalCrmWebhook(tDb, 'stage_changed', lead, { stage });
+  res.json({ success: true, lead });
+});
+
+app.patch('/api/leads/:id/assign', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const lead = tDb.leads.find((l) => l.id === req.params.id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found' });
+    return;
+  }
+  const { assignedTo } = req.body || {};
+  lead.assignedTo = assignedTo ? String(assignedTo).trim() : undefined;
+  saveTenantDb(tenantId, tDb);
   res.json({ success: true, lead });
 });
 
@@ -2342,6 +2366,7 @@ app.post(['/api/leads/ingest', '/api/leads/ingest/:tenantId'], async (req: Reque
       createdAt: new Date().toISOString()
     };
     tDb.leads.unshift(lead);
+    triggerTaskAutomations(tDb, 'lead_created', lead);
     saveTenantDb(tenantId, tDb);
     dispatchExternalCrmWebhook(tDb, 'ad_lead_ingested', lead, { campaignName });
   }
@@ -3268,6 +3293,200 @@ Responde en español, de forma directa, numerada y concisa.`;
     fallbackReply = `Para verificar el Webhook en Meta:\n1. En developers.facebook.com > WhatsApp > Configuración > Webhook.\n2. Callback URL: tu dominio HTTPS + /api/webhook/whatsapp.\n3. Verify Token: ${verifyToken} (o ${metaAdsVerifyToken} para Meta Ads).\n4. Suscribe el campo "messages" (y "leadgen" para Ads).`;
   }
   res.json({ success: true, reply: fallbackReply, engine: 'Guía Meta $0' });
+});
+
+// ==========================================
+// IA PLUS: AUTOMATIC CRM TASKS & RULES
+// ==========================================
+const DEFAULT_TASK_RULES: TaskAutomationRule[] = [
+  {
+    id: 'rule-cita',
+    name: 'Confirmación previa de Cita Agendada',
+    triggerEvent: 'stage_cita_agendada',
+    taskTitleTemplate: 'Confirmar asistencia y enviar enlace Meet a {lead}',
+    defaultAssignee: 'Asesor Comercial',
+    dueInHours: 4,
+    priority: 'alta',
+    active: true
+  },
+  {
+    id: 'rule-asesor',
+    name: 'Handover urgente cuando pide Asesor Humano',
+    triggerEvent: 'stage_en_asesor',
+    taskTitleTemplate: 'Atender conversación en vivo con {lead}',
+    defaultAssignee: 'Asesor Comercial',
+    dueInHours: 1,
+    priority: 'alta',
+    active: true
+  },
+  {
+    id: 'rule-nuevo',
+    name: 'Verificación de nuevo lead desde Landing/Ads',
+    triggerEvent: 'lead_created',
+    taskTitleTemplate: 'Validar interés inicial de {lead}',
+    defaultAssignee: 'Asesor Comercial',
+    dueInHours: 12,
+    priority: 'media',
+    active: true
+  }
+];
+
+function triggerTaskAutomations(tDb: TenantDatabaseFile, triggerEvent: TaskTriggerEvent, lead: Lead) {
+  const rules = tDb.taskRules && tDb.taskRules.length > 0 ? tDb.taskRules : DEFAULT_TASK_RULES;
+  tDb.tasks = tDb.tasks || [];
+  for (const rule of rules) {
+    if (!rule.active || rule.triggerEvent !== triggerEvent) continue;
+    const title = rule.taskTitleTemplate.replace(/\{lead\}/g, lead.fullName || lead.phone || 'Prospecto');
+    const alreadyExists = tDb.tasks.some(
+      (t) => t.leadId === lead.id && t.triggerEvent === triggerEvent && t.status === 'pending'
+    );
+    if (alreadyExists) continue;
+    tDb.tasks.unshift({
+      id: `task-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      title,
+      leadId: lead.id,
+      leadName: lead.fullName,
+      assignedTo: lead.assignedTo || rule.defaultAssignee || 'Asesor Comercial',
+      dueAt: new Date(Date.now() + rule.dueInHours * 3600 * 1000).toISOString(),
+      priority: rule.priority,
+      status: 'pending',
+      triggerEvent,
+      createdAt: new Date().toISOString()
+    });
+  }
+}
+
+app.get('/api/tasks', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  res.json({
+    success: true,
+    tasks: tDb.tasks || [],
+    taskRules: tDb.taskRules && tDb.taskRules.length > 0 ? tDb.taskRules : DEFAULT_TASK_RULES
+  });
+});
+
+app.post('/api/tasks', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const { title = '', leadId, leadName, assignedTo = 'Asesor Comercial', dueAt, priority = 'media' } = req.body || {};
+  if (!String(title).trim()) {
+    res.status(400).json({ error: 'El título de la tarea es obligatorio.' });
+    return;
+  }
+  tDb.tasks = tDb.tasks || [];
+  const task: CrmTask = {
+    id: `task-${Date.now()}`,
+    title: String(title).trim(),
+    leadId,
+    leadName,
+    assignedTo: String(assignedTo).trim() || 'Asesor Comercial',
+    dueAt: dueAt || new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+    priority: priority === 'alta' || priority === 'baja' ? priority : 'media',
+    status: 'pending',
+    triggerEvent: 'manual',
+    createdAt: new Date().toISOString()
+  };
+  tDb.tasks.unshift(task);
+  saveTenantDb(tenantId, tDb);
+  res.status(201).json({ success: true, task, tasks: tDb.tasks });
+});
+
+app.patch('/api/tasks/:id', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.tasks = tDb.tasks || [];
+  const task = tDb.tasks.find((t) => t.id === req.params.id);
+  if (!task) {
+    res.status(404).json({ error: 'Tarea no encontrada.' });
+    return;
+  }
+  task.status = task.status === 'pending' ? 'completed' : 'pending';
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, task, tasks: tDb.tasks });
+});
+
+app.delete('/api/tasks/:id', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.tasks = (tDb.tasks || []).filter((t) => t.id !== req.params.id);
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, tasks: tDb.tasks });
+});
+
+app.post('/api/tasks/rules', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const { taskRules } = req.body || {};
+  if (Array.isArray(taskRules)) {
+    tDb.taskRules = taskRules;
+    saveTenantDb(tenantId, tDb);
+  }
+  res.json({ success: true, taskRules: tDb.taskRules || DEFAULT_TASK_RULES });
+});
+
+// ==========================================
+// DIRECT LANDING PAGE EMBED FORM CAPTURE (CORS ENABLED)
+// ==========================================
+app.options(['/api/leads/embed-form', '/api/leads/embed-form/:tenantId'], (_req: Request, res: Response) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-tenant-id');
+  res.status(204).end();
+});
+
+app.post(['/api/leads/embed-form', '/api/leads/embed-form/:tenantId'], (req: Request, res: Response) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-tenant-id');
+
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const { fullName = '', phone = '', email = '', message = '', sourcePage = 'Landing Page' } = req.body || {};
+
+  if (!String(fullName).trim() && !String(phone).trim() && !String(email).trim()) {
+    res.status(400).json({ success: false, error: 'Nombre, teléfono o correo requerido.' });
+    return;
+  }
+
+  const newLead: Lead = {
+    id: `lead-${Date.now()}`,
+    tenantId,
+    fullName: String(fullName || 'Prospecto Landing').trim(),
+    phone: String(phone || 'Sin teléfono').trim(),
+    email: String(email || '').trim(),
+    channel: 'web',
+    crmStage: 'nuevo',
+    qualification: {
+      notes: message ? `Mensaje Landing (${sourcePage}): ${message}` : `Capturado en ${sourcePage}`
+    },
+    appointment: null,
+    aiPaused: false,
+    crmSynced: false,
+    lastMessageText: String(message || `Solicitud enviada desde ${sourcePage}`).trim(),
+    lastMessageAt: new Date().toISOString(),
+    createdAt: new Date().toISOString()
+  };
+
+  tDb.leads.unshift(newLead);
+  tDb.messages.push({
+    id: `msg-${Date.now()}`,
+    leadId: newLead.id,
+    role: 'user',
+    text: newLead.lastMessageText,
+    timestamp: newLead.createdAt,
+    channel: 'web'
+  });
+
+  triggerTaskAutomations(tDb, 'lead_created', newLead);
+  saveTenantDb(tenantId, tDb);
+  dispatchExternalCrmWebhook(tDb, 'landing_form_lead', newLead, { sourcePage });
+
+  res.status(201).json({
+    success: true,
+    leadId: newLead.id,
+    message: '¡Gracias! Un asesor te contactará en breve.'
+  });
 });
 
 // Dynamic Embeddable Web Widget Script (/widget.js?tenantId=...)

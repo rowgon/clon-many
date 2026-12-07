@@ -377,6 +377,38 @@ export interface TenantSettings {
   followUp?: FollowUpSettings;
 }
 
+export type TaskTriggerEvent =
+  | 'manual'
+  | 'lead_created'
+  | 'stage_cualificando'
+  | 'stage_cita_agendada'
+  | 'stage_en_asesor'
+  | 'stage_ganado';
+
+export interface CrmTask {
+  id: string;
+  title: string;
+  leadId?: string;
+  leadName?: string;
+  assignedTo: string;
+  dueAt: string;
+  priority: 'alta' | 'media' | 'baja';
+  status: 'pending' | 'completed';
+  triggerEvent: TaskTriggerEvent;
+  createdAt: string;
+}
+
+export interface TaskAutomationRule {
+  id: string;
+  name: string;
+  triggerEvent: TaskTriggerEvent;
+  taskTitleTemplate: string;
+  defaultAssignee: string;
+  dueInHours: number;
+  priority: 'alta' | 'media' | 'baja';
+  active: boolean;
+}
+
 export interface TenantDatabaseFile {
   tenantId: string;
   updatedAt: string;
@@ -384,6 +416,8 @@ export interface TenantDatabaseFile {
   leads: Lead[];
   messages: ChatMessage[];
   outbox?: OutboxDraft[];
+  tasks?: CrmTask[];
+  taskRules?: TaskAutomationRule[];
 }
 
 export interface WebSignalObservation {

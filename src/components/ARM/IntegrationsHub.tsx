@@ -142,6 +142,29 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   const googleAdsWebhookUrl = `${originUrl}/api/webhook/google-ads`;
   const tiktokAdsWebhookUrl = `${originUrl}/api/webhook/tiktok-ads`;
   const widgetScriptTag = `<script src="${originUrl}/widget.js" data-tenant="${settings.id}" async></script>`;
+  const embedFormHtml = `<form id="arm-embed-form" style="max-width:420px;display:flex;flex-direction:column;gap:10px;font-family:sans-serif">
+  <input name="name" placeholder="Tu nombre completo" required style="padding:10px;border:1px solid #cbd5e1;border-radius:8px" />
+  <input name="phone" placeholder="WhatsApp (ej. +52 55...)" required style="padding:10px;border:1px solid #cbd5e1;border-radius:8px" />
+  <input name="email" type="email" placeholder="Correo electrónico (opcional)" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px" />
+  <textarea name="message" placeholder="¿En qué podemos ayudarte?" rows="3" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px"></textarea>
+  <button type="submit" style="padding:12px;background:${widgetForm.primaryColor || '#2563eb'};color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer">Solicitar Información</button>
+  <p id="arm-embed-msg" style="margin:0;font-size:13px;display:none"></p>
+</form>
+<script>
+document.getElementById('arm-embed-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  var f = e.target, msg = document.getElementById('arm-embed-msg');
+  var body = Object.fromEntries(new FormData(f).entries());
+  var res = await fetch('${originUrl}/api/leads/embed-form/${settings.id}', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  var data = await res.json();
+  msg.style.display = 'block';
+  msg.style.color = res.ok ? '#059669' : '#dc2626';
+  msg.textContent = data.message || (res.ok ? '¡Recibido! Un asesor te contactará pronto.' : 'Error al enviar.');
+  if (res.ok) f.reset();
+});
+</script>`;
 
   const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -970,6 +993,36 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
                   </a>
                 </div>
               </form>
+
+              <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 space-y-3">
+                <div>
+                  <h4 className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                    <span>Formulario Embebido para Landing Pages (Sin Redirección)</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Pega este bloque HTML en WordPress, Elementor, Shopify o cualquier landing page para capturar leads directo en el Inbox y disparar la automatización por WhatsApp sin sacar al usuario de tu web.
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-[#090D16] text-white border border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-indigo-400">
+                      POST {originUrl}/api/leads/embed-form/{settings.id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(embedFormHtml, 'embed_form')}
+                      className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      {metaCopied === 'embed_form' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{metaCopied === 'embed_form' ? 'Copiado' : 'Copiar Formulario HTML'}</span>
+                    </button>
+                  </div>
+                  <pre className="text-[11px] font-mono text-slate-300 overflow-x-auto max-h-48 p-2.5 bg-black/40 rounded-lg leading-relaxed">
+                    {embedFormHtml}
+                  </pre>
+                </div>
+              </div>
             </div>
           )}
 

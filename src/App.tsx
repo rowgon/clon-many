@@ -41,6 +41,9 @@ import {
   TenantPlanId,
   TenantModulesConfig,
   OutboxDraft,
+  CrmTask,
+  TaskAutomationRule,
+  TenantSubUser,
   PLAN_PRESETS
 } from './types/arm';
 
@@ -148,6 +151,9 @@ export function App() {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
   const [superAdminMode, setSuperAdminMode] = useState<'console' | 'workspace'>('console');
+  const [tasks, setTasks] = useState<CrmTask[]>([]);
+  const [taskRules, setTaskRules] = useState<TaskAutomationRule[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TenantSubUser[]>([]);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [legalModalState, setLegalModalState] = useState<{ isOpen: boolean; tab: LegalTabId }>({
@@ -354,6 +360,24 @@ export function App() {
         } catch {
           // ignore
         }
+
+        try {
+          const [tasksRes, teamRes] = await Promise.all([
+            fetch('/api/tasks', { headers: tenantHeaders({ 'x-tenant-id': tenantId }) }),
+            fetch('/api/team', { headers: tenantHeaders({ 'x-tenant-id': tenantId }) })
+          ]);
+          if (tasksRes.ok) {
+            const tasksData = await tasksRes.json();
+            setTasks(Array.isArray(tasksData.tasks) ? tasksData.tasks : []);
+            setTaskRules(Array.isArray(tasksData.taskRules) ? tasksData.taskRules : []);
+          }
+          if (teamRes.ok) {
+            const teamData = await teamRes.json();
+            setTeamMembers(Array.isArray(teamData.subUsers) ? teamData.subUsers : []);
+          }
+        } catch {
+          // ignore
+        }
       } catch {
         console.log('Operando con datos locales de inicialización rápida');
       }
@@ -377,6 +401,79 @@ export function App() {
       activeTenantId: tenantId,
       impersonating: prev.role === 'super_admin'
     }));
+  };
+
+  const handleAssignLead = async (leadId: string, assignedTo: string) => {
+    setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, assignedTo } : l)));
+    try {
+      const res = await fetch(`/api/leads/${leadId}/assign`, {
+        method: 'PATCH',
+        headers: tenantHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ assignedTo })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.lead) {
+          setLeads((prev) => prev.map((l) => (l.id === leadId ? data.lead : l)));
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleToggleTask = async (taskId: string) => {
+    const target = tasks.find((t) => t.id === taskId);
+    if (!target) return;
+    const nextStatus: 'pending' | 'completed' = target.status === 'completed' ? 'pending' : 'completed';
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)));
+    try {
+      const res = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PATCH',
+        headers: tenantHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status: nextStatus })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.tasks)) setTasks(data.tasks);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCreateTask = async (payload: { title: string; assignedTo: string; priority: 'alta' | 'media' | 'baja' }) => {
+    try {
+      const res = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: tenantHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.tasks)) setTasks(data.tasks);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleToggleTaskRule = async (ruleId: string) => {
+    const nextRules = taskRules.map((r) => (r.id === ruleId ? { ...r, active: !r.active } : r));
+    setTaskRules(nextRules);
+    try {
+      const res = await fetch('/api/tasks/rules', {
+        method: 'POST',
+        headers: tenantHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ taskRules: nextRules })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.taskRules)) setTaskRules(data.taskRules);
+      }
+    } catch {
+      // ignore
+    }
   };
 
   const handleApproveDraft = async (draftId: string) => {
@@ -1393,6 +1490,13 @@ export function App() {
               companyName={settings.agent?.businessName || settings.name}
               specialization={settings.specialization}
               currency={settings.currency || 'USD'}
+              tasks={tasks}
+              taskRules={taskRules}
+              teamMembers={teamMembers}
+              isManagerOrAdmin={session.role === 'super_admin' || session.subRole !== 'advisor'}
+              onToggleTask={handleToggleTask}
+              onCreateTask={handleCreateTask}
+              onToggleRule={handleToggleTaskRule}
             />
           )}
 
@@ -1448,6 +1552,8 @@ export function App() {
               onTriggerLeadFollowUp={handleTriggerLeadFollowUp}
               companyName={settings.name || 'Tu Empresa'}
               advisorName={session.userName || 'Asesor Humano'}
+              teamMembers={teamMembers}
+              onAssignLead={handleAssignLead}
             />
           )}
 

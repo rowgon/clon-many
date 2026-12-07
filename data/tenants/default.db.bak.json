@@ -1,0 +1,223 @@
+{
+  "tenantId": "default",
+  "updatedAt": "2026-11-23T21:58:10.771Z",
+  "settings": {
+    "id": "default",
+    "name": "Mi Empresa",
+    "specialization": "general_agency",
+    "currency": "USD",
+    "plan": "enterprise",
+    "modules": {
+      "inbox": true,
+      "pipeline": true,
+      "prospector": true,
+      "agentStudio": true,
+      "integrations": true
+    },
+    "whiteLabel": {
+      "enabled": false,
+      "brandName": "A4R ARM",
+      "brandSubtitle": "Agentic Relationship Mgmt",
+      "accentColor": "#F59E0B"
+    },
+    "agent": {
+      "agentName": "Sofía",
+      "businessName": "Mi Empresa",
+      "tone": "profesional",
+      "companyBrief": "Mi Empresa ofrece productos y servicios especializados con atención personalizada, respuesta rápida y seguimiento comercial automatizado.",
+      "catalogPricing": "• Servicio / Producto Principal: Personaliza tus precios en Estudio del Agente IA.\n• Paquete Premium / Asesoría: Personalizable según requerimientos del cliente.",
+      "faqList": [
+        {
+          "id": "faq-1",
+          "question": "¿Cuáles son sus horarios de atención y cobertura?",
+          "answer": "Atendemos consultas 24/7 por este canal y coordinamos citas o entregas según tu zona."
+        },
+        {
+          "id": "faq-2",
+          "question": "¿Cómo puedo solicitar una cotización o agendar?",
+          "answer": "Compárteme qué servicio o producto necesitas y con gusto te cotizo o agendo una llamada."
+        }
+      ],
+      "qualificationQuestions": [
+        "¿Qué servicio o producto específico estás buscando?",
+        "¿Para cuándo necesitas implementarlo o recibirlo?",
+        "¿Cuál es tu presupuesto aproximado?"
+      ],
+      "customRules": "Responde de forma clara, amable y enfocada en entender la necesidad del cliente para agendar una cita o cotizar.",
+      "geminiModel": "gemini-2.5-flash"
+    },
+    "meta": {
+      "phoneNumberId": "104829105829102",
+      "wabaId": "295819284910294",
+      "accessToken": "",
+      "verifyToken": "verify_default_2026",
+      "coexistenceMode": true,
+      "connected": true
+    },
+    "ads": {
+      "metaAdsVerifyToken": "meta_ads_default_2026",
+      "googleAdsKey": "google_key_default_2026",
+      "tiktokSecret": "tiktok_sec_default_2026"
+    },
+    "widget": {
+      "mode": "whatsapp_button",
+      "primaryColor": "#F59E0B",
+      "position": "right",
+      "buttonText": "¿Deseas atención inmediata en Mi Empresa?",
+      "greetingText": "¡Hola! Soy Sofía de Mi Empresa. ¿En qué podemos apoyarte hoy?",
+      "whatsappNumber": "+525512345678",
+      "prefilledMessage": "Hola, vi el sitio de Mi Empresa y deseo más información."
+    },
+    "crm": {
+      "crmType": "odoo",
+      "webhookUrl": "https://mi-empresa-crm.com/api/v1/leads/webhook",
+      "syncOnBooking": true,
+      "syncOnQualification": true,
+      "lastSyncStatus": "success",
+      "lastSyncAt": "2026-11-23T21:58:10.748Z"
+    },
+    "calendar": {
+      "type": "google_calendar",
+      "bookingUrl": "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...",
+      "availableDays": [
+        "Lunes",
+        "Martes",
+        "Miércoles",
+        "Jueves",
+        "Viernes",
+        "Sábado"
+      ],
+      "workingHours": {
+        "start": "09:00",
+        "end": "19:00"
+      },
+      "meetingDurationMinutes": 30
+    },
+    "roi": {
+      "hoursSaved": 0,
+      "qualifiedRatePercent": 0,
+      "avgResponseSeconds": 0,
+      "pipelineValueEstimated": 0
+    },
+    "quickReplies": [
+      {
+        "id": "qr-saludo",
+        "shortcut": "saludo",
+        "title": "Saludo Inicial de Asesor",
+        "category": "General",
+        "content": "¡Hola {nombre}! Un placer saludarte. Soy {asesor} de {empresa}. ¿En qué te podemos apoyar el día de hoy?"
+      },
+      {
+        "id": "qr-precio",
+        "shortcut": "precio",
+        "title": "Lista de Precios y Cotización",
+        "category": "Ventas",
+        "content": "Hola {nombre}, con gusto te comparto nuestras tarifas y opciones vigentes. ¿Te gustaría agendar una breve llamada de 10 min para revisar cuál paquete se adapta mejor a tu necesidad?"
+      },
+      {
+        "id": "qr-horario",
+        "shortcut": "horario",
+        "title": "Horarios de Atención",
+        "category": "Atención",
+        "content": "Nuestro horario de atención oficial es de Lunes a Viernes de 8:30 AM a 6:30 PM y Sábados de 9:00 AM a 2:00 PM."
+      },
+      {
+        "id": "qr-catalogo",
+        "shortcut": "catalogo",
+        "title": "Catálogo y Disponibilidad",
+        "category": "Ventas",
+        "content": "Hola {nombre}, puedes revisar nuestro catálogo completo y disponibilidad en tiempo real aquí. ¿Hay algún modelo o servicio específico en el que estés interesado?"
+      },
+      {
+        "id": "qr-cuenta",
+        "shortcut": "cuenta",
+        "title": "Cuentas Bancarias / Métodos de Pago",
+        "category": "Pagos",
+        "content": "Hola {nombre}, para formalizar tu pago o reserva, disponemos de cuentas oficiales bancarias en moneda local y divisas (Transferencia, Pago Móvil, Zelle o Tarjeta). Por favor indícanos cuál método prefieres para facilitarte los datos exactos."
+      },
+      {
+        "id": "qr-agendar",
+        "shortcut": "agendar",
+        "title": "Enlace para Agendar Cita",
+        "category": "Ventas",
+        "content": "Estimado/a {nombre}, puedes elegir el día y la hora más conveniente en nuestro calendario en línea oficial. ¿Te gustaría agendar por la mañana o por la tarde?"
+      },
+      {
+        "id": "qr-seguimiento",
+        "shortcut": "seguimiento",
+        "title": "Seguimiento Amable a Propuesta",
+        "category": "Seguimiento",
+        "content": "¡Hola {nombre}! ¿Cómo estás? Quería pasar a saludarte y saber si pudiste revisar la información enviada o si tienes alguna duda para orientarte."
+      }
+    ],
+    "availableTags": [
+      {
+        "id": "tag-vip",
+        "name": "VIP",
+        "color": "amber",
+        "description": "Cliente de alta prioridad"
+      },
+      {
+        "id": "tag-inversionista",
+        "name": "Inversionista",
+        "color": "purple",
+        "description": "Interés en paquetes premium o preventas"
+      },
+      {
+        "id": "tag-calificado",
+        "name": "Calificado",
+        "color": "emerald",
+        "description": "Presupuesto y requerimientos verificados"
+      },
+      {
+        "id": "tag-urgente",
+        "name": "Urgente",
+        "color": "rose",
+        "description": "Decisión de compra en menos de 15 días"
+      },
+      {
+        "id": "tag-seguimiento",
+        "name": "Seguimiento",
+        "color": "blue",
+        "description": "Propuesta enviada, esperando respuesta"
+      },
+      {
+        "id": "tag-dudas",
+        "name": "Dudas Técnicas",
+        "color": "cyan",
+        "description": "Requiere llamada de asesor especializado"
+      }
+    ],
+    "followUp": {
+      "enabled": true,
+      "excludedStages": [
+        "cita_agendada",
+        "en_asesor",
+        "ganado"
+      ],
+      "steps": [
+        {
+          "id": "step-1",
+          "delayHours": 24,
+          "message": "¡Hola {primer_nombre}! 👋 Noté que nos quedamos conversando ayer. ¿Pudiste revisar la información o te quedó alguna duda?",
+          "active": true
+        },
+        {
+          "id": "step-2",
+          "delayHours": 72,
+          "message": "Hola {primer_nombre}, quería compartirte un dato rápido: varios de nuestros clientes empezaron con las mismas consultas y hoy automatizan el 80% de su atención con nosotros. ¿Te gustaría que agendemos una demo corta de 15 min sin compromiso?",
+          "active": true
+        },
+        {
+          "id": "step-3",
+          "delayHours": 168,
+          "message": "Hola {primer_nombre}, no quiero ser invasivo. ¿Prefieres que pausemos tu consulta por ahora o te gustaría que conversemos la próxima semana? Un saludo cordial de parte del equipo de {empresa}.",
+          "active": true
+        }
+      ]
+    }
+  },
+  "leads": [],
+  "messages": [],
+  "outbox": []
+}

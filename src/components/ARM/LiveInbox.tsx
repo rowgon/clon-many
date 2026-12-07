@@ -28,7 +28,7 @@ import {
   Tag,
   X
 } from 'lucide-react';
-import { Lead, ChatMessage, ChannelType, CrmStage, QuickReplyTemplate, LeadTagDefinition } from '../../types/arm';
+import { Lead, ChatMessage, ChannelType, CrmStage, QuickReplyTemplate, LeadTagDefinition, TenantSubUser } from '../../types/arm';
 import { QuickRepliesManager } from './QuickRepliesManager';
 import { getTagStyle } from '../../utils/tagColors';
 
@@ -54,6 +54,8 @@ interface LiveInboxProps {
   onTriggerLeadFollowUp?: (leadId: string) => Promise<void>;
   companyName?: string;
   advisorName?: string;
+  teamMembers?: TenantSubUser[];
+  onAssignLead?: (leadId: string, assignedTo: string) => void;
 }
 
 const STAGE_LABELS: Record<CrmStage, { label: string; short: string; classes: string }> = {
@@ -136,7 +138,9 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
   onToggleLeadFollowUp,
   onTriggerLeadFollowUp,
   companyName = 'Tu Empresa',
-  advisorName = 'Asesor Humano'
+  advisorName = 'Asesor Humano',
+  teamMembers = [],
+  onAssignLead
 }) => {
   const [filterChannel, setFilterChannel] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -968,6 +972,30 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                   )}
                 </div>
               </div>
+
+              {/* Section: Assigned Advisor */}
+              {onAssignLead && (
+                <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/70 space-y-1.5">
+                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                    Asignado a (Asesor)
+                  </label>
+                  <select
+                    value={selectedLead.assignedTo || 'IA'}
+                    onChange={(e) => onAssignLead(selectedLead.id, e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-medium rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  >
+                    <option value="IA">IA / Sin asignar</option>
+                    <option value={advisorName}>{advisorName} (Principal)</option>
+                    {teamMembers
+                      .filter((m) => m.active && m.name !== advisorName)
+                      .map((m) => (
+                        <option key={m.id} value={m.name}>
+                          {m.name} ({m.role === 'manager' ? 'Gerente' : 'Asesor'})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
 
               {/* Section: Dynamic Lead Tags */}
               <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/70 space-y-2">
