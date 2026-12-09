@@ -150,149 +150,121 @@ export const Navbar: React.FC<NavbarProps> = ({
   }> = [
     {
       id: 'work',
-      title: 'OPERACIÓN DIARIA (WORK)',
+      title: 'PRINCIPAL',
       items: [
         {
           id: 'today',
-          label: 'Hoy (Resumen)',
-          shortLabel: 'Hoy',
-          subtext: 'Prioridades & Métricas',
+          label: 'Inicio',
+          shortLabel: 'Inicio',
           icon: Zap,
-          badge: 'En Vivo',
-          badgeHighlight: true
+          badge: '',
+          badgeHighlight: false
+        },
+        {
+          id: 'inbox',
+          label: 'Chats WhatsApp',
+          shortLabel: 'Chats',
+          icon: Inbox,
+          badge: !inboxActive && !isSuperAdmin
+            ? '🔒'
+            : unreadCount > 0
+            ? String(unreadCount)
+            : '',
+          badgeHighlight: unreadCount > 0 && inboxActive,
+          isLocked: !inboxActive && !isSuperAdmin
         },
         {
           id: 'outbox',
-          label: 'Aprobación Outbox',
-          shortLabel: 'Outbox',
-          subtext: 'Borradores & Decisiones IA',
+          label: 'Envíos Pendientes',
+          shortLabel: 'Envíos',
           icon: Send,
-          badge: outboxPendingCount > 0 ? `${outboxPendingCount} Pend.` : 'Al día',
+          badge: outboxPendingCount > 0 ? String(outboxPendingCount) : '',
           badgeHighlight: outboxPendingCount > 0,
           badgeColor: outboxPendingCount > 0
             ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/30'
             : undefined,
           isLocked: !outboxActive && !isSuperAdmin
-        },
-        {
-          id: 'inbox',
-          label: 'Bandeja Omnicanal',
-          shortLabel: 'Chats',
-          subtext: 'WhatsApp, Web & Redes',
-          icon: Inbox,
-          badge: !inboxActive && !isSuperAdmin
-            ? '🔒 Bloqueado'
-            : !inboxActive && isSuperAdmin
-            ? 'Inactivo'
-            : unreadCount > 0
-            ? String(unreadCount)
-            : 'En Vivo',
-          badgeHighlight: unreadCount > 0 && inboxActive,
-          badgeColor: !inboxActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-normal' : undefined,
-          isLocked: !inboxActive && !isSuperAdmin
         }
       ]
     },
     {
       id: 'pipeline_group',
-      title: 'PROSPECCIÓN & PIPELINE',
+      title: 'VENTAS',
       items: [
         {
-          id: 'prospector',
-          label: 'Prospectador $0 & Señales',
-          shortLabel: 'Prospectador',
-          subtext: 'OpenStreetMap $0, Web, Redes',
-          icon: Compass,
-          badge: !prospectorActive && !isSuperAdmin
-            ? '🔒 Plan Pro'
-            : !prospectorActive && isSuperAdmin
-            ? 'Off (Pro)'
-            : 'Motor $0',
-          badgeHighlight: prospectorActive,
-          badgeColor: !prospectorActive
-            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/20'
-            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/25',
-          isLocked: !prospectorActive && !isSuperAdmin
-        },
-        {
           id: 'pipeline',
-          label: 'Pipeline Comercial',
-          shortLabel: 'Pipeline',
-          subtext: '6 Fases & Cotizaciones',
+          label: 'Embudo de Ventas',
+          shortLabel: 'Embudo',
           icon: Kanban,
           badge: !pipelineActive && !isSuperAdmin
-            ? '🔒 Bloqueado'
-            : !pipelineActive && isSuperAdmin
-            ? 'Inactivo'
-            : String(leadsCount),
+            ? '🔒'
+            : leadsCount > 0
+            ? String(leadsCount)
+            : '',
           badgeHighlight: false,
-          badgeColor: !pipelineActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-normal' : undefined,
           isLocked: !pipelineActive && !isSuperAdmin
         },
         {
           id: 'analytics',
-          label: 'Analítica & Gráficas',
+          label: 'Gráficas y Métricas',
           shortLabel: 'Gráficas',
-          subtext: 'Embudo, Canales & Asesores',
           icon: BarChart3,
-          badge: 'CRM',
+          badge: '',
           badgeHighlight: false
+        },
+        {
+          id: 'prospector',
+          label: 'Captar Clientes',
+          shortLabel: 'Captar',
+          icon: Compass,
+          badge: !prospectorActive && !isSuperAdmin ? '🔒' : '',
+          badgeHighlight: false,
+          isLocked: !prospectorActive && !isSuperAdmin
         }
       ]
     },
     {
       id: 'config',
-      title: 'CONFIGURACIÓN & IA',
+      title: 'CONFIGURACIÓN',
       items: [
         {
           id: 'agent',
-          label: 'Estudio del Agente',
-          shortLabel: 'Estudio IA',
+          label: 'Asistente IA',
+          shortLabel: 'Asistente',
           icon: Sparkles,
-          badge: !agentActive && !isSuperAdmin
-            ? '🔒 Plan Pro'
-            : !agentActive && isSuperAdmin
-            ? 'Off'
-            : 'Gemini 2.5',
+          badge: !agentActive && !isSuperAdmin ? '🔒' : '',
           badgeHighlight: false,
-          badgeColor: !agentActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : undefined,
           isLocked: !agentActive && !isSuperAdmin
-        },
-        {
-          id: 'integrations',
-          label: 'Hub de Conexiones',
-          shortLabel: 'Conexiones',
-          icon: Share2,
-          badge: !integrationsActive && !isSuperAdmin
-            ? '🔒 Enterprise'
-            : !integrationsActive && isSuperAdmin
-            ? 'Off'
-            : '7 Canales',
-          badgeHighlight: false,
-          badgeColor: !integrationsActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : undefined,
-          isLocked: !integrationsActive && !isSuperAdmin
         },
         ...(isSuperAdmin || session.subRole !== 'advisor'
           ? [
               {
                 id: 'team' as const,
-                label: 'Equipo & Roles',
+                label: 'Equipo y Roles',
                 shortLabel: 'Equipo',
-                subtext: 'Asesores, Gerentes & Metas',
                 icon: Users,
-                badge: 'Roles',
+                badge: '',
                 badgeHighlight: false
               }
             ]
           : []),
+        {
+          id: 'integrations',
+          label: 'Conexiones',
+          shortLabel: 'Conexiones',
+          icon: Share2,
+          badge: !integrationsActive && !isSuperAdmin ? '🔒' : '',
+          badgeHighlight: false,
+          isLocked: !integrationsActive && !isSuperAdmin
+        },
         ...(isSuperAdmin
           ? [
               {
                 id: 'tenants' as const,
-                label: 'Clientes & Planes BD',
-                shortLabel: 'Clientes BD',
+                label: 'Clientes y Finanzas',
+                shortLabel: 'Clientes',
                 icon: Database,
-                badge: `${tenants.length} Clientes`,
+                badge: String(tenants.length),
                 badgeHighlight: true
               }
             ]
@@ -366,7 +338,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </div>
 
-          {/* Active Workspace / Isolated DB Switcher Card */}
+          {/* Active Workspace / Super Admin Switcher Card */}
+          {isSuperAdmin && (
           <div className="mt-3.5 p-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2A] border border-slate-200/80 dark:border-slate-800/80 space-y-2">
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -376,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                 )}
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
-                  {isSuperAdmin ? 'BD Cliente Activa' : 'Espacio de Trabajo'}
+                  Cliente Activo
                 </span>
               </div>
               <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold whitespace-nowrap">
@@ -384,11 +357,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </div>
 
-            {isSuperAdmin && tenants.length > 0 ? (
+            {tenants.length > 0 && (
               <select
                 value={session.activeTenantId}
                 onChange={(e) => onSwitchTenant(e.target.value)}
-                aria-label="Cambiar base de datos de cliente activa"
+                aria-label="Cambiar cliente activo"
                 className="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-[#090D16] border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 cursor-pointer"
               >
                 {tenants.map((t) => (
@@ -397,50 +370,27 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </option>
                 ))}
               </select>
-            ) : (
-              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                {settings.agent.businessName || settings.name}
-              </div>
             )}
 
-            <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-              <span className="truncate">
-                {isSuperAdmin ? `data/tenants/${settings.id}.db.json` : 'Base de Datos Dedicada'}
-              </span>
-              <span className="text-emerald-500 font-semibold shrink-0">Aislada</span>
-            </div>
-
-            {isSuperAdmin && (
-              <button
-                type="button"
-                onClick={onBackToGlobalConsole || (() => setActiveTab('tenants'))}
-                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shadow-xs transition-all cursor-pointer"
-              >
-                {onBackToGlobalConsole ? (
-                  <>
-                    <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                    <span>Volver a Consola Global</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                    <span>+ Agregar / Gestionar Clientes</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            {canManageTeam && onOpenTeam && (
-              <button
-                type="button"
-                onClick={onOpenTeam}
-                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-bold text-[11px] transition-all cursor-pointer"
-              >
-                <Users className="w-3.5 h-3.5 shrink-0" />
-                <span>Equipo (Gerentes &amp; Asesores)</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onBackToGlobalConsole || (() => setActiveTab('tenants'))}
+              className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shadow-xs transition-all cursor-pointer"
+            >
+              {onBackToGlobalConsole ? (
+                <>
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                  <span>Volver a Consola Global</span>
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Gestionar Clientes</span>
+                </>
+              )}
+            </button>
           </div>
+          )}
         </div>
 
         {/* Primary Vertical Navigation */}
@@ -495,65 +445,27 @@ export const Navbar: React.FC<NavbarProps> = ({
                           )}
                         </div>
                       </div>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-md tabular-nums font-mono shrink-0 ${
-                          isActive
-                            ? 'bg-slate-950/15 text-slate-950 font-bold'
-                            : item.badgeColor
-                            ? item.badgeColor
-                            : item.badgeHighlight
-                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
+                      {item.badge && (
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded-md tabular-nums font-mono shrink-0 ${
+                            isActive
+                              ? 'bg-slate-950/15 text-slate-950 font-bold'
+                              : item.badgeColor
+                              ? item.badgeColor
+                              : item.badgeHighlight
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
             </div>
           ))}
-
-          {/* Speed-to-Lead & ROI Telemetry Panel */}
-          <div className="pt-4">
-            <div className="px-2.5 pb-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-              Rendimiento en Vivo
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-[#131B2A]/70 border border-slate-200/70 dark:border-slate-800/80 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Speed-to-Lead</span>
-                </span>
-                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {(liveRoi?.avgResponseSeconds ?? settings.roi?.avgResponseSeconds ?? 0) > 0
-                    ? `${liveRoi?.avgResponseSeconds ?? settings.roi?.avgResponseSeconds}s`
-                    : '—'}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Tiempo Ahorrado</span>
-                </span>
-                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                  {liveRoi?.hoursSaved ?? settings.roi?.hoursSaved ?? 0}h/mes
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-500" />
-                  <span>Tasa Cualificación</span>
-                </span>
-                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                  {liveRoi?.qualifiedRatePercent ?? settings.roi?.qualifiedRatePercent ?? 0}%
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Sidebar Footer: Role Session, Manual Guide, Legal/AI & System Status */}

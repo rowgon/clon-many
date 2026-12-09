@@ -1251,36 +1251,36 @@ export function App() {
 
   const viewMetadata: Record<ArmNavTab, { title: string; subtitle: string }> = {
     today: {
-      title: 'Hoy · Resumen Ejecutivo & Decisiones',
-      subtitle: 'Métricas clave del día, acciones prioritarias requeridas y pulso en tiempo real'
+      title: 'Inicio',
+      subtitle: 'Resumen de hoy, tareas pendientes y actividad reciente'
     },
     outbox: {
-      title: 'Bandeja de Aprobación · Outbox',
-      subtitle: 'Escritorio de decisiones y revisión con un clic de secuencias redactadas por la IA'
+      title: 'Envíos Pendientes',
+      subtitle: 'Revisa y aprueba mensajes antes de enviarlos a tus clientes'
     },
     tenants: {
-      title: 'Clientes & Bases de Datos Independientes',
-      subtitle: 'Super Admin · Aprovisionamiento físico de BDs aisladas, credenciales de clientes y Marca Blanca'
+      title: 'Clientes y Finanzas',
+      subtitle: 'Administración de cuentas, facturación y bases de datos'
     },
     inbox: {
-      title: 'Bandeja Omnicanal en Vivo',
-      subtitle: 'WhatsApp API · Instagram · Messenger · TikTok · Google Ads · Meta Ads · Web'
+      title: 'Chats de WhatsApp',
+      subtitle: 'Conversaciones en vivo con tus clientes y control de Asistente IA'
     },
     pipeline: {
-      title: 'Pipeline ARM & Agendamiento',
-      subtitle: 'Embudo comercial autónomo con calificación y citas en tiempo real'
+      title: 'Embudo de Ventas',
+      subtitle: 'Organiza tus prospectos por etapa hasta el cierre'
     },
     prospector: {
-      title: 'Prospectador Web & Reactivador Outbound',
-      subtitle: 'OpenStreetMap $0 Gratis · Google Maps B2B · Señales Web · Outreach con IA'
+      title: 'Captar Clientes',
+      subtitle: 'Encuentra negocios y reactiva contactos con mensajes personalizados'
     },
     agent: {
-      title: 'Estudio de Entrenamiento IA',
-      subtitle: 'Playbooks por industria, catálogo, FAQs dinámicas y reglas de negocio'
+      title: 'Asistente IA',
+      subtitle: 'Entrena a tu bot con precios, preguntas frecuentes y base de conocimiento'
     },
     integrations: {
-      title: 'Hub de Canales, Ads & CRMs',
-      subtitle: 'Conexión oficial Meta Developer, Google/Meta/TikTok Ads, Widget Web y Odoo/Perfex'
+      title: 'Conexiones',
+      subtitle: 'WhatsApp, botón web, calendario de citas y CRM externo'
     },
     analytics: {
       title: 'Analítica & Gráficas CRM',
@@ -1479,22 +1479,15 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>
-                {session.role === 'super_admin'
-                  ? `BD: ${session.activeTenantId}.db.json`
-                  : 'Entorno Dedicado Activo'}
-              </span>
+              <span>WhatsApp Activo</span>
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              <span>WhatsApp & Ads Activos</span>
-            </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              <span className="uppercase">{settings.crm.crmType} Sync</span>
-            </div>
+            {session.role === 'super_admin' && (
+              <div className="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-[11px] font-mono font-semibold text-amber-600 dark:text-amber-400">
+                Super Admin · {session.activeTenantId}
+              </div>
+            )}
           </div>
         </header>
 

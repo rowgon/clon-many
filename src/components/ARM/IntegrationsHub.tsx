@@ -310,57 +310,29 @@ document.getElementById('arm-embed-form').addEventListener('submit', async funct
   const inboundChannels = [
     {
       id: 'meta' as const,
-      label: 'WhatsApp & Meta Cloud API',
-      sub: 'Coexistencia móvil + IA 24/7',
+      label: 'WhatsApp',
+      sub: 'Conexión principal de mensajería',
       icon: Smartphone,
-      status: 'Conectado'
+      status: 'Activo'
     },
     {
       id: 'qr_generator' as const,
-      label: 'Generador QR & Enlaces',
-      sub: 'wa.me + Códigos QR imprimibles',
+      label: 'Link y QR para Clientes',
+      sub: 'Enlace directo wa.me y QR imprimible',
       icon: QrCode,
       status: 'Herramienta'
     },
     {
       id: 'quick_replies' as const,
       label: 'Respuestas Rápidas (/)',
-      sub: 'Atajos de teclado y plantillas',
+      sub: 'Plantillas y atajos en el chat',
       icon: Zap,
-      status: `${(settings.quickReplies || []).length} Atajos`
-    },
-    {
-      id: 'meta_ads' as const,
-      label: 'Meta Lead Ads (FB & IG)',
-      sub: 'Formularios instantáneos',
-      icon: Megaphone,
-      status: 'Webhook'
-    },
-    {
-      id: 'google_ads' as const,
-      label: 'Google Ads Lead Forms',
-      sub: 'Búsqueda y Performance Max',
-      icon: Target,
-      status: 'Webhook'
-    },
-    {
-      id: 'google_maps' as const,
-      label: 'Google Maps Places API',
-      sub: 'Prospección B2B ($200 USD/mes)',
-      icon: MapPin,
-      status: (mapsApiKey || settings.ads?.googleMapsApiKey) ? 'Conectado' : 'Configurar'
-    },
-    {
-      id: 'tiktok_ads' as const,
-      label: 'TikTok Lead Generation',
-      sub: 'Formularios de video Ads',
-      icon: Video,
-      status: 'Webhook'
+      status: `${(settings.quickReplies || []).length}`
     },
     {
       id: 'widget' as const,
-      label: 'Widget & Botón Web',
-      sub: 'Script embebido en 1 línea',
+      label: 'Botón Web & Formulario',
+      sub: 'Para tu sitio web o landing page',
       icon: Globe,
       status: 'Activo'
     }
@@ -393,25 +365,25 @@ document.getElementById('arm-embed-form').addEventListener('submit', async funct
   return (
     <div className="px-4 sm:px-6 py-5 space-y-5">
       {/* Top Header Strip */}
-      <div className="px-5 py-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] flex flex-wrap items-center justify-between gap-4 shadow-2xs">
+      <div className="px-5 py-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] flex flex-wrap items-center justify-between gap-4 shadow-2xs">
         <div>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Share2 className="w-4 h-4 text-emerald-500" />
-            <span>Hub de Conexiones Omnicanal & CRM Externo</span>
+            <span>Conexiones de WhatsApp, Web y Agenda</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Conecta tus fuentes de tráfico (WhatsApp, Meta Ads, Google Ads, TikTok, Web) y tus destinos (Odoo, Perfex CRM, Google Calendar).
+            Configura tu WhatsApp, respuestas rápidas, botón para tu página web, calendario de citas y CRM externo.
           </p>
         </div>
 
-        {onOpenMetaCopilot && (
+        {onOpenMetaCopilot && isSuperAdmin && (
           <button
             type="button"
             onClick={onOpenMetaCopilot}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all cursor-pointer shrink-0"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all cursor-pointer shrink-0"
           >
             <Sparkles className="w-4 h-4" />
-            <span>Copiloto Meta &amp; WhatsApp (IA)</span>
+            <span>Asistente de Configuración</span>
           </button>
         )}
       </div>
@@ -423,7 +395,7 @@ document.getElementById('arm-embed-form').addEventListener('submit', async funct
         <div className="lg:col-span-4 space-y-4">
           <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-1.5">
             <div className="px-2 pb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-              Canales de Captación & Ads
+              Canales de Atención
             </div>
             {inboundChannels.map((item) => {
               const Icon = item.icon;
@@ -728,16 +700,22 @@ document.getElementById('arm-embed-form').addEventListener('submit', async funct
               </div>
               )}
 
-              <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-6">
+              <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-4">
               <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-900 dark:text-emerald-200">
                 <h3 className="font-bold flex items-center gap-1.5 mb-1">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Modo Coexistencia Oficial de WhatsApp Business</span>
+                  <span>WhatsApp conectado con tu Asistente IA</span>
                 </h3>
                 <p className="leading-relaxed text-emerald-800/90 dark:text-emerald-200/80">
-                  Tu número continúa operando en tu teléfono físico con WhatsApp Business para llamadas y notas de voz, mientras el agente de IA responde y agenda automáticamente vía Meta Cloud API sin riesgo de bloqueo.
+                  Tu línea de WhatsApp atiende a tus clientes 24/7 y transfiere al asesor humano cuando lo solicitan.
                 </p>
               </div>
+
+              <details className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0D121C] p-4">
+                <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200 select-none">
+                  Configuración avanzada · Meta Cloud API Oficial (opcional)
+                </summary>
+                <div className="mt-4 space-y-5">
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
@@ -830,6 +808,8 @@ document.getElementById('arm-embed-form').addEventListener('submit', async funct
                   {isSavingMeta ? 'Guardando...' : 'Guardar Credenciales Meta'}
                 </button>
               </form>
+                  </div>
+                </details>
               </div>
             </div>
           )}
