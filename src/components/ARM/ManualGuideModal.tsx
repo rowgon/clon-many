@@ -70,18 +70,18 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
       ? [
           {
             id: 'superadmin' as const,
-            label: 'Manual Super Admin (Multi-DB & Marca Blanca)',
+            label: 'Manual Super Admin (Finanzas, Multi-DB & WhatsApp)',
             icon: ShieldCheck,
             superAdminOnly: true
           }
         ]
       : []),
-    { id: 'flow', label: '1. Resumen Ejecutivo "Hoy" & Flujo ARM', icon: Workflow },
-    { id: 'outbox', label: '2. Bandeja de Aprobación (Outbox & Señales $0)', icon: Send },
-    { id: 'channels', label: '3. Conectar Canales y Ads', icon: Share2 },
-    { id: 'prospector', label: '4. Prospectador $0 OSM & Google Maps API', icon: Compass },
-    { id: 'agent', label: '5. Entrenar al Agente IA', icon: Bot },
-    { id: 'crm', label: '6. Conectar Odoo, Perfex & Calendario', icon: Database },
+    { id: 'flow', label: '1. Inicio, Flujo CRM & Tareas Automáticas', icon: Workflow },
+    { id: 'outbox', label: '2. Envíos Pendientes & Gráficas', icon: Send },
+    { id: 'channels', label: '3. Conectar WhatsApp y Botón Web', icon: Share2 },
+    { id: 'prospector', label: '4. Captar Clientes (Prospección y Guiones)', icon: Compass },
+    { id: 'agent', label: '5. Asistente IA & Base de Conocimiento', icon: Bot },
+    { id: 'crm', label: '6. Equipo, Roles, Calendario y CRM Externo', icon: Database },
     { id: 'security', label: '7. Seguridad, IA y Privacidad', icon: Lock }
   ];
 
@@ -308,6 +308,39 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
                       Dentro de esa pestaña, pulsa el botón <strong>⚡ Habilitar Módulos &amp; Planes</strong> en la tarjeta de cualquier cliente para encender o apagar módulos de forma individual según el paquete contratado. Los clientes jamás verán este modal ni los módulos inactivos en su panel.
                     </li>
                   </ol>
+                </div>
+
+                <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-[#131B2A] space-y-2">
+                  <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    <span>7. Finanzas, Facturación y Auditoría</span>
+                  </h5>
+                  <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+                    <li>
+                      <strong>Finanzas &amp; Facturación:</strong> Consulta tu <strong>MRR</strong>, <strong>ARR proyectado</strong>, cartera por cobrar y margen neto estimado. Registra facturas, márcalas como pagadas o vencidas y exporta el libro en CSV.
+                    </li>
+                    <li>
+                      <strong>Administración &amp; Auditoría:</strong> Revisa el almacenamiento por cliente, cantidad de asesores y guarda notas administrativas privadas.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/5 dark:bg-[#131B2A] space-y-2">
+                  <h5 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <QrCode className="w-4 h-4 text-indigo-500" />
+                    <span>8. Transporte WhatsApp Desacoplado y Exportar AgentKit</span>
+                  </h5>
+                  <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+                    <li>
+                      <strong>QR Web Directo:</strong> En <em>Conexiones &rarr; WhatsApp</em> (visible solo para Super Admin), genera un QR directo en pantalla para vincular un número sin usar Meta Cloud API ni terminal externa.
+                    </li>
+                    <li>
+                      <strong>whatsapp-mcp / Webhook / Simulado:</strong> También puedes conectar un puente Go en <code>http://localhost:8080</code>, un webhook propio o usar Modo Simulado para pruebas.
+                    </li>
+                    <li>
+                      <strong>Exportar AgentKit:</strong> En <em>Asistente IA</em>, solo el Super Admin ve el botón <strong>Exportar / Ver AgentKit</strong> para inspeccionar el JSON unificado (<code>business</code>, <code>prompts</code>, <code>knowledge</code>).
+                    </li>
+                  </ul>
                 </div>
               </div>
             </div>
@@ -622,10 +655,10 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
             <div className="space-y-4">
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Guía Integral de Conexión: WhatsApp Cloud API, Meta Ads, Google Ads y TikTok Ads
+                  Guía de Conexión: WhatsApp, Link/QR para Clientes y Formulario Web
                 </h4>
                 <p className="mt-1 text-slate-500 dark:text-slate-400">
-                  Aprende exactamente cómo viajan los prospectos desde tus anuncios y canales de mensajería hasta tu Pipeline Kanban, y cómo configurar cada integración paso a paso.
+                  Conecta tu WhatsApp principal, genera enlaces y códigos QR para que tus clientes te escriban, e instala un botón o formulario en tu sitio web sin redirecciones.
                 </p>
               </div>
 
@@ -633,31 +666,31 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
               <div className="p-4 rounded-xl border border-blue-600/20 bg-blue-600/5 dark:bg-blue-950/20 space-y-2.5">
                 <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
                   <Zap className="w-4 h-4" />
-                  <span>¿Cómo viaja un prospecto desde el anuncio hasta la IA? (Arquitectura de Webhooks)</span>
+                  <span>¿Cómo viaja un prospecto hasta tu Asistente IA?</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-center text-[11px] pt-1">
                   <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800">
-                    <span className="font-bold text-slate-900 dark:text-white block">1. Prospecto Interactúa</span>
+                    <span className="font-bold text-slate-900 dark:text-white block">1. Cliente Escribe</span>
                     <span className="text-slate-500 dark:text-slate-400 text-[10px]">
-                      Escribe a WhatsApp o llena formulario en Meta, Google o TikTok Ads.
+                      Envía un mensaje por WhatsApp o llena el formulario en tu web.
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
-                    <span className="font-bold text-blue-600 dark:text-blue-400 block">2. Webhook HTTPS</span>
+                    <span className="font-bold text-blue-600 dark:text-blue-400 block">2. Recepción Instantánea</span>
                     <span className="text-slate-500 dark:text-slate-400 text-[10px]">
-                      La plataforma dispara un POST en &lt; 2 seg a tu servidor con los datos.
+                      El sistema registra el contacto y su historial en segundos.
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 block">3. Pipeline Kanban</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 block">3. Embudo de Ventas</span>
                     <span className="text-slate-500 dark:text-slate-400 text-[10px]">
-                      Se crea la ficha en <em>Nuevo Prospecto</em> con canal, teléfono y campaña.
+                      Se crea la ficha en <em>Nuevo</em> y se disparan tareas automáticas.
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white dark:bg-[#111722] border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
                     <span className="font-bold text-purple-600 dark:text-purple-400 block">4. IA / Asesor Humano</span>
                     <span className="text-slate-500 dark:text-slate-400 text-[10px]">
-                      Gemini 2.5 responde al instante o notifica al equipo comercial.
+                      El bot responde 24/7 o transfiere al asesor asignado.
                     </span>
                   </div>
                 </div>
@@ -1085,25 +1118,42 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
 
                 <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30]">
                   <strong className="text-slate-900 dark:text-white block mb-1">
-                    3. Preguntas de Cualificación y Simulador Sandbox
+                    3. Base de Conocimiento (Grounding) y Simulador
                   </strong>
                   <p className="text-slate-600 dark:text-slate-300">
-                    Configura las preguntas que el agente hará de forma conversacional para calificar al prospecto. Antes de salir a producción, utiliza el <strong>Simulador Sandbox</strong> a la derecha del Estudio del Agente para chatear con tu agente y verificar la calidad y velocidad de sus respuestas.
+                    Añade artículos detallados (políticas, envíos, garantías, fichas técnicas) en la sección <strong>Base de Conocimiento</strong>. El bot los consultará automáticamente al responder en WhatsApp y en el Simulador. Para respuestas conversacionales completas con Gemini, ingresa tu <code>GEMINI_API_KEY</code> (si no está configurada, el simulador usa el modo de respaldo con tu catálogo, FAQs y Base de Conocimiento).
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30]">
+                  <strong className="text-slate-900 dark:text-white block mb-1">
+                    4. Preguntas de Cualificación y Gráficas CRM
+                  </strong>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Configura las preguntas que el agente hará de forma natural para calificar al prospecto. Luego revisa el embudo, canales y desempeño en la pestaña <strong>Gráficas y Métricas</strong>.
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* SECTION 4: CRM SYNC & CALENDAR */}
+          {/* SECTION 6: TEAM, ROLES, CRM SYNC & CALENDAR */}
           {activeSection === 'crm' && (
             <div className="space-y-4">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                Conexión con Google Calendar, Odoo, Perfex CRM y Webhooks
+                Equipo y Roles, Tareas Automáticas, Calendario y CRM Externo
               </h4>
               <p className="text-slate-500 dark:text-slate-400">
-                Sincroniza automáticamente tus prospectos cualificados y tus citas agendadas con las herramientas que ya utiliza tu equipo:
+                Organiza a tu equipo comercial, asigna conversaciones y sincroniza citas con las herramientas que ya utilizas:
               </p>
+              <div className="p-4 rounded-xl border border-blue-500/25 bg-blue-500/5 space-y-1.5">
+                <strong className="text-slate-900 dark:text-white block text-xs">
+                  Equipo, Roles y Asignación de Asesores
+                </strong>
+                <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                  En la pestaña <strong>Equipo y Roles</strong> del menú lateral, el Dueño o Gerente puede crear usuarios con rol de <strong>Gerente</strong> (supervisa equipo y métricas) o <strong>Asesor</strong> (atiende chats en vivo y mueve etapas). Dentro de <strong>Chats WhatsApp</strong>, puedes asignar cada prospecto a un asesor específico desde el panel derecho.
+                </p>
+              </div>
 
               <div className="space-y-3">
                 <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#161F30]">
