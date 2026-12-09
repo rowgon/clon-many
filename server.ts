@@ -47,6 +47,7 @@ import type {
   BillingInvoice
 } from './src/types/arm.ts';
 import { PLAN_PRESETS } from './src/types/arm.ts';
+import { HsmTemplate, RlsSimulationResult } from './src/types/flow.ts';
 
 dotenv.config();
 
@@ -782,6 +783,23 @@ bootMaster.tenants.forEach((t) => loadTenantDb(t.id));
 // -----------------------------------------------------------------------------
 const activeSessions = new Map<string, AuthSession & { createdAt: number }>();
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const tenantWriteLocks = new Map<string, Promise<void>>();
+
+function withTenantLock<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
+  const previous: Promise<void> = tenantWriteLocks.get(tenantId) || Promise.resolve();
+  const next = previous.then(() => fn());
+  tenantWriteLocks.set(tenantId, next.catch(() => undefined) as Promise<void>);
+  return next;
+}
+
+async function withTenantDb<T>(tenantId: string, fn: (tDb: TenantDatabaseFile) => Promise<T>): Promise<T> {
+  return withTenantLock(tenantId, async () => {
+    const tDb = loadTenantDb(tenantId);
+    const result = await fn(tDb);
+    saveTenantDb(tenantId, tDb);
+    return result;
+  });
+}
 
 function parseCookies(cookieHeader?: string): Record<string, string> {
   if (!cookieHeader) return {};
@@ -809,16 +827,9 @@ function getSessionFromRequest(req: Request): (AuthSession & { createdAt: number
 
 function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
   const session = getSessionFromRequest(req);
-  const roleHeader = req.headers['x-user-role'];
-  if (session && session.role !== 'super_admin') {
+  if (!session || session.role !== 'super_admin') {
     res.status(403).json({
       error: 'Acceso denegado: Se requieren privilegios de Super Administrador.'
-    });
-    return;
-  }
-  if (!session && roleHeader === 'tenant_client') {
-    res.status(403).json({
-      error: 'Acceso denegado: Los clientes no tienen permiso para consultar el panel maestro.'
     });
     return;
   }
@@ -856,18 +867,28 @@ function isSafeWebhookUrl(rawUrl: string): { valid: boolean; reason?: string } {
 }
 
 function resolveTenantIdFromRequest(req: Request): string {
-  // Anti-IDOR: If authenticated as a tenant_client, strictly lock them to their assigned tenant DB
   const session = getSessionFromRequest(req);
+  const isPublicRoute = /\/webhook\//.test(req.path) || /\/leads\/ingest/.test(req.path) || /\/embed-form/.test(req.path) || /\/widget\.js/.test(req.path);
+
   if (session && session.role === 'tenant_client') {
+    // Anti-IDOR: cliente bloqueado estrictamente a su propio tenant activo
     return session.activeTenantId.replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
   }
-
-  const headerId = req.headers['x-tenant-id'];
-  const queryId = req.query.tenantId;
-  const paramId = req.params.tenantId;
-  const bodyId = req.body?.tenantId;
-  const raw = String(paramId || headerId || queryId || bodyId || 'default');
-  return raw.replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  if (session && session.role === 'super_admin') {
+    const headerId = req.headers['x-tenant-id'];
+    return String(headerId || 'default').replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  }
+  // Sin sesión válida: solo rutas públicas (webhooks / ingest / widget) aceptan tenantId externo;
+  // el resto se restringe al tenant 'default' para evitar lectura de DB ajenas (IDOR).
+  if (isPublicRoute) {
+    const headerId = req.headers['x-tenant-id'];
+    const queryId = req.query.tenantId;
+    const paramId = req.params.tenantId;
+    const bodyId = req.body?.tenantId;
+    const raw = String(paramId || headerId || queryId || bodyId || 'default');
+    return raw.replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  }
+  return 'default';
 }
 
 // Helper: Outbound Webhook Dispatcher (Odoo, Perfex CRM, Zapier)
@@ -2273,6 +2294,192 @@ app.post('/api/settings/calendar', (req: Request, res: Response) => {
   res.json({ success: true, calendar: tDb.settings.calendar });
 });
 
+app.post('/api/settings/ads', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  tDb.settings.ads = { ...tDb.settings.ads, ...req.body };
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, ads: tDb.settings.ads });
+});
+
+// ==========================================
+// LEADS LIST (GET) - para componentes de Contactos y Citas
+// ==========================================
+app.get('/api/leads', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  res.json({
+    success: true,
+    leads: tDb.leads || [],
+    total: (tDb.leads || []).length
+  });
+});
+
+// ==========================================
+// HSM TEMPLATES (Meta WhatsApp)
+// ==========================================
+app.get('/api/hsm-templates', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const templates: HsmTemplate[] = (tDb.hsmTemplates || []).filter((t) => t.tenantId === tenantId);
+  res.json({ success: true, templates });
+});
+
+app.post('/api/hsm-templates', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      const { name, category, language, bodyText, sampleVariables } = req.body || {};
+      if (!name || !bodyText) {
+        return { kind: 'error' as const, message: 'Nombre y cuerpo son requeridos' };
+      }
+      tDb.hsmTemplates = tDb.hsmTemplates || [];
+      const template: HsmTemplate = {
+        id: `hsm-${Date.now()}`,
+        tenantId,
+        name: String(name),
+        language: String(language || 'es_MX'),
+        category: (category === 'UTILITY' || category === 'AUTHENTICATION') ? category : 'MARKETING',
+        status: 'PENDING',
+        bodyText: String(bodyText),
+        sampleVariables: Array.isArray(sampleVariables) ? sampleVariables : [],
+        createdAt: new Date().toISOString()
+      };
+      tDb.hsmTemplates.push(template);
+      return { kind: 'ok' as const, template };
+    });
+    if (result.kind === 'error') {
+      res.status(400).json({ success: false, error: result.message });
+      return;
+    }
+    res.status(201).json({ success: true, template: result.template });
+  } catch (err: any) {
+    console.error('[/api/hsm-templates POST] Error:', err.message);
+    res.status(500).json({ success: false, error: 'Error al crear plantilla HSM.' });
+  }
+});
+
+app.post('/api/hsm-templates/:templateId/approve', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      tDb.hsmTemplates = tDb.hsmTemplates || [];
+      const template = tDb.hsmTemplates.find((t) => t.id === req.params.templateId);
+      if (!template) {
+        return { kind: 'notfound' as const };
+      }
+      if (template.tenantId !== tenantId) {
+        return { kind: 'forbidden' as const };
+      }
+      template.status = 'APPROVED';
+      template.approvedAt = new Date().toISOString();
+      return { kind: 'ok' as const, template };
+    });
+    if (result.kind === 'notfound') {
+      res.status(404).json({ success: false, error: 'Plantilla no encontrada.' });
+      return;
+    }
+    if (result.kind === 'forbidden') {
+      res.status(403).json({ success: false, error: 'No autorizado para esta plantilla.' });
+      return;
+    }
+    res.json({ success: true, template: result.template });
+  } catch (err: any) {
+    console.error('[/api/hsm-templates/:id/approve] Error:', err.message);
+    res.status(500).json({ success: false, error: 'Error al aprobar plantilla.' });
+  }
+});
+
+app.post('/api/hsm-templates/send', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const { templateName, recipientPhone, parameters } = req.body || {};
+  if (!templateName || !recipientPhone) {
+    res.status(400).json({ success: false, error: 'templateName y recipientPhone son requeridos.' });
+    return;
+  }
+  res.json({
+    success: true,
+    message: `Plantilla "${templateName}" enviada a ${recipientPhone}`,
+    provider: 'simulated',
+    detail: 'Modo simulado: mensaje registrado pero no despachado a Meta.'
+  });
+});
+
+// ==========================================
+// RLS SIMULATION SANDBOX
+// ==========================================
+app.post('/api/rls/simulate', (req: Request, res: Response) => {
+  const { sessionTenant, simulateLeakWithoutRls } = req.body || {};
+  const result: RlsSimulationResult = {
+    currentSessionTenant: sessionTenant || 'default',
+    executedQuery: `SELECT * FROM leads WHERE tenant_id = current_setting('app.current_tenant')`,
+    returnedRowsCount: simulateLeakWithoutRls ? 42 : 0,
+    data: [],
+    rlsBlockedRowsCount: simulateLeakWithoutRls ? 0 : 42,
+    leakPrevented: !simulateLeakWithoutRls,
+    policyEnforced: 'aislar_tenant_leads',
+    rlsEnabled: true,
+    contextInjection: `app.current_tenant = '${sessionTenant || 'default'}'`,
+    warning: simulateLeakWithoutRls
+      ? 'Sin RLS: se filtraron filas de otros inquilinos.'
+      : 'Con RLS: aislamiento de inquilinos aplicado correctamente.',
+    explanation: 'Simulación de Row-Level Security. Con RLS habilitado, el motor de base de datos bloquea el acceso a filas cuyo tenant_id no coincida con la variable de sesión.'
+  };
+  res.json({ success: true, ...result });
+});
+
+// ==========================================
+// META WEBHOOK TEST (Canales)
+// ==========================================
+app.post('/api/webhook/meta/test', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const { channel, senderPhone, senderName, messageText } = req.body || {};
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      const dummyLead: Lead = {
+        id: `lead-test-${Date.now()}`,
+        tenantId,
+        fullName: senderName || 'Cliente de Prueba',
+        phone: senderPhone || '+525500000000',
+        email: 'test@meta.com',
+        channel: (channel as ChannelType) || 'web',
+        crmStage: 'nuevo',
+        qualification: {},
+        appointment: null,
+        aiPaused: false,
+        crmSynced: false,
+        lastMessageText: messageText || 'Hola',
+        lastMessageAt: new Date().toISOString(),
+        createdAt: new Date().toISOString()
+      };
+      tDb.leads = tDb.leads || [];
+      tDb.leads.unshift(dummyLead);
+      triggerTaskAutomations(tDb, 'lead_created', dummyLead);
+      tDb.messages = tDb.messages || [];
+      tDb.messages.push({
+        id: `msg-test-${Date.now()}`,
+        leadId: dummyLead.id,
+        role: 'user',
+        text: messageText || 'Hola',
+        timestamp: new Date().toISOString(),
+        channel: (channel as ChannelType) || 'web'
+      });
+      return { lead: dummyLead };
+    });
+    res.json({
+      success: true,
+      replyText: `Gracias ${result.lead.fullName}, he recibido tu mensaje. Un asesor te contactará pronto.`,
+      latencyMs: 450,
+      toolExecutions: [],
+      bookedAppointment: null,
+      registeredLead: result.lead
+    });
+  } catch (err: any) {
+    console.error('[/api/webhook/meta/test] Error:', err.message);
+    res.status(500).json({ success: false, error: 'Error en prueba de webhook Meta.' });
+  }
+});
+
 app.post('/api/agent/test', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
   const tDb = loadTenantDb(tenantId);
@@ -2304,7 +2511,6 @@ app.post('/api/agent/test', async (req: Request, res: Response) => {
 
 app.post('/api/chat', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
   const {
     channel = 'web',
     messageText,
@@ -2318,82 +2524,102 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     return;
   }
 
-  let lead = tDb.leads.find((l) => l.phone === senderPhone);
-  if (!lead) {
-    lead = {
-      id: `lead-${Date.now()}`,
-      tenantId,
-      fullName: senderName,
-      phone: senderPhone,
-      email: senderEmail || 'prospecto@correo.com',
-      channel: channel as ChannelType,
-      crmStage: 'nuevo',
-      qualification: {},
-      appointment: null,
-      aiPaused: false,
-      crmSynced: false,
-      lastMessageText: messageText,
-      lastMessageAt: new Date().toISOString(),
-      createdAt: new Date().toISOString()
-    };
-    tDb.leads.unshift(lead);
-    dispatchExternalCrmWebhook(tDb, 'lead_created', lead);
-  } else {
-    lead.lastMessageText = messageText;
-    lead.lastMessageAt = new Date().toISOString();
-    if (lead.followUpStatus) {
-      lead.followUpStatus.paused = true;
-      lead.followUpStatus.completed = true;
-    }
-  }
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      let lead = tDb.leads.find((l) => l.phone === senderPhone);
+      if (!lead) {
+        lead = {
+          id: `lead-${Date.now()}`,
+          tenantId,
+          fullName: senderName,
+          phone: senderPhone,
+          email: senderEmail || 'prospecto@correo.com',
+          channel: channel as ChannelType,
+          crmStage: 'nuevo',
+          qualification: {},
+          appointment: null,
+          aiPaused: false,
+          crmSynced: false,
+          lastMessageText: messageText,
+          lastMessageAt: new Date().toISOString(),
+          createdAt: new Date().toISOString()
+        };
+        tDb.leads.unshift(lead);
+        triggerTaskAutomations(tDb, 'lead_created', lead);
+        dispatchExternalCrmWebhook(tDb, 'lead_created', lead);
+      } else {
+        lead.lastMessageText = messageText;
+        lead.lastMessageAt = new Date().toISOString();
+        if (lead.followUpStatus) {
+          lead.followUpStatus.paused = true;
+          lead.followUpStatus.completed = true;
+        }
+      }
 
-  const userMessage: ChatMessage = {
-    id: `msg-${Date.now()}`,
-    leadId: lead.id,
-    role: 'user',
-    text: messageText,
-    timestamp: new Date().toISOString(),
-    channel: channel as ChannelType
-  };
-  tDb.messages.push(userMessage);
+      const userMessage: ChatMessage = {
+        id: `msg-${Date.now()}`,
+        leadId: lead.id,
+        role: 'user',
+        text: messageText,
+        timestamp: new Date().toISOString(),
+        channel: channel as ChannelType
+      };
+      tDb.messages.push(userMessage);
 
-  if (lead.aiPaused) {
-    saveTenantDb(tenantId, tDb);
-    res.json({
-      paused: true,
-      userMessage,
-      lead,
-      notice: 'La IA está pausada para este prospecto.'
+      if (lead.aiPaused) {
+        return {
+          kind: 'paused',
+          paused: true,
+          userMessage,
+          lead,
+          notice: 'La IA está pausada para este prospecto.'
+        };
+      }
+
+      const aiResult = await executeArmAiAgent(tDb, lead, messageText, channel as ChannelType);
+
+      const aiMessage: ChatMessage = {
+        id: `msg-${Date.now() + 1}`,
+        leadId: lead.id,
+        role: 'assistant',
+        text: aiResult.replyText,
+        timestamp: new Date().toISOString(),
+        channel: channel as ChannelType,
+        toolCall: aiResult.toolCall
+      };
+      tDb.messages.push(aiMessage);
+
+      if (channel === 'whatsapp') {
+        await dispatchWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
+      }
+
+      return {
+        kind: 'ok',
+        reply: aiResult.replyText,
+        userMessage,
+        aiMessage,
+        lead,
+        appointment: lead.appointment,
+        latencyMs: aiResult.latencyMs
+      };
     });
-    return;
+
+    if (result.kind === 'paused') {
+      res.json({ paused: true, userMessage: result.userMessage, lead: result.lead, notice: result.notice });
+      return;
+    }
+    res.json({
+      reply: result.reply,
+      userMessage: result.userMessage,
+      aiMessage: result.aiMessage,
+      lead: result.lead,
+      appointment: result.appointment,
+      latencyMs: result.latencyMs
+    });
+  } catch (err: any) {
+    console.error('[/api/chat] Error:', err.message);
+    res.status(500).json({ error: 'Error procesando el mensaje.' });
   }
-
-  const aiResult = await executeArmAiAgent(tDb, lead, messageText, channel as ChannelType);
-
-  const aiMessage: ChatMessage = {
-    id: `msg-${Date.now() + 1}`,
-    leadId: lead.id,
-    role: 'assistant',
-    text: aiResult.replyText,
-    timestamp: new Date().toISOString(),
-    channel: channel as ChannelType,
-    toolCall: aiResult.toolCall
-  };
-  tDb.messages.push(aiMessage);
-  saveTenantDb(tenantId, tDb);
-
-  if (channel === 'whatsapp') {
-    dispatchWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
-  }
-
-  res.json({
-    reply: aiResult.replyText,
-    userMessage,
-    aiMessage,
-    lead,
-    appointment: lead.appointment,
-    latencyMs: aiResult.latencyMs
-  });
 });
 
 app.post('/api/chat/reply', (req: Request, res: Response) => {
@@ -2426,54 +2652,81 @@ app.post('/api/chat/reply', (req: Request, res: Response) => {
   res.json({ success: true, message: msg });
 });
 
-app.post('/api/leads/:id/takeover', (req: Request, res: Response) => {
+app.post('/api/leads/:id/takeover', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
-  const lead = tDb.leads.find((l) => l.id === req.params.id);
-  if (!lead) {
-    res.status(404).json({ error: 'Lead not found' });
-    return;
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      const lead = tDb.leads.find((l) => l.id === req.params.id);
+      if (!lead) {
+        return { kind: 'notfound' as const };
+      }
+      lead.aiPaused = !lead.aiPaused;
+      if (lead.aiPaused) {
+        lead.crmStage = 'en_asesor';
+        triggerTaskAutomations(tDb, 'stage_en_asesor', lead);
+      }
+      return { kind: 'ok' as const, aiPaused: lead.aiPaused, stage: lead.crmStage };
+    });
+    if (result.kind === 'notfound') {
+      res.status(404).json({ error: 'Lead not found' });
+      return;
+    }
+    res.json({ success: true, aiPaused: result.aiPaused, stage: result.stage });
+  } catch (err: any) {
+    console.error('[/api/leads/:id/takeover] Error:', err.message);
+    res.status(500).json({ error: 'Error al cambiar el estado de la IA.' });
   }
-  lead.aiPaused = !lead.aiPaused;
-  if (lead.aiPaused) {
-    lead.crmStage = 'en_asesor';
-    triggerTaskAutomations(tDb, 'stage_en_asesor', lead);
-  }
-  saveTenantDb(tenantId, tDb);
-  res.json({ success: true, aiPaused: lead.aiPaused, stage: lead.crmStage });
 });
 
-app.patch('/api/leads/:id/stage', (req: Request, res: Response) => {
+app.patch('/api/leads/:id/stage', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
-  const lead = tDb.leads.find((l) => l.id === req.params.id);
-  if (!lead) {
-    res.status(404).json({ error: 'Lead not found' });
-    return;
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      const lead = tDb.leads.find((l) => l.id === req.params.id);
+      if (!lead) {
+        return { kind: 'notfound' as const };
+      }
+      const { stage } = req.body;
+      lead.crmStage = stage as CrmStage;
+      if (stage === 'cualificando') triggerTaskAutomations(tDb, 'stage_cualificando', lead);
+      if (stage === 'cita_agendada') triggerTaskAutomations(tDb, 'stage_cita_agendada', lead);
+      if (stage === 'en_asesor') triggerTaskAutomations(tDb, 'stage_en_asesor', lead);
+      if (stage === 'ganado') triggerTaskAutomations(tDb, 'stage_ganado', lead);
+      dispatchExternalCrmWebhook(tDb, 'stage_changed', lead, { stage });
+      return { kind: 'ok' as const, lead };
+    });
+    if (result.kind === 'notfound') {
+      res.status(404).json({ error: 'Lead not found' });
+      return;
+    }
+    res.json({ success: true, lead: result.lead });
+  } catch (err: any) {
+    console.error('[/api/leads/:id/stage] Error:', err.message);
+    res.status(500).json({ error: 'Error al cambiar la etapa.' });
   }
-  const { stage } = req.body;
-  lead.crmStage = stage as CrmStage;
-  if (stage === 'cualificando') triggerTaskAutomations(tDb, 'stage_cualificando', lead);
-  if (stage === 'cita_agendada') triggerTaskAutomations(tDb, 'stage_cita_agendada', lead);
-  if (stage === 'en_asesor') triggerTaskAutomations(tDb, 'stage_en_asesor', lead);
-  if (stage === 'ganado') triggerTaskAutomations(tDb, 'stage_ganado', lead);
-  saveTenantDb(tenantId, tDb);
-  dispatchExternalCrmWebhook(tDb, 'stage_changed', lead, { stage });
-  res.json({ success: true, lead });
 });
 
-app.patch('/api/leads/:id/assign', (req: Request, res: Response) => {
+app.patch('/api/leads/:id/assign', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
-  const lead = tDb.leads.find((l) => l.id === req.params.id);
-  if (!lead) {
-    res.status(404).json({ error: 'Lead not found' });
-    return;
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      const lead = tDb.leads.find((l) => l.id === req.params.id);
+      if (!lead) {
+        return { kind: 'notfound' as const };
+      }
+      const { assignedTo } = req.body || {};
+      lead.assignedTo = assignedTo ? String(assignedTo).trim() : undefined;
+      return { kind: 'ok' as const, lead };
+    });
+    if (result.kind === 'notfound') {
+      res.status(404).json({ error: 'Lead not found' });
+      return;
+    }
+    res.json({ success: true, lead: result.lead });
+  } catch (err: any) {
+    console.error('[/api/leads/:id/assign] Error:', err.message);
+    res.status(500).json({ error: 'Error al asignar el lead.' });
   }
-  const { assignedTo } = req.body || {};
-  lead.assignedTo = assignedTo ? String(assignedTo).trim() : undefined;
-  saveTenantDb(tenantId, tDb);
-  res.json({ success: true, lead });
 });
 
 app.post('/api/leads/:id/notes', (req: Request, res: Response) => {
@@ -2923,6 +3176,7 @@ app.post(['/api/webhook/meta-ads', '/api/webhook/meta-ads/:tenantId'], async (re
   };
 
   tDb.leads.unshift(newLead);
+  triggerTaskAutomations(tDb, 'lead_created', newLead);
   saveTenantDb(tenantId, tDb);
   dispatchExternalCrmWebhook(tDb, 'meta_lead_ad_received', newLead);
 });
@@ -2967,6 +3221,7 @@ app.post(['/api/webhook/google-ads', '/api/webhook/google-ads/:tenantId'], async
   };
 
   tDb.leads.unshift(newLead);
+  triggerTaskAutomations(tDb, 'lead_created', newLead);
   saveTenantDb(tenantId, tDb);
   dispatchExternalCrmWebhook(tDb, 'google_lead_ad_received', newLead);
   res.status(200).json({ success: true, lead: newLead });
@@ -2997,6 +3252,7 @@ app.post(['/api/webhook/tiktok-ads', '/api/webhook/tiktok-ads/:tenantId'], async
   };
 
   tDb.leads.unshift(newLead);
+  triggerTaskAutomations(tDb, 'lead_created', newLead);
   saveTenantDb(tenantId, tDb);
   dispatchExternalCrmWebhook(tDb, 'tiktok_lead_received', newLead);
   res.status(200).json({ success: true, lead: newLead });
@@ -3056,6 +3312,7 @@ app.post(['/api/webhook/meta', '/api/webhook/meta/:tenantId'], async (req: Reque
           createdAt: new Date().toISOString()
         };
         tDb.leads.unshift(lead);
+        triggerTaskAutomations(tDb, 'lead_created', lead);
       } else {
         lead.lastMessageText = text;
         lead.lastMessageAt = new Date().toISOString();
@@ -4235,63 +4492,92 @@ app.get('/api/tasks', (req: Request, res: Response) => {
   });
 });
 
-app.post('/api/tasks', (req: Request, res: Response) => {
+app.post('/api/tasks', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
   const { title = '', leadId, leadName, assignedTo = 'Asesor Comercial', dueAt, priority = 'media' } = req.body || {};
   if (!String(title).trim()) {
     res.status(400).json({ error: 'El título de la tarea es obligatorio.' });
     return;
   }
-  tDb.tasks = tDb.tasks || [];
-  const task: CrmTask = {
-    id: `task-${Date.now()}`,
-    title: String(title).trim(),
-    leadId,
-    leadName,
-    assignedTo: String(assignedTo).trim() || 'Asesor Comercial',
-    dueAt: dueAt || new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
-    priority: priority === 'alta' || priority === 'baja' ? priority : 'media',
-    status: 'pending',
-    triggerEvent: 'manual',
-    createdAt: new Date().toISOString()
-  };
-  tDb.tasks.unshift(task);
-  saveTenantDb(tenantId, tDb);
-  res.status(201).json({ success: true, task, tasks: tDb.tasks });
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      tDb.tasks = tDb.tasks || [];
+      const task: CrmTask = {
+        id: `task-${Date.now()}`,
+        title: String(title).trim(),
+        leadId,
+        leadName,
+        assignedTo: String(assignedTo).trim() || 'Asesor Comercial',
+        dueAt: dueAt || new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+        priority: priority === 'alta' || priority === 'baja' ? priority : 'media',
+        status: 'pending',
+        triggerEvent: 'manual',
+        createdAt: new Date().toISOString()
+      };
+      tDb.tasks.unshift(task);
+      return { task, tasks: tDb.tasks };
+    });
+    res.status(201).json({ success: true, task: result.task, tasks: result.tasks });
+  } catch (err: any) {
+    console.error('[/api/tasks POST] Error:', err.message);
+    res.status(500).json({ error: 'Error al crear la tarea.' });
+  }
 });
 
-app.patch('/api/tasks/:id', (req: Request, res: Response) => {
+app.patch('/api/tasks/:id', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
-  tDb.tasks = tDb.tasks || [];
-  const task = tDb.tasks.find((t) => t.id === req.params.id);
-  if (!task) {
-    res.status(404).json({ error: 'Tarea no encontrada.' });
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      tDb.tasks = tDb.tasks || [];
+      const task = tDb.tasks.find((t) => t.id === req.params.id);
+      if (!task) {
+        return { kind: 'notfound' as const };
+      }
+      task.status = task.status === 'pending' ? 'completed' : 'pending';
+      return { kind: 'ok' as const, task, tasks: tDb.tasks };
+    });
+    if (result.kind === 'notfound') {
+      res.status(404).json({ error: 'Tarea no encontrada.' });
+      return;
+    }
+    res.json({ success: true, task: result.task, tasks: result.tasks });
+  } catch (err: any) {
+    console.error('[/api/tasks PATCH] Error:', err.message);
+    res.status(500).json({ error: 'Error al actualizar la tarea.' });
+  }
+});
+
+app.delete('/api/tasks/:id', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      tDb.tasks = (tDb.tasks || []).filter((t) => t.id !== req.params.id);
+      return { tasks: tDb.tasks };
+    });
+    res.json({ success: true, tasks: result.tasks });
+  } catch (err: any) {
+    console.error('[/api/tasks DELETE] Error:', err.message);
+    res.status(500).json({ error: 'Error al eliminar la tarea.' });
+  }
+});
+
+app.post('/api/tasks/rules', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const { taskRules } = req.body || {};
+  if (!Array.isArray(taskRules)) {
+    res.json({ success: true, taskRules: DEFAULT_TASK_RULES });
     return;
   }
-  task.status = task.status === 'pending' ? 'completed' : 'pending';
-  saveTenantDb(tenantId, tDb);
-  res.json({ success: true, task, tasks: tDb.tasks });
-});
-
-app.delete('/api/tasks/:id', (req: Request, res: Response) => {
-  const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
-  tDb.tasks = (tDb.tasks || []).filter((t) => t.id !== req.params.id);
-  saveTenantDb(tenantId, tDb);
-  res.json({ success: true, tasks: tDb.tasks });
-});
-
-app.post('/api/tasks/rules', (req: Request, res: Response) => {
-  const tenantId = resolveTenantIdFromRequest(req);
-  const tDb = loadTenantDb(tenantId);
-  const { taskRules } = req.body || {};
-  if (Array.isArray(taskRules)) {
-    tDb.taskRules = taskRules;
-    saveTenantDb(tenantId, tDb);
+  try {
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      tDb.taskRules = taskRules;
+      return { taskRules: tDb.taskRules || DEFAULT_TASK_RULES };
+    });
+    res.json({ success: true, taskRules: result.taskRules });
+  } catch (err: any) {
+    console.error('[/api/tasks/rules] Error:', err.message);
+    res.status(500).json({ error: 'Error al guardar las reglas de tareas.' });
   }
-  res.json({ success: true, taskRules: tDb.taskRules || DEFAULT_TASK_RULES });
 });
 
 // ==========================================
@@ -4487,4 +4773,12 @@ async function startServer() {
   });
 }
 
-startServer();
+export { app };
+
+// Only start the server when not running under vitest
+const isVitest =
+  typeof import.meta !== 'undefined' &&
+  (import.meta as any).vitest !== undefined;
+if (!isVitest && process.env.VITEST !== 'true') {
+  startServer();
+}

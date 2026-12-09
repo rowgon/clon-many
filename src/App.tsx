@@ -406,7 +406,7 @@ export function App() {
     }));
   };
 
-  const handleAssignLead = async (leadId: string, assignedTo: string) => {
+  const handleAssignLead = async (leadId: string, assignedTo?: string) => {
     setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, assignedTo } : l)));
     try {
       const res = await fetch(`/api/leads/${leadId}/assign`, {

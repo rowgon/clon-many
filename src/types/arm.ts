@@ -1,3 +1,5 @@
+import { HsmTemplate } from './flow';
+
 export type ChannelType = 
   | 'whatsapp' 
   | 'instagram' 
@@ -488,6 +490,7 @@ export interface TenantDatabaseFile {
   outbox?: OutboxDraft[];
   tasks?: CrmTask[];
   taskRules?: TaskAutomationRule[];
+  hsmTemplates?: HsmTemplate[];
   processedWebhookIds?: string[];
 }
 

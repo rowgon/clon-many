@@ -55,7 +55,7 @@ interface LiveInboxProps {
   companyName?: string;
   advisorName?: string;
   teamMembers?: TenantSubUser[];
-  onAssignLead?: (leadId: string, assignedTo: string) => void;
+  onAssignLead?: (leadId: string, assignedTo?: string) => void;
 }
 
 const STAGE_LABELS: Record<CrmStage, { label: string; short: string; classes: string }> = {
@@ -977,7 +977,7 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
                   </label>
                   <select
                     value={selectedLead.assignedTo || 'IA'}
-                    onChange={(e) => onAssignLead(selectedLead.id, e.target.value)}
+                    onChange={(e) => onAssignLead(selectedLead.id, e.target.value === 'IA' ? undefined : e.target.value)}
                     className="w-full px-3 py-2 text-xs font-medium rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500/30"
                   >
                     <option value="IA">IA / Sin asignar</option>
