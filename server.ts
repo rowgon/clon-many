@@ -5,7 +5,8 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { FunctionDeclaration, GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
+import type { FunctionDeclaration } from '@google/genai';
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
@@ -47,7 +48,7 @@ import type {
   BillingInvoice
 } from './src/types/arm.ts';
 import { PLAN_PRESETS } from './src/types/arm.ts';
-import { HsmTemplate, RlsSimulationResult } from './src/types/flow.ts';
+import type { HsmTemplate, RlsSimulationResult } from './src/types/flow.ts';
 
 dotenv.config();
 
@@ -165,7 +166,7 @@ export const DEFAULT_FOLLOWUP_SETTINGS: FollowUpSettings = {
 };
 
 const app = express();
-const PORT = process.env.NODE_ENV === 'production' ? Number(process.env.PORT) || 3000 : 3000;
+const PORT = process.env.NODE_ENV === 'development' ? 3000 : Number(process.env.PORT) || 3000;
 
 // Security Hardening: HTTP Security Headers & Anti-Fingerprinting
 app.disable('x-powered-by');
@@ -4716,7 +4717,7 @@ app.get('/widget.js', (req: Request, res: Response) => {
 
 // Start server with Vite middleware in dev or static dist in production
 async function startServer() {
-  const isProduction = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(DIST_DIR, 'index.html'));
+  const isProduction = process.env.NODE_ENV !== 'development' && fs.existsSync(path.join(DIST_DIR, 'index.html'));
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');

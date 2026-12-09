@@ -1,6 +1,6 @@
 {
   "tenantId": "default",
-  "updatedAt": "2026-11-23T21:58:10.771Z",
+  "updatedAt": "2026-12-09T18:15:22.338Z",
   "settings": {
     "id": "default",
     "name": "Mi Empresa",
@@ -73,7 +73,7 @@
       "webhookUrl": "https://mi-empresa-crm.com/api/v1/leads/webhook",
       "syncOnBooking": true,
       "syncOnQualification": true,
-      "lastSyncStatus": "success",
+      "lastSyncStatus": "failed",
       "lastSyncAt": "2026-11-23T21:58:10.748Z"
     },
     "calendar": {
@@ -217,7 +217,186 @@
       ]
     }
   },
-  "leads": [],
-  "messages": [],
-  "outbox": []
+  "leads": [
+    {
+      "id": "lead-1796840116893",
+      "tenantId": "default",
+      "fullName": "Nuevo Lead",
+      "phone": "+525599887766",
+      "email": "prospecto@correo.com",
+      "channel": "web",
+      "crmStage": "nuevo",
+      "qualification": {},
+      "appointment": null,
+      "aiPaused": false,
+      "crmSynced": false,
+      "lastMessageText": "Hola, quiero saber precios",
+      "lastMessageAt": "2026-12-09T18:15:16.893Z",
+      "createdAt": "2026-12-09T18:15:16.893Z"
+    },
+    {
+      "id": "lead-1796840114233",
+      "tenantId": "default",
+      "fullName": "Cliente Test 2",
+      "phone": "+525512345679",
+      "email": "prospecto@correo.com",
+      "channel": "web",
+      "crmStage": "nuevo",
+      "qualification": {},
+      "appointment": null,
+      "aiPaused": false,
+      "crmSynced": false,
+      "lastMessageText": "Hola 2",
+      "lastMessageAt": "2026-12-09T18:15:14.233Z",
+      "createdAt": "2026-12-09T18:15:14.233Z"
+    },
+    {
+      "id": "lead-1796840109452",
+      "tenantId": "default",
+      "fullName": "Cliente Test",
+      "phone": "+525512345678",
+      "email": "prospecto@correo.com",
+      "channel": "web",
+      "crmStage": "nuevo",
+      "qualification": {},
+      "appointment": null,
+      "aiPaused": false,
+      "crmSynced": false,
+      "lastMessageText": "Hola, quiero información",
+      "lastMessageAt": "2026-12-09T18:15:09.452Z",
+      "createdAt": "2026-12-09T18:15:09.452Z",
+      "assignedTo": "Carlos"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-1796840109465",
+      "leadId": "lead-1796840109452",
+      "role": "user",
+      "text": "Hola, quiero información",
+      "timestamp": "2026-12-09T18:15:09.465Z",
+      "channel": "web"
+    },
+    {
+      "id": "msg-1796840114222",
+      "leadId": "lead-1796840109452",
+      "role": "assistant",
+      "text": "¡Hola! Mucho gusto, soy Sofía, asesora de Mi Empresa. Con gusto te brindo toda la información que necesites.\n\nPara poder orientarte mejor y ofrecerte una propuesta o cotización adecuada, ¿qué servicio o producto específico estás buscando?",
+      "timestamp": "2026-12-09T18:15:14.221Z",
+      "channel": "web"
+    },
+    {
+      "id": "msg-1796840114235",
+      "leadId": "lead-1796840114233",
+      "role": "user",
+      "text": "Hola 2",
+      "timestamp": "2026-12-09T18:15:14.235Z",
+      "channel": "web"
+    },
+    {
+      "id": "msg-1796840116869",
+      "leadId": "lead-1796840114233",
+      "role": "assistant",
+      "text": "¡Hola! Bienvenido a Mi Empresa, soy Sofía. Estoy aquí para ayudarte con lo que necesites.\n\nPara comenzar, ¿qué servicio o producto específico estás buscando?",
+      "timestamp": "2026-12-09T18:15:16.868Z",
+      "channel": "web"
+    },
+    {
+      "id": "msg-1796840116894",
+      "leadId": "lead-1796840116893",
+      "role": "user",
+      "text": "Hola, quiero saber precios",
+      "timestamp": "2026-12-09T18:15:16.894Z",
+      "channel": "web"
+    },
+    {
+      "id": "msg-1796840122339",
+      "leadId": "lead-1796840116893",
+      "role": "assistant",
+      "text": "¡Hola! Qué gusto saludarte, soy Sofía de Mi Empresa. Con mucho gusto te ayudo con la información de precios.\n\nNuestras tarifas se personalizan de acuerdo con los requerimientos específicos de cada proyecto o necesidad, tanto en nuestro servicio principal como en el paquete premium o asesoría.\n\nPara poder brindarte una cotización adecuada, ¿qué servicio o producto específico estás buscando?",
+      "timestamp": "2026-12-09T18:15:22.338Z",
+      "channel": "web"
+    }
+  ],
+  "outbox": [],
+  "tasks": [
+    {
+      "id": "task-1796840116893-506",
+      "title": "Validar interés inicial de Nuevo Lead",
+      "leadId": "lead-1796840116893",
+      "leadName": "Nuevo Lead",
+      "assignedTo": "Asesor Comercial",
+      "dueAt": "2026-12-10T18:15:16.893Z",
+      "priority": "alta",
+      "status": "pending",
+      "triggerEvent": "lead_created",
+      "createdAt": "2026-12-09T18:15:16.893Z"
+    },
+    {
+      "id": "task-1796840114233-748",
+      "title": "Seguir a Cliente Test 2",
+      "leadId": "lead-1796840114233",
+      "leadName": "Cliente Test 2",
+      "assignedTo": "Asesor Comercial",
+      "dueAt": "2026-12-10T18:15:14.233Z",
+      "priority": "media",
+      "status": "pending",
+      "triggerEvent": "lead_created",
+      "createdAt": "2026-12-09T18:15:14.233Z"
+    },
+    {
+      "id": "task-1796840109453-724",
+      "title": "Seguir a Cliente Test",
+      "leadId": "lead-1796840109452",
+      "leadName": "Cliente Test",
+      "assignedTo": "Asesor Comercial",
+      "dueAt": "2026-12-10T18:15:09.453Z",
+      "priority": "media",
+      "status": "pending",
+      "triggerEvent": "lead_created",
+      "createdAt": "2026-12-09T18:15:09.453Z"
+    },
+    {
+      "id": "task-1796840109388",
+      "title": "Tarea toggle",
+      "assignedTo": "Ana",
+      "dueAt": "2026-12-10T18:15:09.388Z",
+      "priority": "baja",
+      "status": "pending",
+      "triggerEvent": "manual",
+      "createdAt": "2026-12-09T18:15:09.388Z"
+    },
+    {
+      "id": "task-1796840109372",
+      "title": "Tarea test",
+      "assignedTo": "Ana",
+      "dueAt": "2026-12-10T18:15:09.372Z",
+      "priority": "media",
+      "status": "pending",
+      "triggerEvent": "manual",
+      "createdAt": "2026-12-09T18:15:09.372Z"
+    },
+    {
+      "id": "task-1796840109336",
+      "title": "Llamar a cliente VIP",
+      "assignedTo": "Carlos",
+      "dueAt": "2026-12-10T18:15:09.336Z",
+      "priority": "alta",
+      "status": "pending",
+      "triggerEvent": "manual",
+      "createdAt": "2026-12-09T18:15:09.336Z"
+    }
+  ],
+  "taskRules": [
+    {
+      "id": "rule-lead-created",
+      "name": "Validar interés inicial",
+      "triggerEvent": "lead_created",
+      "taskTitleTemplate": "Validar interés inicial de {lead}",
+      "defaultAssignee": "Asesor Comercial",
+      "dueInHours": 24,
+      "priority": "alta",
+      "active": true
+    }
+  ]
 }

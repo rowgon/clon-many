@@ -1,4 +1,4 @@
-import { HsmTemplate } from './flow';
+import type { HsmTemplate } from './flow';
 
 export type ChannelType = 
   | 'whatsapp' 
