@@ -4842,6 +4842,71 @@ async function autoSeedDemoData(): Promise<void> {
     } else {
       console.log(`ℹ️  Tenant '${tenantId}' already has ${tDb.leads.length} leads; skipping demo seed.`);
     }
+
+    // Ensure at least one demo client (A4R) exists in Master DB when tenants list is empty
+    const master = loadMasterDb();
+    if (!master.tenants || master.tenants.length === 0) {
+      const demoTenantId = 'a4r-359';
+      master.tenants = [
+        {
+          id: demoTenantId,
+          name: 'A4R',
+          email: 'cliente@a4r.com',
+          password: 'A4R2026!',
+          status: 'active',
+          industry: 'agency_b2b',
+          currency: 'USD',
+          plan: 'enterprise',
+          modules: {
+            inbox: true,
+            pipeline: true,
+            prospector: true,
+            agentStudio: true,
+            integrations: true
+          },
+          monthlyFeeUsd: 299,
+          billingStatus: 'paid',
+          nextBillingDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+          adminNotes: 'Cliente demostrativo pre-aprovisionado',
+          createdAt: new Date().toISOString(),
+          whiteLabel: {
+            enabled: true,
+            brandName: 'A4R ARM',
+            brandSubtitle: 'Autonomous Relationship Management',
+            accentColor: '#F59E0B'
+          }
+        }
+      ];
+      if (!master.invoices || master.invoices.length === 0) {
+        master.invoices = [
+          {
+            id: `inv-${Date.now()}`,
+            tenantId: demoTenantId,
+            tenantName: 'A4R',
+            amountUsd: 299,
+            concept: 'Plan Enterprise · Mes Inicial',
+            status: 'paid',
+            billingMonth: new Date().toISOString().slice(0, 7),
+            paymentMethod: 'Transferencia',
+            paidAt: new Date().toISOString(),
+            createdAt: new Date().toISOString()
+          }
+        ];
+      }
+      saveMasterDb(master);
+
+      const demoDb = loadTenantDb(demoTenantId);
+      if (!demoDb.leads || demoDb.leads.length === 0) {
+        demoDb.settings = { ...seed.settings, id: demoTenantId, name: 'A4R' };
+        demoDb.leads = (seed.leads || []).map((l: any) => ({ ...l, tenantId: demoTenantId }));
+        demoDb.messages = (seed.messages || []).map((m: any) => ({ ...m, tenantId: demoTenantId }));
+        demoDb.tasks = (seed.tasks || []).map((t: any) => ({ ...t, tenantId: demoTenantId }));
+        demoDb.taskRules = (seed.taskRules || []).map((r: any) => ({ ...r, tenantId: demoTenantId }));
+        demoDb.processedWebhookIds = (seed.processedWebhookIds || []).slice();
+        saveTenantDb(demoTenantId, demoDb);
+      }
+      console.log(`🏢 Demo tenant 'A4R' (${demoTenantId}) auto-provisioned in Master DB.`);
+    }
   } catch (err: any) {
     console.warn('⚠️  Demo seed could not be loaded:', err.message);
   }
