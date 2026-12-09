@@ -2322,7 +2322,7 @@ app.get('/api/leads', (req: Request, res: Response) => {
 app.post('/api/demo/seed', async (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
   const { force = false } = req.body || {};
-  const seedPath = path.join(__dirname, 'data', 'demo-seed.json');
+  const seedPath = path.join(DATA_DIR, 'demo-seed.json');
   try {
     const raw = fs.readFileSync(seedPath, 'utf-8');
     const seed = JSON.parse(raw);
@@ -4820,7 +4820,7 @@ async function startServer() {
  */
 async function autoSeedDemoData(): Promise<void> {
   const tenantId = 'default';
-  const seedPath = path.join(__dirname, 'data', 'demo-seed.json');
+  const seedPath = path.join(DATA_DIR, 'demo-seed.json');
   try {
     const raw = fs.readFileSync(seedPath, 'utf-8');
     const seed = JSON.parse(raw);
