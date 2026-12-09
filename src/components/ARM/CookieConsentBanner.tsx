@@ -37,7 +37,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               </h4>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">
                 <Bot className="w-3 h-3" />
-                <span>Gemini 2.5 Supervisado</span>
+                <span>Gemini 4 Supervisado</span>
               </span>
             </div>
             <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-relaxed">

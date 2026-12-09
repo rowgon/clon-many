@@ -1,6 +1,6 @@
 {
   "tenantId": "a4r-359",
-  "updatedAt": "2026-12-09T01:50:11.688Z",
+  "updatedAt": "2026-12-09T02:38:28.010Z",
   "settings": {
     "id": "a4r-359",
     "name": "A4R",
@@ -38,7 +38,7 @@
         "¿Cuántos prospectos diarios reciben actualmente?"
       ],
       "customRules": "Enfócate en agendar una demostración en vivo de 20 minutos.",
-      "geminiModel": "gemini-2.5-flash"
+      "geminiModel": "gemini-4-hydrogen"
     },
     "meta": {
       "phoneNumberId": "104829105829102",
@@ -212,5 +212,6 @@
     }
   },
   "leads": [],
-  "messages": []
+  "messages": [],
+  "outbox": []
 }

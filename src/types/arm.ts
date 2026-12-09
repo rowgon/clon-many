@@ -38,7 +38,7 @@ export interface TenantModulesConfig {
   inbox: boolean;        // Bandeja Omnicanal Inbound (WhatsApp / Web / Redes)
   pipeline: boolean;     // Pipeline Comercial Kanban
   prospector: boolean;   // Prospectador Web Outbound (Maps, Bases, Redes, Guiones)
-  agentStudio: boolean;  // Estudio del Agente IA (Gemini 2.5 Flash)
+  agentStudio: boolean;  // Estudio del Agente IA (Gemini 4 Hydrogen)
   integrations: boolean; // Hub de Conexiones & Ads (Meta, Google, TikTok, CRM)
   outbox?: boolean;      // Bandeja de Aprobación Outbox & Señales
 }
@@ -78,7 +78,7 @@ export const PLAN_PRESETS: Record<TenantPlanId, {
     id: 'pro',
     name: 'Plan Pro / Growth',
     badge: 'Recomendado',
-    tagline: 'Inbound + Prospectador Web Outbound + Agente Gemini 2.5',
+    tagline: 'Inbound + Prospectador Web Outbound + Agente Gemini 4',
     priceMonthlyUSD: 79,
     color: 'amber',
     modules: {
@@ -91,7 +91,7 @@ export const PLAN_PRESETS: Record<TenantPlanId, {
     features: [
       'Todo lo del Plan Starter',
       'Prospectador Web Outbound (Maps, Bases de datos, Redes)',
-      'Estudio del Agente IA con Gemini 2.5 Flash',
+      'Estudio del Agente IA con Gemini 4 Hydrogen',
       'Biblioteca de guiones de venta y tareas programadas',
       'Cualificación autónoma de prospectos'
     ]

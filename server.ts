@@ -5,7 +5,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { GoogleGenAI } from '@google/genai';
+import { FunctionDeclaration, GoogleGenAI, Type } from '@google/genai';
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
@@ -66,6 +66,16 @@ const MASTER_DB_BAK_PATH = path.join(DATA_DIR, 'master.db.bak.json');
 
 // Ensure physical directories exist for Master DB + Independent Tenant DBs
 fs.mkdirSync(TENANTS_DB_DIR, { recursive: true });
+
+const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+const ALLOWED_GEMINI_MODELS = new Set(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+
+function normalizeGeminiModel(model?: string): string {
+  if (!model || typeof model !== 'string') return DEFAULT_GEMINI_MODEL;
+  const trimmed = model.trim();
+  if (ALLOWED_GEMINI_MODELS.has(trimmed)) return trimmed;
+  return DEFAULT_GEMINI_MODEL;
+}
 
 export const DEFAULT_QUICK_REPLIES: QuickReplyTemplate[] = [
   {
@@ -154,7 +164,7 @@ export const DEFAULT_FOLLOWUP_SETTINGS: FollowUpSettings = {
 };
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.NODE_ENV === 'production' ? Number(process.env.PORT) || 3000 : 3000;
 
 // Security Hardening: HTTP Security Headers & Anti-Fingerprinting
 app.disable('x-powered-by');
@@ -403,7 +413,7 @@ function buildInitialSettingsForTenant(params: {
       faqList: tpl.faqList,
       qualificationQuestions: tpl.qualificationQuestions,
       customRules: tpl.customRules,
-      geminiModel: 'gemini-2.5-flash'
+      geminiModel: 'gemini-4-hydrogen'
     },
     meta: {
       phoneNumberId: process.env.META_PHONE_NUMBER_ID || '104829105829102',
@@ -691,6 +701,9 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
           integrations: true
         };
       }
+      if (parsed.settings?.agent) {
+        parsed.settings.agent.geminiModel = normalizeGeminiModel(parsed.settings.agent.geminiModel);
+      }
       return parsed;
     }
   } catch (err) {
@@ -708,6 +721,9 @@ function loadTenantDb(tenantId: string): TenantDatabaseFile {
           agentStudio: true,
           integrations: true
         };
+      }
+      if (recovered.settings?.agent) {
+        recovered.settings.agent.geminiModel = normalizeGeminiModel(recovered.settings.agent.geminiModel);
       }
       fs.writeFileSync(dbPath, JSON.stringify(recovered, null, 2), 'utf-8');
       return recovered;
@@ -1068,22 +1084,29 @@ async function dispatchWhatsAppMessage(
 }
 
 // -----------------------------------------------------------------------------
-// Google AI Studio (Gemini 2.5 Flash) Engine
+// Google AI Studio (Gemini 4 Hydrogen) Engine
 // -----------------------------------------------------------------------------
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   if (!apiKey) return null;
-  return new GoogleGenAI({ apiKey });
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build'
+      }
+    }
+  });
 }
 
-const checkAvailabilityDeclaration = {
+const checkAvailabilityDeclaration: FunctionDeclaration = {
   name: 'check_availability',
   description: 'Consulta los horarios y turnos disponibles en el calendario para una fecha determinada.',
   parameters: {
-    type: 'OBJECT' as any,
+    type: Type.OBJECT,
     properties: {
       date: {
-        type: 'STRING' as any,
+        type: Type.STRING,
         description: 'La fecha a consultar en formato YYYY-MM-DD o referencia temporal (ej: mañana, viernes).'
       }
     },
@@ -1091,26 +1114,26 @@ const checkAvailabilityDeclaration = {
   }
 };
 
-const bookAppointmentDeclaration = {
+const bookAppointmentDeclaration: FunctionDeclaration = {
   name: 'book_appointment',
   description: 'Reserva formalmente una cita o llamada de diagnóstico en el calendario.',
   parameters: {
-    type: 'OBJECT' as any,
+    type: Type.OBJECT,
     properties: {
       datetime: {
-        type: 'STRING' as any,
+        type: Type.STRING,
         description: 'Fecha y hora elegida por el prospecto (ej: 2026-11-10T11:00:00Z o Mañana 11:00 AM).'
       },
       full_name: {
-        type: 'STRING' as any,
+        type: Type.STRING,
         description: 'Nombre completo del prospecto.'
       },
       email: {
-        type: 'STRING' as any,
+        type: Type.STRING,
         description: 'Correo electrónico del prospecto.'
       },
       phone: {
-        type: 'STRING' as any,
+        type: Type.STRING,
         description: 'Número de teléfono o WhatsApp del prospecto.'
       }
     },
@@ -1118,14 +1141,14 @@ const bookAppointmentDeclaration = {
   }
 };
 
-const escalateToHumanDeclaration = {
+const escalateToHumanDeclaration: FunctionDeclaration = {
   name: 'escalate_to_human',
   description: 'Transfiere la conversación a un asesor humano cuando el prospecto lo solicita explícitamente.',
   parameters: {
-    type: 'OBJECT' as any,
+    type: Type.OBJECT,
     properties: {
       reason: {
-        type: 'STRING' as any,
+        type: Type.STRING,
         description: 'Motivo por el cual se traspasa al asesor humano.'
       }
     },
@@ -1194,7 +1217,7 @@ function buildAgentKitConfig(tenantDb: TenantDatabaseFile): AgentKitSnapshot {
       systemPrompt: buildAgentSystemPrompt(tenantDb, 'whatsapp'),
       qualificationQuestions: agent.qualificationQuestions || [],
       customRules: agent.customRules || '',
-      geminiModel: agent.geminiModel || 'gemini-2.5-flash'
+      geminiModel: normalizeGeminiModel(agent.geminiModel)
     },
     knowledge: {
       faqList: agent.faqList || [],
@@ -1247,27 +1270,32 @@ async function executeArmAiAgent(
 
   if (ai) {
     try {
-      const modelName = tenantSettings.agent.geminiModel || 'gemini-2.5-flash';
+      const modelName = normalizeGeminiModel(tenantSettings.agent.geminiModel);
+      const toolsConfig = [
+        {
+          functionDeclarations: [
+            checkAvailabilityDeclaration,
+            bookAppointmentDeclaration,
+            escalateToHumanDeclaration
+          ]
+        }
+      ];
       const response = await ai.models.generateContent({
         model: modelName,
         contents: conversationContents,
         config: {
           systemInstruction,
-          tools: [
-            {
-              functionDeclarations: [
-                checkAvailabilityDeclaration,
-                bookAppointmentDeclaration,
-                escalateToHumanDeclaration
-              ]
-            }
-          ]
+          tools: toolsConfig
         }
       });
 
       const functionCalls = response.functionCalls;
       if (functionCalls && functionCalls.length > 0) {
         const call = functionCalls[0];
+        const previousContent = response.candidates?.[0]?.content || {
+          role: 'model' as const,
+          parts: [{ functionCall: call }]
+        };
         let toolResult: any = {};
 
         if (call.name === 'check_availability') {
@@ -1281,13 +1309,21 @@ async function executeArmAiAgent(
             model: modelName,
             contents: [
               ...conversationContents,
-              { role: 'model', parts: [{ functionCall: call }] },
+              previousContent,
               {
                 role: 'user',
-                parts: [{ functionResponse: { name: 'check_availability', response: toolResult } }]
+                parts: [
+                  {
+                    functionResponse: {
+                      id: call.id,
+                      name: 'check_availability',
+                      response: toolResult
+                    }
+                  }
+                ]
               }
             ],
-            config: { systemInstruction }
+            config: { systemInstruction, tools: toolsConfig }
           });
 
           return {
@@ -1331,13 +1367,21 @@ async function executeArmAiAgent(
             model: modelName,
             contents: [
               ...conversationContents,
-              { role: 'model', parts: [{ functionCall: call }] },
+              previousContent,
               {
                 role: 'user',
-                parts: [{ functionResponse: { name: 'book_appointment', response: toolResult } }]
+                parts: [
+                  {
+                    functionResponse: {
+                      id: call.id,
+                      name: 'book_appointment',
+                      response: toolResult
+                    }
+                  }
+                ]
               }
             ],
-            config: { systemInstruction }
+            config: { systemInstruction, tools: toolsConfig }
           });
 
           return {
@@ -1368,7 +1412,7 @@ async function executeArmAiAgent(
         latencyMs: Date.now() - startTime
       };
     } catch (err: any) {
-      console.warn('Gemini 2.5 Flash SDK fallback:', err?.message);
+      console.warn('Gemini SDK fallback:', err?.message || err);
     }
   }
 
@@ -2157,9 +2201,13 @@ app.get('/api/state', (req: Request, res: Response) => {
 app.post('/api/settings/agent', (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
   const tDb = loadTenantDb(tenantId);
-  const { agent, apiKey } = req.body;
-  if (agent) tDb.settings.agent = agent;
-  if (apiKey) process.env.GEMINI_API_KEY = apiKey;
+  const { agent } = req.body;
+  if (agent) {
+    tDb.settings.agent = {
+      ...agent,
+      geminiModel: normalizeGeminiModel(agent.geminiModel)
+    };
+  }
   saveTenantDb(tenantId, tDb);
   res.json({ success: true, agent: tDb.settings.agent, agentKit: buildAgentKitConfig(tDb) });
 });
@@ -4087,17 +4135,17 @@ Responde en español, de forma directa, numerada y concisa.`;
     }
   }
 
-  // 2. Gemini 2.5 Flash (built-in)
-  if (process.env.GEMINI_API_KEY) {
+  // 2. Gemini 4 Hydrogen (built-in)
+  const copilotAi = getGeminiClient();
+  if (copilotAi) {
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+      const response = await copilotAi.models.generateContent({
+        model: DEFAULT_GEMINI_MODEL,
         contents: `${systemPrompt}\n\nPregunta del usuario: ${cleanQuestion}`
       });
       const text = response.text;
       if (text) {
-        res.json({ success: true, reply: text, engine: 'Gemini 2.5 Flash' });
+        res.json({ success: true, reply: text, engine: 'Gemini 4 Hydrogen' });
         return;
       }
     } catch {

@@ -125,7 +125,7 @@ export const LegalComplianceModal: React.FC<LegalComplianceModalProps> = ({
                     Declaración de Uso de Inteligencia Artificial Generativa
                   </h4>
                   <p className="text-slate-600 dark:text-slate-300 mt-1">
-                    En cumplimiento con los estándares internacionales de transparencia en IA (EU AI Act, lineamientos de la FTC y leyes de protección al consumidor en México, EE.UU. y Latinoamérica), informamos que <strong>{brandName}</strong> utiliza modelos de lenguaje avanzados (<strong>Google Gemini 2.5 Flash</strong> a través de Google AI Studio) para la atención comercial automatizada, cualificación de prospectos y agendamiento de citas.
+                    En cumplimiento con los estándares internacionales de transparencia en IA (EU AI Act, lineamientos de la FTC y leyes de protección al consumidor en México, EE.UU. y Latinoamérica), informamos que <strong>{brandName}</strong> utiliza modelos de lenguaje avanzados (<strong>Google Gemini 4 Hydrogen</strong> a través de Google AI Studio) para la atención comercial automatizada, cualificación de prospectos y agendamiento de citas.
                   </p>
                 </div>
               </div>

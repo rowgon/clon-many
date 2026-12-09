@@ -5,7 +5,6 @@ import {
   Building2, 
   HelpCircle, 
   Save, 
-  Key, 
   CheckCircle2, 
   Send, 
   RefreshCw,
@@ -131,7 +130,7 @@ const PLAYBOOKS = [
 
 interface AgentStudioProps {
   settings: TenantSettings;
-  onSaveAgent: (agent: AgentTraining, apiKey?: string) => Promise<void>;
+  onSaveAgent: (agent: AgentTraining) => Promise<void>;
   onTestAgent: (message: string) => Promise<{ reply: string; toolCall?: any; latencyMs: number }>;
   isSuperAdmin?: boolean;
 }
@@ -143,7 +142,6 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
   isSuperAdmin = false
 }) => {
   const [agentForm, setAgentForm] = useState<AgentTraining>(settings.agent);
-  const [apiKey, setApiKey] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [activePlaybookId, setActivePlaybookId] = useState<string | null>(
@@ -186,7 +184,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
         },
         prompts: {
           agentName: agentForm.agentName,
-          geminiModel: agentForm.geminiModel || 'gemini-2.5-flash',
+          geminiModel: agentForm.geminiModel === 'gemini-3.1-flash-lite' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen',
           qualificationQuestions: agentForm.qualificationQuestions,
           customRules: agentForm.customRules,
           systemPromptPreview: `Eres ${agentForm.agentName} de ${agentForm.businessName}.\n\nBRIEF:\n${agentForm.companyBrief}\n\nCATÁLOGO:\n${agentForm.catalogPricing}\n\nFAQs:\n${faqText}\n\nBASE DE CONOCIMIENTO:\n${kbText}`
@@ -225,7 +223,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
     setIsSaving(true);
     setSaveSuccess(false);
     try {
-      await onSaveAgent(agentForm, apiKey || undefined);
+      await onSaveAgent(agentForm);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } finally {
@@ -254,7 +252,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
         ...prev,
         {
           role: 'assistant',
-          text: 'Error al contactar a Gemini en Google AI Studio. Verifica tu API Key o conexión.'
+          text: 'Error al contactar a Gemini en Google AI Studio. Intenta nuevamente en unos segundos.'
         }
       ]);
     } finally {
@@ -575,35 +573,18 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
               ))}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
-                  Modelo Google AI Studio
-                </label>
-                <select
-                  value={agentForm.geminiModel || 'gemini-2.5-flash'}
-                  onChange={(e) => setAgentForm({ ...agentForm, geminiModel: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
-                >
-                  <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recomendado)</option>
-                  <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
-                  <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1">
-                  <Key className="w-3.5 h-3.5 text-amber-500" />
-                  <span>GEMINI_API_KEY</span>
-                </label>
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="AIzaSy... (opcional si está en servidor)"
-                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
-                />
-              </div>
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                Modelo Google AI Studio
+              </label>
+              <select
+                value={agentForm.geminiModel === 'gemini-3.1-flash-lite' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen'}
+                onChange={(e) => setAgentForm({ ...agentForm, geminiModel: e.target.value })}
+                className="w-full sm:max-w-md px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
+              >
+                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Recomendado)</option>
+                <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (Rápido / Ligero)</option>
+              </select>
             </div>
           </div>
 

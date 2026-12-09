@@ -44,7 +44,7 @@
         "¿Cuál es tu presupuesto aproximado?"
       ],
       "customRules": "Responde de forma clara, amable y enfocada en entender la necesidad del cliente para agendar una cita o cotizar.",
-      "geminiModel": "gemini-2.5-flash"
+      "geminiModel": "gemini-4-hydrogen"
     },
     "meta": {
       "phoneNumberId": "104829105829102",

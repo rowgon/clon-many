@@ -86,7 +86,7 @@ const INITIAL_SETTINGS: TenantSettings = {
       '¿Cuál es tu presupuesto aproximado?'
     ],
     customRules: 'Responde de forma clara, amable y consultiva. Califica la necesidad del cliente y ofrece agendar una llamada.',
-    geminiModel: 'gemini-2.5-flash'
+    geminiModel: 'gemini-4-hydrogen'
   },
   meta: {
     phoneNumberId: '',
@@ -1001,14 +1001,14 @@ export function App() {
     playArmSound('message');
   };
 
-  const handleSaveAgent = async (agent: AgentTraining, apiKey?: string) => {
+  const handleSaveAgent = async (agent: AgentTraining) => {
     const updated = { ...settings, agent };
     setSettings(updated);
 
     await fetch('/api/settings/agent', {
       method: 'POST',
       headers: tenantHeaders(),
-      body: JSON.stringify({ agent, apiKey })
+      body: JSON.stringify({ agent })
     });
   };
 

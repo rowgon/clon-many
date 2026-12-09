@@ -121,7 +121,7 @@ const MODULE_KEYS: Array<{
   },
   {
     key: 'agentStudio',
-    label: 'Estudio del Agente IA (Gemini 2.5)',
+    label: 'Estudio del Agente IA (Gemini 4 Hydrogen)',
     shortLabel: 'Estudio IA',
     desc: 'Prompts, FAQs del sector y cualificación autónoma',
     icon: Sparkles
