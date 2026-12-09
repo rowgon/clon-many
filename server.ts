@@ -869,7 +869,7 @@ function isSafeWebhookUrl(rawUrl: string): { valid: boolean; reason?: string } {
 
 function resolveTenantIdFromRequest(req: Request): string {
   const session = getSessionFromRequest(req);
-  const isPublicRoute = /\/webhook\//.test(req.path) || /\/leads\/ingest/.test(req.path) || /\/embed-form/.test(req.path) || /\/widget\.js/.test(req.path);
+  const isPublicRoute = /\/webhook\//.test(req.path) || /\/leads\/ingest/.test(req.path) || /\/embed-form/.test(req.path) || /\/widget\.js/.test(req.path) || /\/demo\/seed/.test(req.path);
 
   if (session && session.role === 'tenant_client') {
     // Anti-IDOR: cliente bloqueado estrictamente a su propio tenant activo
@@ -2314,6 +2314,43 @@ app.get('/api/leads', (req: Request, res: Response) => {
     leads: tDb.leads || [],
     total: (tDb.leads || []).length
   });
+});
+
+// ==========================================
+// DEMO SEED - Carga de datos de demostración
+// ==========================================
+app.post('/api/demo/seed', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const { force = false } = req.body || {};
+  const seedPath = path.join(__dirname, 'data', 'demo-seed.json');
+  try {
+    const raw = fs.readFileSync(seedPath, 'utf-8');
+    const seed = JSON.parse(raw);
+    const result = await withTenantDb(tenantId, async (tDb) => {
+      const existingLeads = tDb.leads || [];
+      if (existingLeads.length > 0 && !force) {
+        return { kind: 'skipped' as const, existingCount: existingLeads.length };
+      }
+      const adaptedSettings = { ...seed.settings, id: tenantId };
+      const adaptedLeads = (seed.leads || []).map((l: any) => ({ ...l, tenantId }));
+      const adaptedTasks = (seed.tasks || []).map((t: any) => ({ ...t, tenantId }));
+      tDb.settings = adaptedSettings;
+      tDb.leads = adaptedLeads;
+      tDb.messages = (seed.messages || []).map((m: any) => ({ ...m, tenantId }));
+      tDb.tasks = adaptedTasks;
+      tDb.taskRules = (seed.taskRules || []).map((r: any) => ({ ...r, tenantId }));
+      tDb.processedWebhookIds = (seed.processedWebhookIds || []).slice();
+      return { kind: 'seeded' as const, leads: tDb.leads.length, tasks: tDb.tasks!.length, rules: tDb.taskRules!.length };
+    });
+    if (result.kind === 'skipped') {
+      res.json({ success: true, seeded: false, reason: 'El tenant ya tiene datos. Usa force=true para sobrescribir.', existingCount: result.existingCount });
+      return;
+    }
+    res.json({ success: true, seeded: true, leads: result.leads, tasks: result.tasks, rules: result.rules });
+  } catch (err: any) {
+    console.error('[/api/demo/seed] Error:', err.message);
+    res.status(500).json({ success: false, error: 'Error al cargar seed de demostración.' });
+  }
 });
 
 // ==========================================

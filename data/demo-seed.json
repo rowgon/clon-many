@@ -1,0 +1,477 @@
+{
+  "tenantId": "default",
+  "settings": {
+    "id": "default",
+    "name": "Demo Compañía",
+    "specialization": "general_agency",
+    "currency": "USD",
+    "plan": "enterprise",
+    "modules": {
+      "inbox": true,
+      "pipeline": true,
+      "prospector": true,
+      "agentStudio": true,
+      "integrations": true,
+      "outbox": true
+    },
+    "agent": {
+      "agentName": "Sofía",
+      "businessName": "Demo Compañía",
+      "tone": "consultivo",
+      "catalogPricing": "• Implementación ARM: $2,500 USD\n• Consultoría de automatización: $150 USD/hora\n• Agendamiento de citas: incluido",
+      "companyBrief": "Somos una agencia de automatización de relaciones con clientes. Ayudamos a negocios a captar, calificar y agendar prospectos mediante IA conversacional y WhatsApp.",
+      "faqList": [
+        {
+          "id": "faq-1",
+          "question": "¿Cuáles son sus horarios de atención?",
+          "answer": "Nuestro asistente IA atiende consultas 24/7 y agenda citas en nuestro horario comercial."
+        },
+        {
+          "id": "faq-2",
+          "question": "¿Cómo puedo solicitar una cotización o agendar?",
+          "answer": "Compárteme qué servicio o producto necesitas y con gusto te cotizo o agendo una reunión."
+        }
+      ],
+      "qualificationQuestions": [
+        "¿Qué servicio o producto específico estás buscando?",
+        "¿En qué plazo te gustaría implementarlo o recibirlo?",
+        "¿Cuál es tu presupuesto aproximado?"
+      ],
+      "customRules": "Responde de forma clara, amable y consultiva. Califica la necesidad del cliente y ofrece agendar una llamada.",
+      "geminiModel": "gemini-4-hydrogen",
+      "knowledgeBase": []
+    },
+    "meta": {
+      "phoneNumberId": "",
+      "wabaId": "",
+      "accessToken": "",
+      "verifyToken": "a4r_arm_token_2026",
+      "coexistenceMode": true,
+      "connected": false
+    },
+    "ads": {
+      "metaAdsVerifyToken": "a4r_meta_ads_2026",
+      "googleAdsKey": "a4r_google_key_2026",
+      "tiktokSecret": "",
+      "googleMapsApiKey": ""
+    },
+    "widget": {
+      "mode": "whatsapp_button",
+      "primaryColor": "#F59E0B",
+      "position": "right",
+      "buttonText": "¿En qué podemos ayudarte?",
+      "greetingText": "¡Hola! Soy tu asistente virtual. ¿En qué te puedo ayudar hoy?",
+      "whatsappNumber": "",
+      "prefilledMessage": "Hola, me gustaría recibir más información."
+    },
+    "crm": {
+      "crmType": "custom",
+      "webhookUrl": "",
+      "apiToken": "",
+      "syncOnBooking": true,
+      "syncOnQualification": true,
+      "lastSyncStatus": null,
+      "lastSyncAt": null
+    },
+    "calendar": {
+      "type": "google_calendar",
+      "bookingUrl": "",
+      "availableDays": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"],
+      "workingHours": { "start": "09:00", "end": "18:00" },
+      "meetingDurationMinutes": 30
+    },
+    "roi": {
+      "hoursSaved": 0,
+      "qualifiedRatePercent": 0,
+      "avgResponseSeconds": 0,
+      "pipelineValueEstimated": 0
+    }
+  },
+  "leads": [
+    {
+      "id": "demo-lead-001",
+      "tenantId": "default",
+      "fullName": "María González",
+      "phone": "+525511112222",
+      "email": "maria.gonzalez@empresa.com",
+      "channel": "whatsapp",
+      "crmStage": "nuevo",
+      "qualification": {
+        "budget": "",
+        "urgency": "",
+        "interestService": "",
+        "locationOrZone": "",
+        "qualified": false,
+        "notes": "",
+        "rawAnswers": {}
+      },
+      "appointment": null,
+      "internalNotes": [],
+      "tags": ["#NuevoLead"],
+      "followUpStatus": { "currentStep": 0, "paused": false, "completed": false },
+      "aiPaused": false,
+      "crmSynced": false,
+      "assignedTo": null,
+      "lastMessageText": "Hola, vi su anuncio en Facebook y quiero saber precios",
+      "lastMessageAt": "2026-12-09T10:00:00Z",
+      "createdAt": "2026-12-09T10:00:00Z"
+    },
+    {
+      "id": "demo-lead-002",
+      "tenantId": "default",
+      "fullName": "Carlos Mendoza",
+      "phone": "+525511112223",
+      "email": "carlos.mendoza@negocio.com",
+      "channel": "web",
+      "crmStage": "cualificando",
+      "qualification": {
+        "budget": "$5,000 - $10,000 USD",
+        "urgency": "2 semanas",
+        "interestService": "Implementación ARM completa",
+        "locationOrZone": "CDMX",
+        "qualified": false,
+        "notes": "Interesado en automatización de WhatsApp para su inmobiliaria",
+        "rawAnswers": {}
+      },
+      "appointment": null,
+      "internalNotes": [
+        {
+          "id": "demo-note-001",
+          "author": "Sistema Demo",
+          "text": "Lead calificado con presupuesto definido. Listo para cita.",
+          "createdAt": "2026-12-09T10:30:00Z"
+        }
+      ],
+      "tags": ["#Calificado", "#Inmobiliaria"],
+      "followUpStatus": { "currentStep": 1, "paused": false, "completed": false },
+      "aiPaused": false,
+      "crmSynced": false,
+      "assignedTo": "Ana López",
+      "lastMessageText": "Sí, tengo presupuesto para implementar en las próximas dos semanas",
+      "lastMessageAt": "2026-12-09T10:45:00Z",
+      "createdAt": "2026-12-09T10:15:00Z"
+    },
+    {
+      "id": "demo-lead-003",
+      "tenantId": "default",
+      "fullName": "Laura Sánchez",
+      "phone": "+525511112224",
+      "email": "laura.sanchez@clinica.com",
+      "channel": "instagram",
+      "crmStage": "cita_agendada",
+      "qualification": {
+        "budget": "$2,000 - $5,000 USD",
+        "urgency": "Esta semana",
+        "interestService": "Agendamiento de citas automatizado",
+        "locationOrZone": "Monterrey",
+        "qualified": true,
+        "notes": "Clínica dental busca automatizar recordatorios de citas",
+        "rawAnswers": {}
+      },
+      "appointment": {
+        "id": "demo-apt-001",
+        "leadId": "demo-lead-003",
+        "tenantId": "default",
+        "fullName": "Laura Sánchez",
+        "email": "laura.sanchez@clinica.com",
+        "phone": "+525511112224",
+        "startDateTime": "2026-12-15T11:00:00Z",
+        "status": "confirmed",
+        "notes": "Demo de agendamiento para clínica dental",
+        "calendarLink": "",
+        "createdAt": "2026-12-09T11:00:00Z",
+        "source": "instagram"
+      },
+      "internalNotes": [],
+      "tags": ["#CitaAgendada", "#Clínica"],
+      "followUpStatus": { "currentStep": 2, "paused": false, "completed": false },
+      "aiPaused": false,
+      "crmSynced": true,
+      "assignedTo": "Ana López",
+      "lastMessageText": "Perfecto, agendemos la demo para el lunes 15 a las 11 AM",
+      "lastMessageAt": "2026-12-09T11:00:00Z",
+      "createdAt": "2026-12-09T10:50:00Z"
+    },
+    {
+      "id": "demo-lead-004",
+      "tenantId": "default",
+      "fullName": "Roberto Jiménez",
+      "phone": "+525511112225",
+      "email": "roberto.jimenez@taller.com",
+      "channel": "meta_ads",
+      "crmStage": "en_asesor",
+      "qualification": {
+        "budget": "$10,000+ USD",
+        "urgency": "Inmediato",
+        "interestService": "Integración con Odoo CRM",
+        "locationOrZone": "Guadalajara",
+        "qualified": true,
+        "notes": "Taller mecánico grande, necesita integración con su Odoo existente",
+        "rawAnswers": {}
+      },
+      "appointment": null,
+      "internalNotes": [],
+      "tags": ["#EnAsesor", "#Odoo", "#AltoValor"],
+      "followUpStatus": { "currentStep": 3, "paused": false, "completed": false },
+      "aiPaused": true,
+      "crmSynced": false,
+      "assignedTo": "Carlos Ruiz",
+      "lastMessageText": "Quiero hablar con un asesor humano sobre la integración con Odoo",
+      "lastMessageAt": "2026-12-09T12:00:00Z",
+      "createdAt": "2026-12-09T11:30:00Z"
+    },
+    {
+      "id": "demo-lead-005",
+      "tenantId": "default",
+      "fullName": "Patricia Morales",
+      "phone": "+525511112226",
+      "email": "patricia.morales@optica.com",
+      "channel": "google_ads",
+      "crmStage": "ganado",
+      "qualification": {
+        "budget": "$3,000 USD",
+        "urgency": "1 mes",
+        "interestService": "Consultoría de automatización",
+        "locationOrZone": "CDMX",
+        "qualified": true,
+        "notes": "Óptica cerrada - venta ganada",
+        "rawAnswers": {}
+      },
+      "appointment": {
+        "id": "demo-apt-002",
+        "leadId": "demo-lead-005",
+        "tenantId": "default",
+        "fullName": "Patricia Morales",
+        "email": "patricia.morales@optica.com",
+        "phone": "+525511112226",
+        "startDateTime": "2026-11-20T10:00:00Z",
+        "status": "completed",
+        "notes": "Venta cerrada - consultoría implementada",
+        "calendarLink": "",
+        "createdAt": "2026-11-20T09:00:00Z",
+        "source": "google_ads"
+      },
+      "internalNotes": [],
+      "tags": ["#Ganado", "#Cerrado"],
+      "followUpStatus": { "currentStep": 5, "paused": false, "completed": true },
+      "aiPaused": false,
+      "crmSynced": true,
+      "assignedTo": "Ana López",
+      "lastMessageText": "Gracias, la implementación fue exitosa",
+      "lastMessageAt": "2026-12-01T16:00:00Z",
+      "createdAt": "2026-11-15T09:00:00Z"
+    },
+    {
+      "id": "demo-lead-006",
+      "tenantId": "default",
+      "fullName": "Andrés Herrera",
+      "phone": "+525511112227",
+      "email": "andres.herrera@fotografia.com",
+      "channel": "tiktok",
+      "crmStage": "nuevo",
+      "qualification": {
+        "budget": "",
+        "urgency": "",
+        "interestService": "",
+        "locationOrZone": "Tijuana",
+        "qualified": false,
+        "notes": "",
+        "rawAnswers": {}
+      },
+      "appointment": null,
+      "internalNotes": [],
+      "tags": ["#NuevoLead", "#Fotografía"],
+      "followUpStatus": { "currentStep": 0, "paused": false, "completed": false },
+      "aiPaused": false,
+      "crmSynced": false,
+      "assignedTo": null,
+      "lastMessageText": "Vi su video en TikTok, me interesa automatizar mi estudio de fotografía",
+      "lastMessageAt": "2026-12-09T13:00:00Z",
+      "createdAt": "2026-12-09T13:00:00Z"
+    },
+    {
+      "id": "demo-lead-007",
+      "tenantId": "default",
+      "fullName": "Elena Castillo",
+      "phone": "+525511112228",
+      "email": "elena.castillo@agency.com",
+      "channel": "web",
+      "crmStage": "cualificando",
+      "qualification": {
+        "budget": "$1,000 - $3,000 USD",
+        "urgency": "3 semanas",
+        "interestService": "Agente IA para WhatsApp",
+        "locationOrZone": "Cancún",
+        "qualified": false,
+        "notes": "Agencia de marketing busca bot de WhatsApp para sus clientes",
+        "rawAnswers": {}
+      },
+      "appointment": null,
+      "internalNotes": [],
+      "tags": ["#Calificado", "#Agencia"],
+      "followUpStatus": { "currentStep": 1, "paused": false, "completed": false },
+      "aiPaused": false,
+      "crmSynced": false,
+      "assignedTo": "Ana López",
+      "lastMessageText": "Necesito un bot que califique mis leads de Facebook automáticamente",
+      "lastMessageAt": "2026-12-09T13:30:00Z",
+      "createdAt": "2026-12-09T13:15:00Z"
+    },
+    {
+      "id": "demo-lead-008",
+      "tenantId": "default",
+      "fullName": "Diego Ramírez",
+      "phone": "+525511112229",
+      "email": "diego.ramirez@auto.com",
+      "channel": "whatsapp",
+      "crmStage": "en_asesor",
+      "qualification": {
+        "budget": "$8,000 USD",
+        "urgency": "Esta semana",
+        "interestService": "Sincronización CRM webhook",
+        "locationOrZone": "Puebla",
+        "qualified": true,
+        "notes": "Taller automotriz, quiere webhook hacia su CRM actual",
+        "rawAnswers": {}
+      },
+      "appointment": null,
+      "internalNotes": [],
+      "tags": ["#EnAsesor", "#Webhook", "#Taller"],
+      "followUpStatus": { "currentStep": 3, "paused": false, "completed": false },
+      "aiPaused": true,
+      "crmSynced": false,
+      "assignedTo": "Carlos Ruiz",
+      "lastMessageText": "Necesito que mi CRM reciba los datos automáticamente por webhook",
+      "lastMessageAt": "2026-12-09T14:00:00Z",
+      "createdAt": "2026-12-09T13:45:00Z"
+    }
+  ],
+  "messages": [],
+  "tasks": [
+    {
+      "id": "demo-task-001",
+      "title": "Validar interés inicial de María González",
+      "leadId": "demo-lead-001",
+      "leadName": "María González",
+      "assignedTo": "Ana López",
+      "dueAt": "2026-12-10T10:00:00Z",
+      "priority": "alta",
+      "status": "pending",
+      "triggerEvent": "lead_created",
+      "createdAt": "2026-12-09T10:00:00Z"
+    },
+    {
+      "id": "demo-task-002",
+      "title": "Seguimiento cotización - Carlos Mendoza",
+      "leadId": "demo-lead-002",
+      "leadName": "Carlos Mendoza",
+      "assignedTo": "Ana López",
+      "dueAt": "2026-12-11T10:00:00Z",
+      "priority": "media",
+      "status": "pending",
+      "triggerEvent": "stage_cualificando",
+      "createdAt": "2026-12-09T10:45:00Z"
+    },
+    {
+      "id": "demo-task-003",
+      "title": "Confirmar cita demo - Laura Sánchez",
+      "leadId": "demo-lead-003",
+      "leadName": "Laura Sánchez",
+      "assignedTo": "Ana López",
+      "dueAt": "2026-12-14T10:00:00Z",
+      "priority": "alta",
+      "status": "pending",
+      "triggerEvent": "stage_cita_agendada",
+      "createdAt": "2026-12-09T11:00:00Z"
+    },
+    {
+      "id": "demo-task-004",
+      "title": "Llamada asesor humano - Roberto Jiménez",
+      "leadId": "demo-lead-004",
+      "leadName": "Roberto Jiménez",
+      "assignedTo": "Carlos Ruiz",
+      "dueAt": "2026-12-09T15:00:00Z",
+      "priority": "alta",
+      "status": "pending",
+      "triggerEvent": "stage_en_asesor",
+      "createdAt": "2026-12-09T12:00:00Z"
+    },
+    {
+      "id": "demo-task-005",
+      "title": "Llamada asesor humano - Diego Ramírez",
+      "leadId": "demo-lead-008",
+      "leadName": "Diego Ramírez",
+      "assignedTo": "Carlos Ruiz",
+      "dueAt": "2026-12-09T15:30:00Z",
+      "priority": "media",
+      "status": "pending",
+      "triggerEvent": "stage_en_asesor",
+      "createdAt": "2026-12-09T14:00:00Z"
+    },
+    {
+      "id": "demo-task-006",
+      "title": "Seguimiento post-venta - Patricia Morales",
+      "leadId": "demo-lead-005",
+      "leadName": "Patricia Morales",
+      "assignedTo": "Ana López",
+      "dueAt": "2026-12-15T10:00:00Z",
+      "priority": "baja",
+      "status": "pending",
+      "triggerEvent": "stage_ganado",
+      "createdAt": "2026-12-01T16:00:00Z"
+    }
+  ],
+  "taskRules": [
+    {
+      "id": "rule-lead-created",
+      "name": "Validar interés inicial",
+      "triggerEvent": "lead_created",
+      "taskTitleTemplate": "Validar interés inicial de {lead}",
+      "defaultAssignee": "Ana López",
+      "dueInHours": 24,
+      "priority": "alta",
+      "active": true
+    },
+    {
+      "id": "rule-stage-cualificando",
+      "name": "Seguimiento post-cualificación",
+      "triggerEvent": "stage_cualificando",
+      "taskTitleTemplate": "Seguimiento cotización - {lead}",
+      "defaultAssignee": "Ana López",
+      "dueInHours": 48,
+      "priority": "media",
+      "active": true
+    },
+    {
+      "id": "rule-stage-cita_agendada",
+      "name": "Confirmar cita",
+      "triggerEvent": "stage_cita_agendada",
+      "taskTitleTemplate": "Confirmar cita demo - {lead}",
+      "defaultAssignee": "Ana López",
+      "dueInHours": 24,
+      "priority": "alta",
+      "active": true
+    },
+    {
+      "id": "rule-stage-en_asesor",
+      "name": "Traspaso a asesor humano",
+      "triggerEvent": "stage_en_asesor",
+      "taskTitleTemplate": "Llamada asesor humano - {lead}",
+      "defaultAssignee": "Carlos Ruiz",
+      "dueInHours": 4,
+      "priority": "alta",
+      "active": true
+    },
+    {
+      "id": "rule-stage-ganado",
+      "name": "Seguimiento post-venta",
+      "triggerEvent": "stage_ganado",
+      "taskTitleTemplate": "Seguimiento post-venta - {lead}",
+      "defaultAssignee": "Ana López",
+      "dueInHours": 168,
+      "priority": "baja",
+      "active": true
+    }
+  ],
+  "processedWebhookIds": []
+}

@@ -296,4 +296,69 @@ describe('ARM Backend API', () => {
       expect(res.status).toBe(403);
     });
   });
+
+  describe('POST /api/demo/seed', () => {
+    const seedTenantId = 'demo-seed-test';
+
+    beforeEach(() => {
+      const seedDbPath = path.join(DB_DIR, `${seedTenantId}.json`);
+      const seedBakPath = path.join(DB_DIR, `${seedTenantId}.bak.json`);
+      if (fs.existsSync(seedDbPath)) fs.unlinkSync(seedDbPath);
+      if (fs.existsSync(seedBakPath)) fs.unlinkSync(seedBakPath);
+    });
+
+    afterEach(() => {
+      const seedDbPath = path.join(DB_DIR, `${seedTenantId}.json`);
+      const seedBakPath = path.join(DB_DIR, `${seedTenantId}.bak.json`);
+      if (fs.existsSync(seedDbPath)) fs.unlinkSync(seedDbPath);
+      if (fs.existsSync(seedBakPath)) fs.unlinkSync(seedBakPath);
+    });
+
+    it('should seed a tenant with demo data', async () => {
+      const res = await request(app)
+        .post('/api/demo/seed')
+        .set('x-tenant-id', seedTenantId)
+        .send({ force: true });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.seeded).toBe(true);
+      expect(res.body.leads).toBeGreaterThan(0);
+      expect(res.body.tasks).toBeGreaterThan(0);
+      expect(res.body.rules).toBeGreaterThan(0);
+    });
+
+    it('should skip seeding if tenant already has data without force', async () => {
+      // First seed with force
+      await request(app)
+        .post('/api/demo/seed')
+        .set('x-tenant-id', seedTenantId)
+        .send({ force: true });
+
+      // Try again without force - should skip because data already exists
+      const res = await request(app)
+        .post('/api/demo/seed')
+        .set('x-tenant-id', seedTenantId)
+        .send({});
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.seeded).toBe(false);
+      expect(res.body.reason).toContain('ya tiene datos');
+    });
+
+    it('should adapt seed to the requesting tenantId', async () => {
+      const res = await request(app)
+        .post('/api/demo/seed')
+        .set('x-tenant-id', seedTenantId)
+        .send({ force: true });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.seeded).toBe(true);
+      expect(res.body.leads).toBe(8);
+      expect(res.body.tasks).toBe(6);
+      expect(res.body.rules).toBe(5);
+    });
+  });
 });
