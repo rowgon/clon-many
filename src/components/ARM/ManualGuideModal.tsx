@@ -38,7 +38,7 @@ interface ManualGuideModalProps {
   brandName?: string;
 }
 
-type ManualSectionId = 'superadmin' | 'flow' | 'outbox' | 'channels' | 'prospector' | 'agent' | 'crm' | 'security';
+type ManualSectionId = 'quickstart' | 'superadmin' | 'flow' | 'outbox' | 'channels' | 'prospector' | 'agent' | 'crm' | 'security';
 
 export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
   isOpen,
@@ -48,15 +48,13 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
   brandName = 'A4R ARM'
 }) => {
   const isSuperAdmin = role === 'super_admin';
-  const [activeSection, setActiveSection] = useState<ManualSectionId>(
-    isSuperAdmin ? 'superadmin' : 'flow'
-  );
+  const [activeSection, setActiveSection] = useState<ManualSectionId>('quickstart');
 
   useEffect(() => {
     if (isOpen) {
-      setActiveSection(isSuperAdmin ? 'superadmin' : 'flow');
+      setActiveSection('quickstart');
     }
-  }, [isOpen, isSuperAdmin]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -76,6 +74,11 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
           }
         ]
       : []),
+    {
+      id: 'quickstart' as const,
+      label: '🚀 Inicio Rápido (5 Minutos)',
+      icon: Zap,
+    },
     { id: 'flow', label: '1. Resumen Ejecutivo "Hoy" & Flujo ARM', icon: Workflow },
     { id: 'outbox', label: '2. Bandeja de Aprobación (Outbox & Señales $0)', icon: Send },
     { id: 'channels', label: '3. Conectar Canales y Ads', icon: Share2 },
@@ -313,6 +316,125 @@ export const ManualGuideModal: React.FC<ManualGuideModalProps> = ({
             </div>
           )}
 
+          {/* SECTION: QUICK START */}
+          {activeSection === 'quickstart' && (
+            <div className="space-y-5">
+              <div className="flex items-start gap-3 p-4 rounded-xl border border-emerald-500/25 bg-emerald-50/5 dark:bg-emerald-950/5">
+                <Sparkles className="w-6 h-6 text-emerald-500 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    🚀 Inicio Rápido: Tus Primeros 5 Minutos
+                  </h4>
+                  <p className="mt-1 text-slate-600 dark:text-slate-300 text-xs">
+                    Sigue estos pasos en orden para empezar a usar A4R ARM hoy mismo sin complicaciones.
+                  </p>
+                </div>
+              </div>
+
+              {/* Paso 1 */}
+              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex px-2.5 py-0.5 rounded bg-blue-600/15 text-blue-600 dark:text-blue-400 font-mono font-bold text-[10px]">
+                    PASO 1
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Inicia sesión y elige tu espacio de trabajo</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Abre la plataforma en tu navegador e inicia sesión con tu correo y contraseña. Si tu empresa tiene varios espacios (sucursales o equipos), selecciona el tuyo y haz clic en <strong>Entrar</strong>.
+                </p>
+                <div className="p-3 rounded-lg bg-blue-50/10 border border-blue-50/20 text-[11px]">
+                  <strong className="text-blue-700 dark:text-blue-300 block text-xs">💡 ¿Eres la primera vez?</strong>
+                  <span className="text-slate-600 dark:text-slate-300 block text-[10px] mt-1">Pide a tu administrador que te cree un usuario desde la sección <strong>Clientes & Bases de Datos</strong> y te envíe tus accesos por WhatsApp.</span>
+                </div>
+              </div>
+
+              {/* Paso 2 */}
+              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-mono font-bold text-[10px]">
+                    PASO 2
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Revisa tu bandeja de entrada</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  En el menú izquierdo haz clic en <strong>Bandeja en Vivo</strong>. Verás la lista de clientes que te han escrito por WhatsApp o web. Los mensajes nuevos tienen un punto rojo o dicen <strong>Nuevo</strong>. Haz clic en el nombre de un cliente para abrir su conversación.
+                </p>
+                <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>La IA ya le respondió en segundos. Tú solo decides cuándo tomar el control.</span>
+                </div>
+              </div>
+
+              {/* Paso 3 */}
+              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-mono font-bold text-[10px]">
+                    PASO 3
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Toma la conversación si el cliente pide hablar con una persona</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Si el cliente dice algo como <em>"quiero hablar con un asesor"</em> o <em>"necesito cerrar la venta"</em>, haz clic en el botón <strong>Intervenir</strong> o <strong>Tomar conversación</strong>. La IA se pondrá en pausa y tú podrás escribir directamente al cliente.
+                </p>
+                <div className="p-3 rounded-lg bg-amber-50/10 border border-amber-50/20 text-[11px]">
+                  <strong className="text-amber-700 dark:text-amber-300 block text-xs">🔒 Notas internas:</strong>
+                  <span className="text-slate-600 dark:text-slate-300 block text-[10px] mt-1">Puedes escribir notas privadas para tu equipo que el cliente NUNCA verá. Úsalas para registrar ofertas, objeciones o el estado del crédito.</span>
+                </div>
+              </div>
+
+              {/* Paso 4 */}
+              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex px-2.5 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-400 font-mono font-bold text-[10px]">
+                    PASO 4
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Agenda una cita en 1 clic</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Cuando el cliente quiera reunirse, haz clic en <strong>Agendar cita</strong>. El sistema te mostrará horarios disponibles en tu calendario. Elige uno y confirma: la cita se guarda automáticamente en la ficha del cliente y el lead se mueve a la etapa <strong>Cita Agendada</strong>.
+                </p>
+              </div>
+
+              {/* Paso 5 */}
+              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex px-2.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-[10px]">
+                    PASO 5
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Asigna el cliente a un asesor (si trabajas en equipo)</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Si el cliente debe ser atendido por una persona específica, en la ficha del cliente (lado derecho del chat) busca la sección <strong>Asignado a</strong>, selecciona el nombre del asesor y guarda. Ese asesor verá al cliente en su lista de "Requiere atención".
+                </p>
+              </div>
+
+              {/* Paso 6 */}
+              <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex px-2.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-mono font-bold text-[10px]">
+                    PASO 6
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Revisa tus tareas pendientes (IA Plus)</span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  La IA crea tareas automáticas (por ejemplo: "Llamar a María González" o "Enviar cotización a Juan"). En el tablero principal verás la sección <strong>Tareas IA Plus</strong>. Marca cada tarea como completada cuando la hagas.
+                </p>
+              </div>
+
+              {/* CTA final */}
+              <div className="p-4 rounded-xl border border-blue-600/25 bg-blue-600/5 dark:bg-blue-950/20">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-blue-500 shrink-0" />
+                  <div>
+                    <h5 className="font-bold text-slate-900 dark:text-white text-sm">¿Ya terminaste los 5 pasos?</h5>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      Ya estás usando A4R ARM. Explora las otras pestañas de este manual para aprender a conectar WhatsApp, entrenar a tu agente IA, crear flujos de seguimiento y usar el prospectador web.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
           {/* SECTION 1: FLOW */}
           {activeSection === 'flow' && (
             <div className="space-y-5">
