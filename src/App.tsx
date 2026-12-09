@@ -16,6 +16,8 @@ import { OnboardingWizardModal } from './components/ARM/OnboardingWizardModal';
 import { MetaSetupCopilot } from './components/ARM/MetaSetupCopilot';
 import { ChangePasswordModal } from './components/ARM/ChangePasswordModal';
 import { TeamManagementModal } from './components/ARM/TeamManagementModal';
+import { AnalyticsDashboard } from './components/ARM/AnalyticsDashboard';
+import { TeamRolesView } from './components/ARM/TeamRolesView';
 import { ShieldCheck, Sun, Moon, KeyRound, BookOpen, LogOut } from 'lucide-react';
 import { playArmSound } from './utils/audioAlert';
 import { 
@@ -1279,6 +1281,14 @@ export function App() {
     integrations: {
       title: 'Hub de Canales, Ads & CRMs',
       subtitle: 'Conexión oficial Meta Developer, Google/Meta/TikTok Ads, Widget Web y Odoo/Perfex'
+    },
+    analytics: {
+      title: 'Analítica & Gráficas CRM',
+      subtitle: 'Embudo de conversión, canales de entrada, actividad semanal y desempeño por asesor'
+    },
+    team: {
+      title: 'Equipo, Roles & Rendimiento',
+      subtitle: 'Gestión de gerentes, asesores comerciales y métricas individuales'
     }
   };
 
@@ -1599,6 +1609,26 @@ export function App() {
               settings={settings}
               onSaveAgent={handleSaveAgent}
               onTestAgent={handleTestAgent}
+              isSuperAdmin={session.role === 'super_admin'}
+            />
+          )}
+
+          {activeTab === 'analytics' && (
+            <AnalyticsDashboard
+              leads={leads}
+              tasks={tasks}
+              teamMembers={teamMembers}
+              currency={settings.currency || 'USD'}
+            />
+          )}
+
+          {activeTab === 'team' && (session.role === 'super_admin' || session.subRole !== 'advisor') && (
+            <TeamRolesView
+              teamMembers={teamMembers}
+              leads={leads}
+              tasks={tasks}
+              onOpenTeamModal={() => setIsTeamModalOpen(true)}
+              canManageTeam={session.role === 'super_admin' || session.subRole !== 'advisor'}
             />
           )}
 
@@ -1618,6 +1648,8 @@ export function App() {
               onSaveFollowUp={handleSaveFollowUpSettings}
               onRunFollowUpCheck={handleRunFollowUpCheck}
               onOpenMetaCopilot={() => setIsMetaCopilotOpen(true)}
+              isSuperAdmin={session.role === 'super_admin'}
+              tenantHeaders={tenantHeaders}
             />
           )}
         </main>

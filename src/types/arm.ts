@@ -323,7 +323,12 @@ export interface WidgetSettings {
   prefilledMessage: string;
 }
 
-export type WhatsAppProviderType = 'meta_cloud' | 'whatsapp_mcp_bridge' | 'custom_bridge' | 'simulated';
+export type WhatsAppProviderType =
+  | 'whatsapp_web_qr'
+  | 'whatsapp_mcp_bridge'
+  | 'custom_bridge'
+  | 'simulated'
+  | 'meta_cloud';
 
 export interface WhatsAppTransportSettings {
   provider: WhatsAppProviderType;

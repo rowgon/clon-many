@@ -22,11 +22,22 @@ import {
   Lock,
   UserPlus,
   Users,
-  ArrowLeft
+  ArrowLeft,
+  BarChart3
 } from 'lucide-react';
 import { TenantSettings, AuthSession, TenantAccountSummary, PLAN_PRESETS } from '../../types/arm';
 
-export type ArmNavTab = 'today' | 'outbox' | 'inbox' | 'pipeline' | 'prospector' | 'agent' | 'integrations' | 'tenants';
+export type ArmNavTab =
+  | 'today'
+  | 'outbox'
+  | 'inbox'
+  | 'pipeline'
+  | 'analytics'
+  | 'prospector'
+  | 'agent'
+  | 'team'
+  | 'integrations'
+  | 'tenants';
 
 interface NavbarProps {
   activeTab: ArmNavTab;
@@ -217,6 +228,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           badgeHighlight: false,
           badgeColor: !pipelineActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-normal' : undefined,
           isLocked: !pipelineActive && !isSuperAdmin
+        },
+        {
+          id: 'analytics',
+          label: 'Analítica & Gráficas',
+          shortLabel: 'Gráficas',
+          subtext: 'Embudo, Canales & Asesores',
+          icon: BarChart3,
+          badge: 'CRM',
+          badgeHighlight: false
         }
       ]
     },
@@ -252,6 +272,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           badgeColor: !integrationsActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : undefined,
           isLocked: !integrationsActive && !isSuperAdmin
         },
+        ...(isSuperAdmin || session.subRole !== 'advisor'
+          ? [
+              {
+                id: 'team' as const,
+                label: 'Equipo & Roles',
+                shortLabel: 'Equipo',
+                subtext: 'Asesores, Gerentes & Metas',
+                icon: Users,
+                badge: 'Roles',
+                badgeHighlight: false
+              }
+            ]
+          : []),
         ...(isSuperAdmin
           ? [
               {

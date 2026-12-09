@@ -6,6 +6,13 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
+import makeWASocket, {
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  useMultiFileAuthState
+} from '@whiskeysockets/baileys';
+import pino from 'pino';
+import QRCode from 'qrcode';
 import type { 
   Lead, 
   ChatMessage, 
@@ -991,6 +998,27 @@ async function dispatchWhatsAppMessage(
   if (transport.provider === 'meta_cloud') {
     const metaRes = await dispatchMetaWhatsAppMessage(tenantDb, toPhone, text);
     return { ok: metaRes.ok, provider: 'meta_cloud', detail: metaRes.detail };
+  }
+
+  if (transport.provider === 'whatsapp_web_qr') {
+    const sess = waSessions.get(tenantDb.tenantId);
+    if (!sess || sess.status !== 'connected' || !sess.sock) {
+      return {
+        ok: false,
+        provider: 'whatsapp_web_qr',
+        detail: 'Sesión WhatsApp Web QR no conectada'
+      };
+    }
+    try {
+      await sess.sock.sendMessage(`${cleanPhone}@s.whatsapp.net`, { text });
+      return { ok: true, provider: 'whatsapp_web_qr', detail: 'Enviado vía WhatsApp Web QR' };
+    } catch (err: any) {
+      return {
+        ok: false,
+        provider: 'whatsapp_web_qr',
+        detail: err?.message || 'Error enviando vía WhatsApp Web QR'
+      };
+    }
   }
 
   const bridgeUrl = (transport.bridgeUrl || '').trim().replace(/\/$/, '');
@@ -2985,6 +3013,254 @@ app.post(['/api/webhook/meta', '/api/webhook/meta/:tenantId'], async (req: Reque
   } catch (err: any) {
     console.error('[Meta Webhook] Error processing event:', err.message);
   }
+});
+
+// Native WhatsApp Web QR Session Manager (@whiskeysockets/baileys)
+const WA_SESSIONS_DIR = path.join(__dirname, 'data', 'wa_sessions');
+if (!fs.existsSync(WA_SESSIONS_DIR)) {
+  fs.mkdirSync(WA_SESSIONS_DIR, { recursive: true });
+}
+
+interface WaQrSessionState {
+  sock: any;
+  status: 'disconnected' | 'connecting' | 'qr' | 'connected';
+  qrDataUrl?: string;
+  phoneNumber?: string;
+  lastError?: string;
+}
+
+const waSessions = new Map<string, WaQrSessionState>();
+
+async function startWhatsAppQrSession(tenantId: string): Promise<WaQrSessionState> {
+  const safeId = tenantId.replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  const existing = waSessions.get(safeId);
+  if (existing && (existing.status === 'connected' || existing.status === 'connecting' || existing.status === 'qr')) {
+    return existing;
+  }
+
+  const sessionDir = path.join(WA_SESSIONS_DIR, safeId);
+  if (!fs.existsSync(sessionDir)) {
+    fs.mkdirSync(sessionDir, { recursive: true });
+  }
+
+  const initialState: WaQrSessionState = {
+    sock: null,
+    status: 'connecting'
+  };
+  waSessions.set(safeId, initialState);
+
+  try {
+    const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+    const { version } = await fetchLatestBaileysVersion();
+    const sock = makeWASocket({
+      version,
+      auth: state,
+      logger: pino({ level: 'silent' }) as any,
+      printQRInTerminal: false,
+      browser: ['A4R ARM', 'Chrome', '1.0.0']
+    });
+
+    initialState.sock = sock;
+    sock.ev.on('creds.update', saveCreds);
+
+    sock.ev.on('connection.update', async (update: any) => {
+      const { connection, lastDisconnect, qr } = update;
+      const current = waSessions.get(safeId) || initialState;
+
+      if (qr) {
+        try {
+          current.qrDataUrl = await QRCode.toDataURL(qr, { width: 260, margin: 1 });
+          current.status = 'qr';
+          current.lastError = undefined;
+          waSessions.set(safeId, current);
+        } catch {
+          // ignore QR render error
+        }
+      }
+
+      if (connection === 'open') {
+        const rawJid = String(sock.user?.id || '');
+        const phoneNumber = rawJid.split(':')[0].split('@')[0];
+        current.status = 'connected';
+        current.qrDataUrl = undefined;
+        current.phoneNumber = phoneNumber ? `+${phoneNumber}` : undefined;
+        current.lastError = undefined;
+        waSessions.set(safeId, current);
+
+        // Persist provider as whatsapp_web_qr on successful link
+        const tDb = loadTenantDb(safeId);
+        tDb.settings.whatsappTransport = {
+          ...resolveWhatsAppTransport(tDb),
+          provider: 'whatsapp_web_qr',
+          senderPhone: current.phoneNumber || tDb.settings.whatsappTransport?.senderPhone
+        };
+        saveTenantDb(safeId, tDb);
+      } else if (connection === 'close') {
+        const statusCode = (lastDisconnect?.error as any)?.output?.statusCode;
+        const loggedOut = statusCode === DisconnectReason.loggedOut;
+        if (loggedOut) {
+          try {
+            fs.rmSync(sessionDir, { recursive: true, force: true });
+          } catch {
+            // ignore
+          }
+          waSessions.set(safeId, {
+            sock: null,
+            status: 'disconnected',
+            lastError: 'Sesión cerrada desde el teléfono'
+          });
+        } else {
+          waSessions.set(safeId, {
+            sock: null,
+            status: 'disconnected',
+            lastError: 'Conexión cerrada. Haz clic en Conectar QR para reintentar.'
+          });
+        }
+      }
+    });
+
+    sock.ev.on('messages.upsert', async (event: any) => {
+      if (event.type !== 'notify' || !Array.isArray(event.messages)) return;
+      for (const m of event.messages) {
+        if (!m?.message || m.key?.fromMe) continue;
+        const remoteJid = String(m.key?.remoteJid || '');
+        if (!remoteJid || remoteJid === 'status@broadcast' || remoteJid.endsWith('@g.us')) continue;
+
+        const text = String(
+          m.message?.conversation ||
+            m.message?.extendedTextMessage?.text ||
+            m.message?.imageMessage?.caption ||
+            ''
+        ).trim();
+        if (!text) continue;
+
+        const cleanPhone = remoteJid.replace(/@(s\.whatsapp\.net|c\.us|lid)$/i, '').replace(/[^0-9]/g, '');
+        if (!cleanPhone) continue;
+
+        const messageId = String(m.key?.id || '');
+        const tDb = loadTenantDb(safeId);
+        if (messageId) {
+          const seen = tDb.processedWebhookIds || [];
+          if (seen.includes(messageId)) continue;
+          tDb.processedWebhookIds = [...seen.slice(-499), messageId];
+        }
+
+        const contactName = String(m.pushName || 'Usuario WhatsApp').trim();
+        let lead = tDb.leads.find((l) => l.phone.replace(/[^0-9]/g, '') === cleanPhone);
+        if (!lead) {
+          lead = {
+            id: `lead-${Date.now()}`,
+            tenantId: safeId,
+            fullName: contactName,
+            phone: `+${cleanPhone}`,
+            email: 'whatsapp@prospecto.com',
+            channel: 'whatsapp',
+            crmStage: 'nuevo',
+            qualification: {},
+            appointment: null,
+            aiPaused: false,
+            crmSynced: false,
+            lastMessageText: text,
+            lastMessageAt: new Date().toISOString(),
+            createdAt: new Date().toISOString()
+          };
+          tDb.leads.unshift(lead);
+          triggerTaskAutomations(tDb, 'lead_created', lead);
+        } else {
+          lead.lastMessageText = text;
+          lead.lastMessageAt = new Date().toISOString();
+          if (lead.followUpStatus) {
+            lead.followUpStatus.paused = true;
+            lead.followUpStatus.completed = true;
+          }
+        }
+
+        tDb.messages.push({
+          id: messageId ? `wa-${messageId}` : `msg-${Date.now()}`,
+          leadId: lead.id,
+          role: 'user',
+          text,
+          timestamp: new Date().toISOString(),
+          channel: 'whatsapp'
+        });
+
+        if (!lead.aiPaused) {
+          const aiResult = await executeArmAiAgent(tDb, lead, text, 'whatsapp');
+          const aiMsg: ChatMessage = {
+            id: `msg-${Date.now() + 1}`,
+            leadId: lead.id,
+            role: 'assistant',
+            text: aiResult.replyText,
+            timestamp: new Date().toISOString(),
+            channel: 'whatsapp',
+            toolCall: aiResult.toolCall
+          };
+          tDb.messages.push(aiMsg);
+          lead.lastMessageText = aiResult.replyText;
+          lead.lastMessageAt = aiMsg.timestamp;
+          try {
+            await sock.sendMessage(remoteJid, { text: aiResult.replyText });
+          } catch (err: any) {
+            console.error('[WhatsApp Web QR] Error replying:', err?.message);
+          }
+        }
+        saveTenantDb(safeId, tDb);
+      }
+    });
+  } catch (err: any) {
+    waSessions.set(safeId, {
+      sock: null,
+      status: 'disconnected',
+      lastError: err?.message || 'Error iniciando sesión QR'
+    });
+  }
+
+  return waSessions.get(safeId) || initialState;
+}
+
+app.get('/api/whatsapp/qr/status', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const safeId = tenantId.replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  const sess = waSessions.get(safeId);
+  res.json({
+    status: sess?.status || 'disconnected',
+    qrDataUrl: sess?.qrDataUrl || null,
+    phoneNumber: sess?.phoneNumber || null,
+    lastError: sess?.lastError || null
+  });
+});
+
+app.post('/api/whatsapp/qr/connect', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const safeId = tenantId.replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  const sess = await startWhatsAppQrSession(safeId);
+  res.json({
+    status: sess.status,
+    qrDataUrl: sess.qrDataUrl || null,
+    phoneNumber: sess.phoneNumber || null,
+    lastError: sess.lastError || null
+  });
+});
+
+app.post('/api/whatsapp/qr/disconnect', async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const safeId = tenantId.replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  const sess = waSessions.get(safeId);
+  try {
+    if (sess?.sock) {
+      await sess.sock.logout();
+    }
+  } catch {
+    // ignore
+  }
+  const sessionDir = path.join(WA_SESSIONS_DIR, safeId);
+  try {
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  } catch {
+    // ignore
+  }
+  waSessions.set(safeId, { sock: null, status: 'disconnected' });
+  res.json({ success: true, status: 'disconnected' });
 });
 
 // Generic Non-Meta WhatsApp Incoming Webhook (whatsapp-mcp / custom HTTP bridge)
