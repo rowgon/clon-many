@@ -786,6 +786,46 @@ const activeSessions = new Map<string, AuthSession & { createdAt: number }>();
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const tenantWriteLocks = new Map<string, Promise<void>>();
 
+function getSessionSecret(): string {
+  return (
+    process.env.SESSION_SECRET ||
+    crypto
+      .createHash('sha256')
+      .update(`arm-session-secret:${DATA_DIR}`)
+      .digest('hex')
+  );
+}
+
+function createSignedSessionToken(sessionPayload: AuthSession & { createdAt: number }): string {
+  const encoded = Buffer.from(JSON.stringify(sessionPayload), 'utf-8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(encoded)
+    .digest('base64url');
+  const token = `${encoded}.${sig}`;
+  activeSessions.set(token, sessionPayload);
+  return token;
+}
+
+function verifySignedSessionToken(token: string): (AuthSession & { createdAt: number }) | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(encoded)
+    .digest('base64url');
+  if (sig !== expectedSig) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf-8'));
+    if (!parsed || typeof parsed.createdAt !== 'number' || !parsed.role) return null;
+    if (Date.now() - parsed.createdAt > 24 * 60 * 60 * 1000) return null;
+    return parsed as AuthSession & { createdAt: number };
+  } catch {
+    return null;
+  }
+}
+
 function withTenantLock<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
   const previous: Promise<void> = tenantWriteLocks.get(tenantId) || Promise.resolve();
   const next = previous.then(() => fn());
@@ -816,7 +856,13 @@ function getSessionFromRequest(req: Request): (AuthSession & { createdAt: number
   const cookies = parseCookies(req.headers.cookie);
   const token = headerToken || cookies['arm_session'];
   if (!token) return null;
-  const session = activeSessions.get(token);
+  let session = activeSessions.get(token) || null;
+  if (!session) {
+    session = verifySignedSessionToken(token);
+    if (session) {
+      activeSessions.set(token, session);
+    }
+  }
   if (!session) return null;
   // Expire sessions after 24 hours
   if (Date.now() - session.createdAt > 24 * 60 * 60 * 1000) {
@@ -1555,14 +1601,13 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     }
 
     loginAttempts.delete(clientIp);
-    const token = crypto.randomBytes(24).toString('hex');
     const sessionObj: AuthSession = {
       role: 'super_admin',
       userEmail: email.trim().toLowerCase(),
       userName: 'Super Administrador',
       activeTenantId: master.tenants[0]?.id || 'default'
     };
-    activeSessions.set(token, { ...sessionObj, createdAt: now });
+    const token = createSignedSessionToken({ ...sessionObj, createdAt: now });
     res.setHeader(
       'Set-Cookie',
       `arm_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`
@@ -1614,7 +1659,6 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   // Ensure tenant's isolated DB is loaded
   loadTenantDb(matchedTenant.id);
 
-  const token = crypto.randomBytes(24).toString('hex');
   const sessionObj: AuthSession = {
     role: 'tenant_client',
     subRole: matchedSubUser ? matchedSubUser.role : 'owner',
@@ -1622,7 +1666,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     userName: matchedSubUser ? matchedSubUser.name : matchedTenant.name,
     activeTenantId: matchedTenant.id
   };
-  activeSessions.set(token, { ...sessionObj, createdAt: now });
+  const token = createSignedSessionToken({ ...sessionObj, createdAt: now });
   res.setHeader(
     'Set-Cookie',
     `arm_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`

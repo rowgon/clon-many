@@ -327,6 +327,10 @@ export function App() {
         if (Array.isArray(data.tenants)) {
           setTenants(data.tenants);
         }
+      } else if (res.status === 401 || res.status === 403) {
+        setIsAuthenticated(false);
+        setAuthToken(null);
+        try { localStorage.removeItem('arm_auth_session_v1'); } catch {}
       }
     } catch {
       // fallback to local
@@ -677,6 +681,14 @@ export function App() {
       await fetchTenantsList();
       if (data.tenant?.id) {
         handleSwitchTenant(data.tenant.id);
+      }
+    } else {
+      const errData = await res.json().catch(() => ({}));
+      alert(errData.error || 'No se pudo crear el cliente. Inicia sesión nuevamente como Super Administrador.');
+      if (res.status === 401 || res.status === 403) {
+        setIsAuthenticated(false);
+        setAuthToken(null);
+        try { localStorage.removeItem('arm_auth_session_v1'); } catch {}
       }
     }
   };
