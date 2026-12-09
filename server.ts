@@ -35,7 +35,9 @@ import type {
   TaskTriggerEvent,
   AgentKitSnapshot,
   WhatsAppProviderType,
-  WhatsAppTransportSettings
+  WhatsAppTransportSettings,
+  BillingStatus,
+  BillingInvoice
 } from './src/types/arm.ts';
 import { PLAN_PRESETS } from './src/types/arm.ts';
 
@@ -600,9 +602,14 @@ interface MasterDatabaseSchema {
     plan?: TenantPlanId;
     modules?: TenantModulesConfig;
     subUsers?: TenantSubUser[];
+    monthlyFeeUsd?: number;
+    billingStatus?: BillingStatus;
+    nextBillingDate?: string;
+    adminNotes?: string;
     createdAt: string;
     whiteLabel: WhiteLabelBranding;
   }>;
+  invoices?: BillingInvoice[];
 }
 
 function getTenantDbPath(tenantId: string): string {
@@ -1711,6 +1718,15 @@ app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) 
       plan: effectivePlan,
       modules: effectiveModules,
       subUsers: t.subUsers || [],
+      monthlyFeeUsd:
+        typeof t.monthlyFeeUsd === 'number'
+          ? t.monthlyFeeUsd
+          : PLAN_PRESETS[effectivePlan]?.priceMonthlyUSD || 0,
+      billingStatus: t.billingStatus || 'paid',
+      nextBillingDate:
+        t.nextBillingDate ||
+        new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+      adminNotes: t.adminNotes || '',
       dbFilePath: `data/tenants/${t.id}.db.json`,
       dbSizeBytes: sizeBytes,
       dbStatus: 'healthy',
@@ -1726,7 +1742,7 @@ app.get('/api/admin/tenants', requireSuperAdmin, (_req: Request, res: Response) 
 });
 
 app.post('/api/admin/tenants', requireSuperAdmin, (req: Request, res: Response) => {
-  const { name, email, password, industry, currency, plan, modules, whiteLabel } = req.body;
+  const { name, email, password, industry, currency, plan, modules, whiteLabel, monthlyFeeUsd, billingStatus } = req.body;
   if (!name || !email || !password) {
     res.status(400).json({ error: 'name, email and password are required' });
     return;
@@ -1768,6 +1784,13 @@ app.post('/api/admin/tenants', requireSuperAdmin, (req: Request, res: Response) 
     currency: (currency || 'USD') as 'USD' | 'MXN' | 'BS',
     plan: assignedPlan,
     modules: assignedModules,
+    monthlyFeeUsd:
+      typeof monthlyFeeUsd === 'number'
+        ? monthlyFeeUsd
+        : PLAN_PRESETS[assignedPlan]?.priceMonthlyUSD || 149,
+    billingStatus: (billingStatus || 'paid') as BillingStatus,
+    nextBillingDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+    adminNotes: '',
     createdAt: new Date().toISOString(),
     whiteLabel: wl
   };
@@ -1799,7 +1822,20 @@ app.patch('/api/admin/tenants/:tenantId', requireSuperAdmin, (req: Request, res:
   }
 
   const current = master.tenants[idx];
-  const { name, email, password, status, currency, plan, modules, whiteLabel } = req.body;
+  const {
+    name,
+    email,
+    password,
+    status,
+    currency,
+    plan,
+    modules,
+    whiteLabel,
+    monthlyFeeUsd,
+    billingStatus,
+    nextBillingDate,
+    adminNotes
+  } = req.body;
 
   if (name) current.name = name;
   if (email) current.email = email;
@@ -1809,6 +1845,10 @@ app.patch('/api/admin/tenants/:tenantId', requireSuperAdmin, (req: Request, res:
   if (plan) current.plan = plan;
   if (modules) current.modules = modules;
   if (whiteLabel) current.whiteLabel = whiteLabel;
+  if (typeof monthlyFeeUsd === 'number') current.monthlyFeeUsd = monthlyFeeUsd;
+  if (billingStatus) current.billingStatus = billingStatus;
+  if (nextBillingDate !== undefined) current.nextBillingDate = nextBillingDate;
+  if (adminNotes !== undefined) current.adminNotes = adminNotes;
 
   saveMasterDb(master);
 
@@ -1844,6 +1884,158 @@ app.delete('/api/admin/tenants/:tenantId', requireSuperAdmin, (req: Request, res
   if (fs.existsSync(bakPath)) fs.unlinkSync(bakPath);
 
   res.json({ success: true });
+});
+
+// Super Admin: Finance, Billing & Administration
+app.get('/api/admin/finance', requireSuperAdmin, (_req: Request, res: Response) => {
+  const master = loadMasterDb();
+  const invoices = master.invoices || [];
+  let mrrUsd = 0;
+  let pendingUsd = 0;
+  let overdueUsd = 0;
+  let activeTenants = 0;
+  let totalStorageBytes = 0;
+  let totalSubUsers = 0;
+
+  const byPlan: Record<string, { count: number; mrrUsd: number }> = {
+    enterprise: { count: 0, mrrUsd: 0 },
+    pro: { count: 0, mrrUsd: 0 },
+    starter: { count: 0, mrrUsd: 0 },
+    custom: { count: 0, mrrUsd: 0 }
+  };
+
+  for (const t of master.tenants) {
+    const plan = t.plan || 'enterprise';
+    const fee =
+      typeof t.monthlyFeeUsd === 'number'
+        ? t.monthlyFeeUsd
+        : PLAN_PRESETS[plan]?.priceMonthlyUSD || 0;
+    const bStatus = t.billingStatus || 'paid';
+    if (t.status === 'active') {
+      activeTenants++;
+      mrrUsd += fee;
+    }
+    if (bStatus === 'pending') pendingUsd += fee;
+    if (bStatus === 'overdue') overdueUsd += fee;
+    if (!byPlan[plan]) byPlan[plan] = { count: 0, mrrUsd: 0 };
+    byPlan[plan].count += 1;
+    if (t.status === 'active') byPlan[plan].mrrUsd += fee;
+    totalSubUsers += (t.subUsers || []).length;
+    try {
+      totalStorageBytes += fs.statSync(getTenantDbPath(t.id)).size;
+    } catch {
+      // ignore
+    }
+  }
+
+  const collectedInvoicesUsd = invoices
+    .filter((i) => i.status === 'paid')
+    .reduce((acc, i) => acc + i.amountUsd, 0);
+  const estimatedInfraCostUsd = activeTenants * 18;
+  const netMarginUsd = Math.max(0, mrrUsd - estimatedInfraCostUsd);
+
+  res.json({
+    summary: {
+      mrrUsd,
+      arrUsd: mrrUsd * 12,
+      collectedInvoicesUsd,
+      pendingUsd,
+      overdueUsd,
+      estimatedInfraCostUsd,
+      netMarginUsd,
+      activeTenants,
+      totalTenants: master.tenants.length,
+      totalStorageBytes,
+      totalSubUsers,
+      byPlan
+    },
+    invoices
+  });
+});
+
+app.post('/api/admin/finance/invoices', requireSuperAdmin, (req: Request, res: Response) => {
+  const { tenantId, amountUsd, concept, status = 'pending', billingMonth, paymentMethod } = req.body;
+  const master = loadMasterDb();
+  const tenant = master.tenants.find((t) => t.id === tenantId);
+  if (!tenant) {
+    res.status(404).json({ error: 'Tenant not found' });
+    return;
+  }
+
+  const inv: BillingInvoice = {
+    id: `inv-${Date.now()}`,
+    tenantId: tenant.id,
+    tenantName: tenant.name,
+    amountUsd: Number(amountUsd) || tenant.monthlyFeeUsd || 149,
+    concept: concept || `Suscripción mensual (${tenant.plan || 'pro'})`,
+    status,
+    billingMonth: billingMonth || new Date().toISOString().slice(0, 7),
+    paymentMethod: paymentMethod || 'Transferencia / Tarjeta',
+    paidAt: status === 'paid' ? new Date().toISOString() : undefined,
+    createdAt: new Date().toISOString()
+  };
+
+  master.invoices = [inv, ...(master.invoices || [])];
+  tenant.billingStatus = status;
+  saveMasterDb(master);
+
+  res.status(201).json({ success: true, invoice: inv, invoices: master.invoices });
+});
+
+app.patch('/api/admin/finance/invoices/:invoiceId', requireSuperAdmin, (req: Request, res: Response) => {
+  const { status, paymentMethod } = req.body;
+  const master = loadMasterDb();
+  const invoices = master.invoices || [];
+  const inv = invoices.find((i) => i.id === req.params.invoiceId);
+  if (!inv) {
+    res.status(404).json({ error: 'Invoice not found' });
+    return;
+  }
+  if (status) {
+    inv.status = status;
+    inv.paidAt = status === 'paid' ? new Date().toISOString() : undefined;
+    const tenant = master.tenants.find((t) => t.id === inv.tenantId);
+    if (tenant) tenant.billingStatus = status;
+  }
+  if (paymentMethod !== undefined) inv.paymentMethod = paymentMethod;
+  saveMasterDb(master);
+  res.json({ success: true, invoice: inv, invoices });
+});
+
+app.delete('/api/admin/finance/invoices/:invoiceId', requireSuperAdmin, (req: Request, res: Response) => {
+  const master = loadMasterDb();
+  master.invoices = (master.invoices || []).filter((i) => i.id !== req.params.invoiceId);
+  saveMasterDb(master);
+  res.json({ success: true, invoices: master.invoices });
+});
+
+app.get('/api/admin/finance/export-csv', requireSuperAdmin, (_req: Request, res: Response) => {
+  const master = loadMasterDb();
+  const rows = [
+    'ID_Factura,Cliente_ID,Cliente,Concepto,Mes,Monto_USD,Estado,Metodo_Pago,Fecha_Pago,Creada'
+  ];
+  for (const inv of master.invoices || []) {
+    rows.push(
+      [
+        inv.id,
+        inv.tenantId,
+        `"${(inv.tenantName || '').replace(/"/g, '""')}"`,
+        `"${(inv.concept || '').replace(/"/g, '""')}"`,
+        inv.billingMonth,
+        inv.amountUsd,
+        inv.status,
+        `"${(inv.paymentMethod || '').replace(/"/g, '""')}"`,
+        inv.paidAt || '',
+        inv.createdAt
+      ].join(',')
+    );
+  }
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="finanzas-superadmin-${new Date().toISOString().split('T')[0]}.csv"`
+  );
+  res.send(rows.join('\n'));
 });
 
 app.get('/api/admin/tenants/:tenantId/export-db', requireSuperAdmin, (req: Request, res: Response) => {

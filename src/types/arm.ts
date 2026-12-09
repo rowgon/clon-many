@@ -150,6 +150,21 @@ export interface TenantSubUser {
   createdAt: string;
 }
 
+export type BillingStatus = 'paid' | 'pending' | 'overdue' | 'trial';
+
+export interface BillingInvoice {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  amountUsd: number;
+  concept: string;
+  status: 'paid' | 'pending' | 'overdue';
+  billingMonth: string;
+  paymentMethod?: string;
+  paidAt?: string;
+  createdAt: string;
+}
+
 export interface TenantAccountSummary {
   id: string;
   name: string;
@@ -161,6 +176,10 @@ export interface TenantAccountSummary {
   plan?: TenantPlanId;
   modules?: TenantModulesConfig;
   subUsers?: TenantSubUser[];
+  monthlyFeeUsd?: number;
+  billingStatus?: BillingStatus;
+  nextBillingDate?: string;
+  adminNotes?: string;
   dbFilePath: string;
   dbSizeBytes: number;
   dbStatus: 'healthy' | 'recovered_from_backup' | 'error';

@@ -32,7 +32,15 @@ import {
   Sliders,
   CheckCircle2,
   XCircle,
-  Lock
+  Lock,
+  DollarSign,
+  Receipt,
+  TrendingUp,
+  AlertTriangle,
+  FileSpreadsheet,
+  ClipboardList,
+  Plus,
+  Search
 } from 'lucide-react';
 import {
   TenantAccountSummary,
@@ -40,6 +48,8 @@ import {
   WhiteLabelBranding,
   TenantPlanId,
   TenantModulesConfig,
+  BillingInvoice,
+  BillingStatus,
   PLAN_PRESETS
 } from '../../types/arm';
 
@@ -69,11 +79,16 @@ interface SuperAdminTenantsProps {
       plan: TenantPlanId;
       modules: TenantModulesConfig;
       whiteLabel: WhiteLabelBranding;
+      monthlyFeeUsd: number;
+      billingStatus: BillingStatus;
+      nextBillingDate: string;
+      adminNotes: string;
     }>
   ) => Promise<void>;
   onDeleteTenant: (tenantId: string) => Promise<void>;
   onRestoreTenantDb: (tenantId: string, backupData: any) => Promise<void>;
   onOpenSuperAdminCredentials?: () => void;
+  authToken?: string | null;
 }
 
 const MODULE_KEYS: Array<{
@@ -189,8 +204,33 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
   onUpdateTenant,
   onDeleteTenant,
   onRestoreTenantDb,
-  onOpenSuperAdminCredentials
+  onOpenSuperAdminCredentials,
+  authToken
 }) => {
+  const [adminTab, setAdminTab] = useState<'clients' | 'finance' | 'admin'>('clients');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
+  const [financeSummary, setFinanceSummary] = useState<{
+    mrrUsd: number;
+    arrUsd: number;
+    collectedInvoicesUsd: number;
+    pendingUsd: number;
+    overdueUsd: number;
+    estimatedInfraCostUsd: number;
+    netMarginUsd: number;
+    activeTenants: number;
+    totalTenants: number;
+    totalStorageBytes: number;
+    totalSubUsers: number;
+    byPlan: Record<string, { count: number; mrrUsd: number }>;
+  } | null>(null);
+  const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
+  const [isLoadingFinance, setIsLoadingFinance] = useState(false);
+  const [invoiceTenantId, setInvoiceTenantId] = useState('');
+  const [invoiceAmount, setInvoiceAmount] = useState('299');
+  const [invoiceConcept, setInvoiceConcept] = useState('Suscripción mensual ARM');
+  const [invoiceStatus, setInvoiceStatus] = useState<'paid' | 'pending' | 'overdue'>('pending');
+  const [notesDrafts, setNotesDrafts] = useState<Record<string, string>>({});
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingTenant, setEditingTenant] = useState<TenantAccountSummary | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -498,6 +538,108 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
     return `${(bytes / 1024).toFixed(1)} KB`;
   };
 
+  const adminHeaders = React.useCallback((): Record<string, string> => {
+    const h: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'x-user-role': 'super_admin'
+    };
+    if (authToken) h['x-auth-token'] = authToken;
+    return h;
+  }, [authToken]);
+
+  const fetchFinanceData = React.useCallback(async () => {
+    setIsLoadingFinance(true);
+    try {
+      const res = await fetch('/api/admin/finance', { headers: adminHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        setFinanceSummary(data.summary || null);
+        setInvoices(Array.isArray(data.invoices) ? data.invoices : []);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setIsLoadingFinance(false);
+    }
+  }, [adminHeaders]);
+
+  React.useEffect(() => {
+    fetchFinanceData();
+  }, [fetchFinanceData, tenants.length]);
+
+  React.useEffect(() => {
+    if (!invoiceTenantId && tenants.length > 0) {
+      setInvoiceTenantId(tenants[0].id);
+      setInvoiceAmount(String(tenants[0].monthlyFeeUsd ?? 299));
+    }
+  }, [tenants, invoiceTenantId]);
+
+  const handleCreateInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invoiceTenantId) return;
+    const res = await fetch('/api/admin/finance/invoices', {
+      method: 'POST',
+      headers: adminHeaders(),
+      body: JSON.stringify({
+        tenantId: invoiceTenantId,
+        amountUsd: Number(invoiceAmount) || 0,
+        concept: invoiceConcept.trim() || 'Suscripción mensual ARM',
+        status: invoiceStatus
+      })
+    });
+    if (res.ok) {
+      await fetchFinanceData();
+    }
+  };
+
+  const handleUpdateInvoiceStatus = async (
+    invoiceId: string,
+    status: 'paid' | 'pending' | 'overdue'
+  ) => {
+    const res = await fetch(`/api/admin/finance/invoices/${invoiceId}`, {
+      method: 'PATCH',
+      headers: adminHeaders(),
+      body: JSON.stringify({ status })
+    });
+    if (res.ok) {
+      await fetchFinanceData();
+    }
+  };
+
+  const handleDeleteInvoice = async (invoiceId: string) => {
+    const res = await fetch(`/api/admin/finance/invoices/${invoiceId}`, {
+      method: 'DELETE',
+      headers: adminHeaders()
+    });
+    if (res.ok) {
+      await fetchFinanceData();
+    }
+  };
+
+  const handleExportFinanceCsv = async () => {
+    const res = await fetch('/api/admin/finance/export-csv', { headers: adminHeaders() });
+    if (!res.ok) return;
+    const text = await res.text();
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `finanzas-superadmin-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const filteredTenants = tenants.filter((t) => {
+    const matchesStatus = statusFilter === 'all' || t.status === statusFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      t.name.toLowerCase().includes(q) ||
+      t.email.toLowerCase().includes(q) ||
+      t.id.toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
+
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-6">
       {/* Header & Executive Action */}
@@ -592,8 +734,79 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         </div>
       </div>
 
-      {/* Empty State when 0 clients exist */}
-      {tenants.length === 0 ? (
+      {/* Super Admin Section Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAdminTab('clients')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              adminTab === 'clients'
+                ? 'bg-amber-500 text-slate-950 shadow-xs'
+                : 'bg-white dark:bg-[#111722] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Database className="w-3.5 h-3.5" />
+            <span>Clientes & Multi-DB ({tenants.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdminTab('finance')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              adminTab === 'finance'
+                ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                : 'bg-white dark:bg-[#111722] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <DollarSign className="w-3.5 h-3.5" />
+            <span>Finanzas & Facturación</span>
+            {financeSummary && (
+              <span className="px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-mono">
+                ${financeSummary.mrrUsd}/mes
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdminTab('admin')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              adminTab === 'admin'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'bg-white dark:bg-[#111722] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <ClipboardList className="w-3.5 h-3.5" />
+            <span>Administración & Auditoría</span>
+          </button>
+        </div>
+
+        {adminTab === 'clients' && tenants.length > 0 && (
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar cliente o correo..."
+                className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111722] text-xs text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-amber-500/40"
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'suspended')}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111722] text-xs text-slate-800 dark:text-slate-100"
+            >
+              <option value="all">Todos</option>
+              <option value="active">Activos</option>
+              <option value="suspended">Suspendidos</option>
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* TAB 1: CLIENTS & MULTI-DB */}
+      {adminTab === 'clients' && (tenants.length === 0 ? (
         <div className="bg-white dark:bg-[#111722] border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-500 border border-amber-500/25 flex items-center justify-center mx-auto">
             <UserPlus className="w-6 h-6" />
@@ -616,7 +829,7 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {tenants.map((tenant) => {
+        {filteredTenants.map((tenant) => {
           const isCurrent = tenant.id === activeTenantId;
           const indMeta =
             INDUSTRY_OPTIONS.find((i) => i.id === tenant.industry) || INDUSTRY_OPTIONS[0];
@@ -676,7 +889,27 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
                       )}
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      {indMeta.label} · Moneda: <strong className="font-mono">{tenant.currency}</strong>
+                      {indMeta.label} · Moneda: <strong className="font-mono">{tenant.currency}</strong> · Cuota:{' '}
+                      <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+                        ${tenant.monthlyFeeUsd ?? 0}/mes
+                      </strong>{' '}
+                      <span
+                        className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          (tenant.billingStatus || 'paid') === 'paid'
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            : tenant.billingStatus === 'overdue'
+                              ? 'bg-rose-500/10 text-rose-500'
+                              : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                        }`}
+                      >
+                        {tenant.billingStatus === 'overdue'
+                          ? 'Vencido'
+                          : tenant.billingStatus === 'pending'
+                            ? 'Pendiente'
+                            : tenant.billingStatus === 'trial'
+                              ? 'Trial'
+                              : 'Al día'}
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -897,6 +1130,332 @@ export const SuperAdminTenants: React.FC<SuperAdminTenantsProps> = ({
             </div>
           );
         })}
+        </div>
+      ))}
+
+      {/* TAB 2: FINANZAS & FACTURACIÓN */}
+      {adminTab === 'finance' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 space-y-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>MRR Activo (Mensual)</span>
+                <DollarSign className="w-4 h-4 text-emerald-500" />
+              </div>
+              <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white">
+                ${financeSummary?.mrrUsd ?? 0} <span className="text-xs font-normal text-slate-400">USD</span>
+              </div>
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                {financeSummary?.activeTenants ?? activeCount} clientes activos facturando
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 space-y-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>ARR Proyectado (Anual)</span>
+                <TrendingUp className="w-4 h-4 text-blue-500" />
+              </div>
+              <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white">
+                ${financeSummary?.arrUsd ?? 0} <span className="text-xs font-normal text-slate-400">USD</span>
+              </div>
+              <p className="text-[11px] text-slate-400">Proyección anualizada sobre MRR actual</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 space-y-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Por Cobrar / Vencido</span>
+                <AlertTriangle className="w-4 h-4 text-amber-500" />
+              </div>
+              <div className="text-2xl font-bold font-mono text-amber-600 dark:text-amber-400">
+                ${(financeSummary?.pendingUsd ?? 0) + (financeSummary?.overdueUsd ?? 0)}{' '}
+                <span className="text-xs font-normal text-slate-400">USD</span>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Cobrado en facturas: ${financeSummary?.collectedInvoicesUsd ?? 0} USD
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 space-y-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Margen Neto Estimado</span>
+                <Receipt className="w-4 h-4 text-purple-500" />
+              </div>
+              <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                ${financeSummary?.netMarginUsd ?? 0} <span className="text-xs font-normal text-slate-400">USD</span>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Costo infra/IA est.: -${financeSummary?.estimatedInfraCostUsd ?? 0} USD/mes
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Create Invoice Form */}
+            <form
+              onSubmit={handleCreateInvoice}
+              className="p-5 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 space-y-3.5"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-emerald-500" />
+                  <span>Registrar Cobro / Factura</span>
+                </h3>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                  Cliente
+                </label>
+                <select
+                  value={invoiceTenantId}
+                  onChange={(e) => {
+                    const tid = e.target.value;
+                    setInvoiceTenantId(tid);
+                    const found = tenants.find((t) => t.id === tid);
+                    if (found) setInvoiceAmount(String(found.monthlyFeeUsd ?? 149));
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                >
+                  {tenants.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} (${t.monthlyFeeUsd ?? 0}/mes)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                    Monto (USD)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={invoiceAmount}
+                    onChange={(e) => setInvoiceAmount(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                    Estado
+                  </label>
+                  <select
+                    value={invoiceStatus}
+                    onChange={(e) => setInvoiceStatus(e.target.value as 'paid' | 'pending' | 'overdue')}
+                    className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  >
+                    <option value="paid">Pagada</option>
+                    <option value="pending">Pendiente</option>
+                    <option value="overdue">Vencida</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                  Concepto
+                </label>
+                <input
+                  type="text"
+                  value={invoiceConcept}
+                  onChange={(e) => setInvoiceConcept(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={tenants.length === 0}
+                className="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer"
+              >
+                Emitir / Registrar Factura
+              </button>
+            </form>
+
+            {/* Invoices Ledger */}
+            <div className="lg:col-span-2 p-5 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                  Libro de Facturación & Cobros ({invoices.length})
+                </h3>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={fetchFinanceData}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingFinance ? 'animate-spin' : ''}`} />
+                    <span>Actualizar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportFinanceCsv}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Exportar CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              {invoices.length === 0 ? (
+                <p className="text-xs text-slate-400 py-8 text-center">
+                  No hay facturas registradas aún. Emite un cobro desde el formulario izquierdo para llevar el control financiero.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
+                        <th className="py-2 pr-3">Cliente</th>
+                        <th className="py-2 pr-3">Concepto</th>
+                        <th className="py-2 pr-3">Monto</th>
+                        <th className="py-2 pr-3">Estado</th>
+                        <th className="py-2 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                      {invoices.map((inv) => (
+                        <tr key={inv.id}>
+                          <td className="py-2.5 pr-3 font-semibold text-slate-800 dark:text-slate-100">
+                            {inv.tenantName}
+                            <div className="text-[10px] font-mono text-slate-400">{inv.billingMonth}</div>
+                          </td>
+                          <td className="py-2.5 pr-3 text-slate-600 dark:text-slate-300">{inv.concept}</td>
+                          <td className="py-2.5 pr-3 font-mono font-bold text-slate-900 dark:text-white">
+                            ${inv.amountUsd} USD
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                inv.status === 'paid'
+                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                  : inv.status === 'overdue'
+                                    ? 'bg-rose-500/10 text-rose-500'
+                                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                              }`}
+                            >
+                              {inv.status === 'paid' ? 'Pagada' : inv.status === 'overdue' ? 'Vencida' : 'Pendiente'}
+                            </span>
+                          </td>
+                          <td className="py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                            {inv.status !== 'paid' && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateInvoiceStatus(inv.id, 'paid')}
+                                className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px] cursor-pointer"
+                              >
+                                Marcar Pagada
+                              </button>
+                            )}
+                            {inv.status !== 'overdue' && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateInvoiceStatus(inv.id, 'overdue')}
+                                className="px-2 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 font-semibold text-[11px] cursor-pointer"
+                              >
+                                Vencida
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteInvoice(inv.id)}
+                              className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
+                              title="Eliminar factura"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 inline" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: ADMINISTRACIÓN & AUDITORÍA */}
+      {adminTab === 'admin' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800">
+              <span className="text-xs text-slate-500">Almacenamiento Total Multi-DB</span>
+              <div className="text-xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+                {formatBytes(financeSummary?.totalStorageBytes || 0)}
+              </div>
+            </div>
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800">
+              <span className="text-xs text-slate-500">Asesores / Sub-Usuarios Totales</span>
+              <div className="text-xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+                {financeSummary?.totalSubUsers ?? 0} usuarios
+              </div>
+            </div>
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800">
+              <span className="text-xs text-slate-500">Respaldos Automáticos (.bak)</span>
+              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                100% Sincronizados
+              </div>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-xl bg-white dark:bg-[#111722] border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-3">
+              Control Administrativo y Notas por Cliente
+            </h3>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
+                  <th className="py-2 pr-3">Cliente</th>
+                  <th className="py-2 pr-3">Plan / Cuota</th>
+                  <th className="py-2 pr-3">Equipo</th>
+                  <th className="py-2 pr-3">Peso BD</th>
+                  <th className="py-2 pr-3">Notas Administrativas</th>
+                  <th className="py-2 text-right">Guardar</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                {tenants.map((t) => {
+                  const draftNote = notesDrafts[t.id] ?? t.adminNotes ?? '';
+                  return (
+                    <tr key={t.id}>
+                      <td className="py-2.5 pr-3 font-semibold text-slate-900 dark:text-white">
+                        {t.name}
+                        <div className="text-[10px] font-mono text-slate-400">{t.email}</div>
+                      </td>
+                      <td className="py-2.5 pr-3 font-mono">
+                        {(t.plan || 'pro').toUpperCase()} · ${t.monthlyFeeUsd ?? 0}/mes
+                      </td>
+                      <td className="py-2.5 pr-3">{(t.subUsers || []).length} sub-usuarios</td>
+                      <td className="py-2.5 pr-3 font-mono">{formatBytes(t.dbSizeBytes)}</td>
+                      <td className="py-2.5 pr-3">
+                        <input
+                          type="text"
+                          value={draftNote}
+                          onChange={(e) => setNotesDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))}
+                          placeholder="Ej. Contrato anual, contacto facturación..."
+                          className="w-full min-w-[220px] px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#161F30] text-xs"
+                        />
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateTenant(t.id, { adminNotes: draftNote })}
+                          className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] cursor-pointer"
+                        >
+                          Guardar Nota
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

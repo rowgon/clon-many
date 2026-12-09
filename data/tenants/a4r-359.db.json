@@ -1,0 +1,216 @@
+{
+  "tenantId": "a4r-359",
+  "updatedAt": "2026-12-09T01:50:11.688Z",
+  "settings": {
+    "id": "a4r-359",
+    "name": "A4R",
+    "specialization": "general_agency",
+    "currency": "USD",
+    "plan": "enterprise",
+    "modules": {
+      "inbox": true,
+      "pipeline": true,
+      "prospector": true,
+      "agentStudio": true,
+      "integrations": true
+    },
+    "whiteLabel": {
+      "enabled": true,
+      "brandName": "A4R ARM",
+      "brandSubtitle": "Autonomous Relationship Management",
+      "accentColor": "#F59E0B"
+    },
+    "agent": {
+      "agentName": "Valentina ARM",
+      "businessName": "A4R",
+      "tone": "consultivo",
+      "companyBrief": "A4R es una agencia especializada en automatización comercial con IA, embudos omnicanal (WhatsApp API, Instagram, Google Ads, Meta Ads) y conexión con Odoo y Perfex CRM.",
+      "catalogPricing": "• Implementación Agente IA + CRM: Desde $180 USD/mes.\n• Gestión de Tráfico Pago (Meta Ads & Google Ads): Desde $300 USD/mes.",
+      "faqList": [
+        {
+          "id": "faq-1",
+          "question": "¿Se pierde mi WhatsApp actual al conectar la IA?",
+          "answer": "No, gracias al Modo Coexistencia de Meta puedes seguir usando tu celular mientras la IA responde 24/7."
+        }
+      ],
+      "qualificationQuestions": [
+        "¿A qué sector se dedica tu empresa?",
+        "¿Cuántos prospectos diarios reciben actualmente?"
+      ],
+      "customRules": "Enfócate en agendar una demostración en vivo de 20 minutos.",
+      "geminiModel": "gemini-2.5-flash"
+    },
+    "meta": {
+      "phoneNumberId": "104829105829102",
+      "wabaId": "295819284910294",
+      "accessToken": "",
+      "verifyToken": "verify_a4r-359_2026",
+      "coexistenceMode": true,
+      "connected": true
+    },
+    "ads": {
+      "metaAdsVerifyToken": "meta_ads_a4r-359_2026",
+      "googleAdsKey": "google_key_a4r-359_2026",
+      "tiktokSecret": "tiktok_sec_a4r-359_2026"
+    },
+    "widget": {
+      "mode": "whatsapp_button",
+      "primaryColor": "#F59E0B",
+      "position": "right",
+      "buttonText": "¿Deseas atención inmediata en A4R?",
+      "greetingText": "¡Hola! Soy Valentina ARM de A4R. ¿En qué podemos apoyarte hoy?",
+      "whatsappNumber": "+525512345678",
+      "prefilledMessage": "Hola, vi el sitio de A4R y deseo más información."
+    },
+    "crm": {
+      "crmType": "odoo",
+      "webhookUrl": "https://mi-empresa-crm.com/api/v1/leads/webhook",
+      "syncOnBooking": true,
+      "syncOnQualification": true,
+      "lastSyncStatus": "success",
+      "lastSyncAt": "2026-12-09T01:50:11.688Z"
+    },
+    "calendar": {
+      "type": "google_calendar",
+      "bookingUrl": "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2...",
+      "availableDays": [
+        "Lunes",
+        "Martes",
+        "Miércoles",
+        "Jueves",
+        "Viernes",
+        "Sábado"
+      ],
+      "workingHours": {
+        "start": "09:00",
+        "end": "19:00"
+      },
+      "meetingDurationMinutes": 30
+    },
+    "roi": {
+      "hoursSaved": 0,
+      "qualifiedRatePercent": 0,
+      "avgResponseSeconds": 0,
+      "pipelineValueEstimated": 0
+    },
+    "quickReplies": [
+      {
+        "id": "qr-saludo",
+        "shortcut": "saludo",
+        "title": "Saludo Inicial de Asesor",
+        "category": "General",
+        "content": "¡Hola {nombre}! Un placer saludarte. Soy {asesor} de {empresa}. ¿En qué te podemos apoyar el día de hoy?"
+      },
+      {
+        "id": "qr-precio",
+        "shortcut": "precio",
+        "title": "Lista de Precios y Cotización",
+        "category": "Ventas",
+        "content": "Hola {nombre}, con gusto te comparto nuestras tarifas y opciones vigentes. ¿Te gustaría agendar una breve llamada de 10 min para revisar cuál paquete se adapta mejor a tu necesidad?"
+      },
+      {
+        "id": "qr-horario",
+        "shortcut": "horario",
+        "title": "Horarios de Atención",
+        "category": "Atención",
+        "content": "Nuestro horario de atención oficial es de Lunes a Viernes de 8:30 AM a 6:30 PM y Sábados de 9:00 AM a 2:00 PM."
+      },
+      {
+        "id": "qr-catalogo",
+        "shortcut": "catalogo",
+        "title": "Catálogo y Disponibilidad",
+        "category": "Ventas",
+        "content": "Hola {nombre}, puedes revisar nuestro catálogo completo y disponibilidad en tiempo real aquí. ¿Hay algún modelo o servicio específico en el que estés interesado?"
+      },
+      {
+        "id": "qr-cuenta",
+        "shortcut": "cuenta",
+        "title": "Cuentas Bancarias / Métodos de Pago",
+        "category": "Pagos",
+        "content": "Hola {nombre}, para formalizar tu pago o reserva, disponemos de cuentas oficiales bancarias en moneda local y divisas (Transferencia, Pago Móvil, Zelle o Tarjeta). Por favor indícanos cuál método prefieres para facilitarte los datos exactos."
+      },
+      {
+        "id": "qr-agendar",
+        "shortcut": "agendar",
+        "title": "Enlace para Agendar Cita",
+        "category": "Ventas",
+        "content": "Estimado/a {nombre}, puedes elegir el día y la hora más conveniente en nuestro calendario en línea oficial. ¿Te gustaría agendar por la mañana o por la tarde?"
+      },
+      {
+        "id": "qr-seguimiento",
+        "shortcut": "seguimiento",
+        "title": "Seguimiento Amable a Propuesta",
+        "category": "Seguimiento",
+        "content": "¡Hola {nombre}! ¿Cómo estás? Quería pasar a saludarte y saber si pudiste revisar la información enviada o si tienes alguna duda para orientarte."
+      }
+    ],
+    "availableTags": [
+      {
+        "id": "tag-vip",
+        "name": "VIP",
+        "color": "amber",
+        "description": "Cliente de alta prioridad"
+      },
+      {
+        "id": "tag-inversionista",
+        "name": "Inversionista",
+        "color": "purple",
+        "description": "Interés en paquetes premium o preventas"
+      },
+      {
+        "id": "tag-calificado",
+        "name": "Calificado",
+        "color": "emerald",
+        "description": "Presupuesto y requerimientos verificados"
+      },
+      {
+        "id": "tag-urgente",
+        "name": "Urgente",
+        "color": "rose",
+        "description": "Decisión de compra en menos de 15 días"
+      },
+      {
+        "id": "tag-seguimiento",
+        "name": "Seguimiento",
+        "color": "blue",
+        "description": "Propuesta enviada, esperando respuesta"
+      },
+      {
+        "id": "tag-dudas",
+        "name": "Dudas Técnicas",
+        "color": "cyan",
+        "description": "Requiere llamada de asesor especializado"
+      }
+    ],
+    "followUp": {
+      "enabled": true,
+      "excludedStages": [
+        "cita_agendada",
+        "en_asesor",
+        "ganado"
+      ],
+      "steps": [
+        {
+          "id": "step-1",
+          "delayHours": 24,
+          "message": "¡Hola {primer_nombre}! 👋 Noté que nos quedamos conversando ayer. ¿Pudiste revisar la información o te quedó alguna duda?",
+          "active": true
+        },
+        {
+          "id": "step-2",
+          "delayHours": 72,
+          "message": "Hola {primer_nombre}, quería compartirte un dato rápido: varios de nuestros clientes empezaron con las mismas consultas y hoy automatizan el 80% de su atención con nosotros. ¿Te gustaría que agendemos una demo corta de 15 min sin compromiso?",
+          "active": true
+        },
+        {
+          "id": "step-3",
+          "delayHours": 168,
+          "message": "Hola {primer_nombre}, no quiero ser invasivo. ¿Prefieres que pausemos tu consulta por ahora o te gustaría que conversemos la próxima semana? Un saludo cordial de parte del equipo de {empresa}.",
+          "active": true
+        }
+      ]
+    }
+  },
+  "leads": [],
+  "messages": []
+}

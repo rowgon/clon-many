@@ -1397,6 +1397,7 @@ export function App() {
             onDeleteTenant={handleDeleteTenant}
             onRestoreTenantDb={handleRestoreTenantDb}
             onOpenSuperAdminCredentials={() => setIsChangePasswordOpen(true)}
+            authToken={authToken}
           />
         </main>
 
@@ -1536,6 +1537,7 @@ export function App() {
               onDeleteTenant={handleDeleteTenant}
               onRestoreTenantDb={handleRestoreTenantDb}
               onOpenSuperAdminCredentials={() => setIsChangePasswordOpen(true)}
+              authToken={authToken}
             />
           )}
 

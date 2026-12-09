@@ -1,6 +1,49 @@
 {
-  "updatedAt": "2026-11-20T22:35:37.540Z",
+  "updatedAt": "2026-12-09T01:50:11.729Z",
   "superAdminEmail": "admin@plataforma.com",
   "superAdminPassword": "admin2026",
-  "tenants": []
+  "tenants": [
+    {
+      "id": "a4r-359",
+      "name": "A4R",
+      "email": "cliente@a4r.com",
+      "password": "A4R2026!",
+      "status": "active",
+      "industry": "agency_b2b",
+      "currency": "USD",
+      "plan": "enterprise",
+      "modules": {
+        "inbox": true,
+        "pipeline": true,
+        "prospector": true,
+        "agentStudio": true,
+        "integrations": true
+      },
+      "monthlyFeeUsd": 299,
+      "billingStatus": "paid",
+      "nextBillingDate": "2027-01-08",
+      "adminNotes": "",
+      "createdAt": "2026-12-09T01:50:11.687Z",
+      "whiteLabel": {
+        "enabled": true,
+        "brandName": "A4R ARM",
+        "brandSubtitle": "Autonomous Relationship Management",
+        "accentColor": "#F59E0B"
+      }
+    }
+  ],
+  "invoices": [
+    {
+      "id": "inv-1796781011729",
+      "tenantId": "a4r-359",
+      "tenantName": "A4R",
+      "amountUsd": 299,
+      "concept": "Plan Enterprise · Mes Inicial",
+      "status": "paid",
+      "billingMonth": "2026-12",
+      "paymentMethod": "Transferencia",
+      "paidAt": "2026-12-09T01:50:11.729Z",
+      "createdAt": "2026-12-09T01:50:11.729Z"
+    }
+  ]
 }
