@@ -489,10 +489,6 @@ export const LiveInbox: React.FC<LiveInboxProps> = ({
               {[
                 { id: 'all', label: 'Todos' },
                 { id: 'whatsapp', label: 'WhatsApp' },
-                { id: 'meta_ads', label: 'Meta Ads' },
-                { id: 'google_ads', label: 'Google Ads' },
-                { id: 'instagram', label: 'Instagram' },
-                { id: 'tiktok', label: 'TikTok' },
                 { id: 'web', label: 'Web' }
               ].map((c) => (
                 <button

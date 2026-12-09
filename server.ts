@@ -1413,14 +1413,45 @@ async function executeArmAiAgent(
     };
     fallbackReply = `Con gusto, ${lead.fullName}. He pausado mi atención automática y pasé tu caso directamente a nuestro asesor comercial senior.`;
     dispatchExternalCrmWebhook(tenantDb, 'escalate_to_human', lead);
-  } else if (lower.includes('precio') || lower.includes('costo') || lower.includes('cuanto')) {
+  } else if (
+    lower.includes('precio') ||
+    lower.includes('costo') ||
+    lower.includes('cuanto') ||
+    lower.includes('cuánto') ||
+    lower.includes('catalogo') ||
+    lower.includes('catálogo') ||
+    lower.includes('servicio') ||
+    lower.includes('producto') ||
+    lower.includes('paquete') ||
+    lower.includes('plan') ||
+    lower.includes('propiedad')
+  ) {
     lead.crmStage = 'cualificando';
-    fallbackReply = `¡Hola ${lead.fullName}! En ${tenantSettings.agent.businessName} contamos con estas opciones: ${
-      tenantSettings.agent.catalogPricing.split('\n')[0] || 'Planes a medida'
-    }. ¿Qué presupuesto estimado tienes contemplado?`;
+    fallbackReply = `¡Con gusto, ${lead.fullName}! Aquí tienes nuestro catálogo y opciones en ${tenantSettings.agent.businessName}:\n\n${
+      tenantSettings.agent.catalogPricing || 'Planes a medida según tu necesidad.'
+    }\n\n¿Te gustaría agendar una cita o cotizar alguno en específico?`;
   } else {
+    // Check FAQ & Knowledge Base keyword matches before generic greeting
+    const words = lower.split(/[^a-záéíóúñ0-9]+/).filter((w) => w.length >= 4);
+    const matchedFaq = (tenantSettings.agent.faqList || []).find((f) =>
+      words.some(
+        (w) => f.question.toLowerCase().includes(w) || f.answer.toLowerCase().includes(w)
+      )
+    );
+    const matchedKb = (tenantSettings.agent.knowledgeBase || []).find((k) =>
+      words.some(
+        (w) => k.title.toLowerCase().includes(w) || k.content.toLowerCase().includes(w)
+      )
+    );
+
     lead.crmStage = 'cualificando';
-    fallbackReply = `¡Hola ${lead.fullName}! Qué gusto saludarte en ${tenantSettings.agent.businessName}. ¿Qué proyecto o servicio te interesa conocer hoy?`;
+    if (matchedKb && matchedKb.content.trim()) {
+      fallbackReply = `Sobre **${matchedKb.title}**:\n${matchedKb.content}`;
+    } else if (matchedFaq) {
+      fallbackReply = matchedFaq.answer;
+    } else {
+      fallbackReply = `¡Hola ${lead.fullName}! Qué gusto saludarte en ${tenantSettings.agent.businessName}. Puedo ayudarte con nuestro **catálogo y precios**, resolver dudas o **agendar una cita**. ¿Qué te gustaría consultar?`;
+    }
   }
 
   return {
