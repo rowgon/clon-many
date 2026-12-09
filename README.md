@@ -1,44 +1,83 @@
 # A4R ARM — Constructor Visual de Automatizaciones Omnicanal
 
-**A4R ARM** es un constructor visual de flujos conversacionales al estilo *ManyChat* combinado con un simulador de agendamiento y seguimiento comercial automatizado mediante **Google Gemini**, **Vertex AI** y **Voice AI**.
+**A4R ARM** es tu asistente comercial con inteligencia artificial. Recibe a los clientes que te escriben por WhatsApp, web o redes sociales, les responde en segundos, los califica y agenda citas en tu calendario — todo automáticamente, las 24 horas del día.
 
-Permite diseñar arquitecturas de conversión multicanal (WhatsApp, Instagram, Facebook Messenger, Web y Voz) y simular el recorrido completo del prospecto desde el primer clic en el anuncio hasta la cita agendada en el CRM.
-
----
-
-## ✨ Características Principales
-
-- **Arquitectura Visual por Nodos:** Lienzo interactivo con `@xyflow/react` para construir embudos de captación, calificación y seguimiento de 35 días.
-- **Integración con Google Gemini:** Respuestas dinámicas en tiempo real, análisis de intención del lead y calificación automática.
-- **Automatización de Citas y Llamadas:** Flujos híbridos que combinan mensajes de texto con llamadas de confirmación por IA de voz.
-- **Panel de Métricas y Simulación:** Visualización del estado de cada etapa del embudo y pruebas en vivo del asistente comercial.
-- **Video Promo & Recursos Integrados:** Incluye composición audiovisual promocional (`promo-reel-a4r`) y manual operativo completo.
+Ideal para equipos de ventas, agencias y negocios que quieren captar más clientes sin contratar más personal.
 
 ---
 
-## 🛠️ Stack Tecnológico
+## ¿Qué hace por ti?
 
-- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, `@xyflow/react`, Recharts, Lucide React.
-- **Backend:** Express + TypeScript (`server.ts`), SQLite (`better-sqlite3`).
-- **IA:** `@google/genai` (Google AI Studio / Gemini API).
-- **Contenedores:** `Dockerfile` y `docker-compose.yml` incluidos.
+| Función | ¿En qué te ayuda? |
+|---------|-------------------|
+| **Bandeja en Vivo** | Ve todos los chats de WhatsApp y web en un solo lugar. |
+| **IA conversacional** | Responde a los clientes en menos de 4 segundos, como si fuera una persona de tu equipo. |
+| **Cualificación automática** | La IA pregunta presupuesto, ciudad y necesidad antes de ofrecer una cita. |
+| **Agendamiento** | Reserva citas en tu calendario y las guarda en la ficha del cliente. |
+| **Tareas IA Plus** | La IA crea recordatorios automáticos (llamar a un cliente, enviar cotización, etc.). |
+| **Vista Gerencial** | Ve cuántos clientes tiene cada asesor, cuántas citas cerró y cuánto vendió. |
+| **Conexiones** | Conecta WhatsApp, chat de web, Instagram, Facebook y anuncios de Meta/Google. |
 
 ---
 
-## 🚀 Ejecución Rápida
+## 🚀 Empezar en 3 pasos
 
+### 1. Instalar
 ```bash
-# 1. Instalar dependencias
 npm install
+```
 
-# 2. Configurar variables de entorno
+### 2. Configurar
+```bash
 cp .env.example .env
+```
+Abre `.env` y rellena al menos `GEMINI_API_KEY` (para que el asistente IA funcione) y `APP_URL` (la dirección de tu plataforma).
 
-# 3. Levantar servidor de desarrollo
+### 3. Levantar
+```bash
+npm run dev
+```
+Tu plataforma estará lista en `http://localhost:3000`.
+
+---
+
+## 📊 Datos de demostración incluidos
+
+La plataforma trae un archivo de demostración con **8 clientes de ejemplo, 6 tareas y 5 reglas de automatización**. Cuando levantes el servidor por primera vez, se cargarán automáticamente para que puedas probar todo sin tener que escribir nada.
+
+Si quieres forzar la carga desde el navegador o terminal, usa:
+```bash
+curl -X POST http://localhost:3000/api/demo/seed \
+  -H 'Content-Type: application/json' \
+  -H 'x-tenant-id: default' \
+  -d '{"force": true}'
+```
+
+---
+
+## 📖 Manual de usuario
+
+¿Necesitas ayuda paso a paso? Lee el [`MANUAL_DEL_USUARIO_A4R.md`](./MANUAL_DEL_USUARIO_A4R.md). Está escrito en lenguaje sencillo y te guía desde el primer login hasta conectar WhatsApp y asignar clientes a tu equipo.
+
+---
+
+## 🛠️ Tecnología
+
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS
+- **Backend:** Express + TypeScript (`server.ts`)
+- **IA:** Google Gemini (`@google/genai`)
+- **Pruebas:** 16 tests automatizados que verifican tareas, leads, asignaciones y autenticación
+
+---
+
+## 📦 Despliegue rápido
+
+### Desarrollo
+```bash
 npm run dev
 ```
 
-Para construir y ejecutar en producción:
+### Producción
 ```bash
 npm run build:all
 npm start
@@ -46,9 +85,10 @@ npm start
 
 ---
 
-## 📚 Manual de Usuario
+## ¿Necesitas ayuda?
 
-Revisa el archivo [`MANUAL_DEL_USUARIO_A4R.md`](./MANUAL_DEL_USUARIO_A4R.md) incluido en el repositorio para conocer cómo conectar canales (Meta, LinkedIn, Web) y estructurar secuencias comerciales.
+Revisa el manual de usuario, o escríbenos a soporte con una captura de pantalla si algo no funciona.
 
 ---
-**Desarrollado por [Román González (gonrow.com)](https://gonrow.com)**
+
+Desarrollado por [Román González (gonrow.com)](https://gonrow.com)
