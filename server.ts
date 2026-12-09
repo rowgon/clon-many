@@ -4808,7 +4808,43 @@ async function startServer() {
     console.log(`• Mode: ${isProduction ? 'Production (static dist)' : 'Development (Vite middlewares)'}`);
     console.log(`• Master DB: ${MASTER_DB_PATH}`);
     console.log(`• Isolated Tenant DBs: ${TENANTS_DB_DIR}`);
+
+    // Auto-seed demo data for tenant 'default' on first boot (useful for deployments from git)
+    void autoSeedDemoData();
   });
+}
+
+/**
+ * Auto-seeds demo data into the 'default' tenant if it has no leads yet.
+ * Safe to run on every boot: it only seeds when the tenant is empty.
+ */
+async function autoSeedDemoData(): Promise<void> {
+  const tenantId = 'default';
+  const seedPath = path.join(__dirname, 'data', 'demo-seed.json');
+  try {
+    const raw = fs.readFileSync(seedPath, 'utf-8');
+    const seed = JSON.parse(raw);
+    const tDb = loadTenantDb(tenantId);
+    if (!tDb.leads || tDb.leads.length === 0) {
+      const adaptedSettings = { ...seed.settings, id: tenantId };
+      const adaptedLeads = (seed.leads || []).map((l: any) => ({ ...l, tenantId }));
+      const adaptedTasks = (seed.tasks || []).map((t: any) => ({ ...t, tenantId }));
+      tDb.settings = adaptedSettings;
+      tDb.leads = adaptedLeads;
+      tDb.messages = (seed.messages || []).map((m: any) => ({ ...m, tenantId }));
+      tDb.tasks = adaptedTasks;
+      tDb.taskRules = (seed.taskRules || []).map((r: any) => ({ ...r, tenantId }));
+      tDb.processedWebhookIds = (seed.processedWebhookIds || []).slice();
+      saveTenantDb(tenantId, tDb);
+      console.log(
+        `🌱 Demo seed loaded for tenant '${tenantId}': ${tDb.leads.length} leads, ${tDb.tasks!.length} tasks, ${tDb.taskRules!.length} rules`
+      );
+    } else {
+      console.log(`ℹ️  Tenant '${tenantId}' already has ${tDb.leads.length} leads; skipping demo seed.`);
+    }
+  } catch (err: any) {
+    console.warn('⚠️  Demo seed could not be loaded:', err.message);
+  }
 }
 
 export { app };
