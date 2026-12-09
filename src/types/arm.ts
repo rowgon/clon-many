@@ -304,6 +304,16 @@ export interface WidgetSettings {
   prefilledMessage: string;
 }
 
+export type WhatsAppProviderType = 'meta_cloud' | 'whatsapp_mcp_bridge' | 'custom_bridge' | 'simulated';
+
+export interface WhatsAppTransportSettings {
+  provider: WhatsAppProviderType;
+  bridgeUrl?: string;
+  bridgeToken?: string;
+  senderPhone?: string;
+  webhookSecret?: string;
+}
+
 export interface MetaSettings {
   phoneNumberId: string;
   wabaId: string;
@@ -338,6 +348,40 @@ export interface CalendarSettings {
   meetingDurationMinutes: number;
 }
 
+export interface KnowledgeArticle {
+  id: string;
+  title: string;
+  content: string;
+  tags?: string[];
+}
+
+export interface AgentKitSnapshot {
+  version: string;
+  generatedAt: string;
+  business: {
+    tenantId: string;
+    name: string;
+    brief: string;
+    catalogPricing: string;
+    tone: string;
+  };
+  prompts: {
+    agentName: string;
+    systemPrompt: string;
+    qualificationQuestions: string[];
+    customRules: string;
+    geminiModel: string;
+  };
+  knowledge: {
+    faqList: FaqItem[];
+    articles: KnowledgeArticle[];
+  };
+  memory: {
+    totalContacts: number;
+    activeConversations: number;
+  };
+}
+
 export interface AgentTraining {
   agentName: string;
   businessName: string;
@@ -348,6 +392,7 @@ export interface AgentTraining {
   qualificationQuestions: string[];
   customRules: string;
   geminiModel: string;
+  knowledgeBase?: KnowledgeArticle[];
 }
 
 export interface RoiMetrics {
@@ -367,6 +412,7 @@ export interface TenantSettings {
   whiteLabel?: WhiteLabelBranding;
   agent: AgentTraining;
   meta: MetaSettings;
+  whatsappTransport?: WhatsAppTransportSettings;
   ads: AdsIntegrationsSettings;
   widget: WidgetSettings;
   crm: ExternalCrmSettings;
@@ -418,6 +464,7 @@ export interface TenantDatabaseFile {
   outbox?: OutboxDraft[];
   tasks?: CrmTask[];
   taskRules?: TaskAutomationRule[];
+  processedWebhookIds?: string[];
 }
 
 export interface WebSignalObservation {

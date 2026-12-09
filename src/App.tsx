@@ -26,6 +26,7 @@ import {
   CrmStage,
   AgentTraining,
   MetaSettings,
+  WhatsAppTransportSettings,
   WidgetSettings,
   ExternalCrmSettings,
   CalendarSettings,
@@ -1028,6 +1029,15 @@ export function App() {
     alert('Credenciales de Meta guardadas en la base de datos independiente de este cliente.');
   };
 
+  const handleSaveWhatsAppTransport = async (whatsappTransport: WhatsAppTransportSettings) => {
+    setSettings((prev) => ({ ...prev, whatsappTransport }));
+    await fetch('/api/settings/whatsapp', {
+      method: 'POST',
+      headers: tenantHeaders(),
+      body: JSON.stringify(whatsappTransport)
+    });
+  };
+
   const handleSaveWidget = async (widget: WidgetSettings) => {
     setSettings({ ...settings, widget });
     await fetch('/api/settings/widget', {
@@ -1594,6 +1604,7 @@ export function App() {
             <IntegrationsHub
               settings={settings}
               onSaveMeta={handleSaveMeta}
+              onSaveWhatsAppTransport={handleSaveWhatsAppTransport}
               onSaveAds={handleSaveAds}
               onSaveWidget={handleSaveWidget}
               onSaveCrm={handleSaveCrm}

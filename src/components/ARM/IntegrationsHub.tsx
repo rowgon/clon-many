@@ -24,6 +24,8 @@ import {
 import { 
   TenantSettings, 
   MetaSettings, 
+  WhatsAppTransportSettings,
+  WhatsAppProviderType,
   WidgetSettings, 
   ExternalCrmSettings, 
   CalendarSettings,
@@ -38,6 +40,7 @@ import { FollowUpDripManager } from './FollowUpDripManager';
 interface IntegrationsHubProps {
   settings: TenantSettings;
   onSaveMeta: (meta: MetaSettings) => Promise<void>;
+  onSaveWhatsAppTransport?: (transport: WhatsAppTransportSettings) => Promise<void>;
   onSaveAds?: (ads: AdsIntegrationsSettings) => Promise<void>;
   onSaveWidget: (widget: WidgetSettings) => Promise<void>;
   onSaveCrm: (crm: ExternalCrmSettings) => Promise<void>;
@@ -67,6 +70,7 @@ type IntegrationTab =
 export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   settings,
   onSaveMeta,
+  onSaveWhatsAppTransport,
   onSaveAds,
   onSaveWidget,
   onSaveCrm,
@@ -125,6 +129,18 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
   const [metaCopied, setMetaCopied] = useState<string | null>(null);
   const [isSavingMeta, setIsSavingMeta] = useState(false);
 
+  const [transportForm, setTransportForm] = useState<WhatsAppTransportSettings>(
+    settings.whatsappTransport || {
+      provider: 'whatsapp_mcp_bridge',
+      bridgeUrl: 'http://localhost:8080',
+      bridgeToken: '',
+      senderPhone: '',
+      webhookSecret: ''
+    }
+  );
+  const [isSavingTransport, setIsSavingTransport] = useState(false);
+  const [transportSaved, setTransportSaved] = useState(false);
+
   const [widgetForm, setWidgetForm] = useState<WidgetSettings>(settings.widget);
   const [widgetCopied, setWidgetCopied] = useState(false);
   const [isSavingWidget, setIsSavingWidget] = useState(false);
@@ -138,6 +154,7 @@ export const IntegrationsHub: React.FC<IntegrationsHubProps> = ({
 
   const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://tudominio.com';
   const webhookCallbackUrl = `${originUrl}/api/webhook/meta`;
+  const genericWhatsAppWebhookUrl = `${originUrl}/api/webhook/whatsapp/${settings.id}`;
   const metaAdsWebhookUrl = `${originUrl}/api/webhook/meta-ads`;
   const googleAdsWebhookUrl = `${originUrl}/api/webhook/google-ads`;
   const tiktokAdsWebhookUrl = `${originUrl}/api/webhook/tiktok-ads`;
@@ -439,9 +456,151 @@ document.getElementById('arm-embed-form').addEventListener('submit', async funct
         {/* Right Column: Active Connector Configuration */}
         <div className="lg:col-span-8">
           
-          {/* 1. META & WHATSAPP OFFICIAL */}
+          {/* 1. WHATSAPP TRANSPORT & META */}
           {activeTab === 'meta' && (
-            <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-6">
+            <div className="space-y-6">
+              {/* Non-Meta WhatsApp Bridge Configurator */}
+              <div className="p-6 rounded-xl border border-indigo-500/30 bg-white dark:bg-[#111722] space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-indigo-500" />
+                      <span>Transporte WhatsApp Desacoplado (Sin API Oficial de Meta)</span>
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Opera tu bot con <code className="font-mono">whatsapp-mcp</code> (puente Go), un webhook HTTP propio o modo simulado, sin depender de Meta Cloud API.
+                    </p>
+                  </div>
+                  {transportSaved && (
+                    <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Transporte guardado</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {(
+                    [
+                      { id: 'whatsapp_mcp_bridge', label: 'whatsapp-mcp (Go)', desc: 'Puente Go en :8080' },
+                      { id: 'custom_bridge', label: 'Webhook / Bridge Propio', desc: 'HTTP POST genérico' },
+                      { id: 'simulated', label: 'Modo Simulado', desc: 'Pruebas locales sin red' },
+                      { id: 'meta_cloud', label: 'Meta Cloud API', desc: 'API oficial de Meta' }
+                    ] as Array<{ id: WhatsAppProviderType; label: string; desc: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setTransportForm((prev) => ({
+                          ...prev,
+                          provider: opt.id,
+                          bridgeUrl:
+                            opt.id === 'whatsapp_mcp_bridge' && !prev.bridgeUrl
+                              ? 'http://localhost:8080'
+                              : prev.bridgeUrl
+                        }))
+                      }
+                      className={`p-3 rounded-xl border text-left transition-all ${
+                        transportForm.provider === opt.id
+                          ? 'border-indigo-500 bg-indigo-500/10'
+                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161F30]'
+                      }`}
+                    >
+                      <div className="font-bold text-xs text-slate-900 dark:text-white">{opt.label}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{opt.desc}</div>
+                    </button>
+                  ))}
+                </div>
+
+                {(transportForm.provider === 'whatsapp_mcp_bridge' ||
+                  transportForm.provider === 'custom_bridge') && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                        URL del Puente Saliente ({transportForm.provider === 'whatsapp_mcp_bridge' ? 'whatsapp-mcp' : 'Webhook HTTP'})
+                      </label>
+                      <input
+                        type="text"
+                        value={transportForm.bridgeUrl || ''}
+                        onChange={(e) => setTransportForm({ ...transportForm, bridgeUrl: e.target.value })}
+                        placeholder="http://localhost:8080"
+                        className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                        Token / Bearer del Puente (opcional)
+                      </label>
+                      <input
+                        type="password"
+                        value={transportForm.bridgeToken || ''}
+                        onChange={(e) => setTransportForm({ ...transportForm, bridgeToken: e.target.value })}
+                        placeholder="WHATSAPP_BRIDGE_TOKEN"
+                        className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                    <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Webhook Entrante Genérico (para tu puente)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={genericWhatsAppWebhookUrl}
+                        className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-800 font-mono text-slate-800 dark:text-slate-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(genericWhatsAppWebhookUrl, 'wa_generic_url')}
+                        className="px-2.5 py-1.5 rounded-md bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-xs font-semibold transition-all flex items-center gap-1 shrink-0"
+                      >
+                        {metaCopied === 'wa_generic_url' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{metaCopied === 'wa_generic_url' ? 'Copiado' : 'Copiar'}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+                      Secret del Webhook Entrante (opcional: header <code className="font-mono">x-webhook-token</code>)
+                    </label>
+                    <input
+                      type="password"
+                      value={transportForm.webhookSecret || ''}
+                      onChange={(e) => setTransportForm({ ...transportForm, webhookSecret: e.target.value })}
+                      placeholder="Opcional: protege /api/webhook/whatsapp"
+                      className="w-full px-3 py-2 rounded-lg border text-xs bg-slate-50 dark:bg-[#161F30] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                {onSaveWhatsAppTransport && (
+                  <button
+                    type="button"
+                    disabled={isSavingTransport}
+                    onClick={async () => {
+                      setIsSavingTransport(true);
+                      try {
+                        await onSaveWhatsAppTransport(transportForm);
+                        setTransportSaved(true);
+                        setTimeout(() => setTransportSaved(false), 2500);
+                      } finally {
+                        setIsSavingTransport(false);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all"
+                  >
+                    {isSavingTransport ? 'Guardando...' : 'Guardar Transporte WhatsApp'}
+                  </button>
+                )}
+              </div>
+
+              <div className="p-6 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-6">
               <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-900 dark:text-emerald-200">
                 <h3 className="font-bold flex items-center gap-1.5 mb-1">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -543,6 +702,7 @@ document.getElementById('arm-embed-form').addEventListener('submit', async funct
                   {isSavingMeta ? 'Guardando...' : 'Guardar Credenciales Meta'}
                 </button>
               </form>
+              </div>
             </div>
           )}
 

@@ -32,7 +32,10 @@ import type {
   TenantSubUser,
   CrmTask,
   TaskAutomationRule,
-  TaskTriggerEvent
+  TaskTriggerEvent,
+  AgentKitSnapshot,
+  WhatsAppProviderType,
+  WhatsAppTransportSettings
 } from './src/types/arm.ts';
 import { PLAN_PRESETS } from './src/types/arm.ts';
 
@@ -898,19 +901,19 @@ async function dispatchMetaWhatsAppMessage(
   tenantDb: TenantDatabaseFile,
   toPhone: string,
   text: string
-) {
+): Promise<{ ok: boolean; detail?: string }> {
   const token = tenantDb.settings.meta.accessToken || process.env.META_ACCESS_TOKEN;
   const phoneNumberId =
     tenantDb.settings.meta.phoneNumberId || process.env.META_PHONE_NUMBER_ID;
 
   if (!token || !phoneNumberId || !toPhone || toPhone.startsWith('demo-')) {
-    return;
+    return { ok: false, detail: 'Meta credentials or recipient missing' };
   }
 
   const cleanPhone = toPhone.replace(/[^0-9]/g, '');
 
   try {
-    await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
+    const resp = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -924,8 +927,108 @@ async function dispatchMetaWhatsAppMessage(
         text: { preview_url: false, body: text }
       })
     });
+    return { ok: resp.ok, detail: `Meta HTTP ${resp.status}` };
   } catch (err: any) {
     console.error('[Meta Cloud API] Error sending WhatsApp message:', err.message);
+    return { ok: false, detail: err.message };
+  }
+}
+
+function resolveWhatsAppTransport(tenantDb: TenantDatabaseFile): WhatsAppTransportSettings {
+  const saved = tenantDb.settings.whatsappTransport;
+  const envProvider = process.env.WHATSAPP_PROVIDER as WhatsAppProviderType | undefined;
+  const envBridgeUrl = process.env.WHATSAPP_BRIDGE_URL;
+  const envBridgeToken = process.env.WHATSAPP_BRIDGE_TOKEN;
+  const envWebhookSecret = process.env.WHATSAPP_WEBHOOK_SECRET;
+
+  const hasMetaCreds = Boolean(
+    (tenantDb.settings.meta?.accessToken || process.env.META_ACCESS_TOKEN) &&
+      (tenantDb.settings.meta?.phoneNumberId || process.env.META_PHONE_NUMBER_ID)
+  );
+
+  const provider: WhatsAppProviderType =
+    saved?.provider ||
+    envProvider ||
+    (envBridgeUrl ? 'whatsapp_mcp_bridge' : hasMetaCreds ? 'meta_cloud' : 'simulated');
+
+  return {
+    provider,
+    bridgeUrl:
+      saved?.bridgeUrl ||
+      envBridgeUrl ||
+      (provider === 'whatsapp_mcp_bridge' ? 'http://localhost:8080' : ''),
+    bridgeToken: saved?.bridgeToken || envBridgeToken || '',
+    senderPhone: saved?.senderPhone || '',
+    webhookSecret: saved?.webhookSecret || envWebhookSecret || ''
+  };
+}
+
+// Decoupled WhatsApp Transport Layer (whatsapp-mcp, custom HTTP bridge, simulated, or Meta Cloud API)
+async function dispatchWhatsAppMessage(
+  tenantDb: TenantDatabaseFile,
+  toPhone: string,
+  text: string
+): Promise<{ ok: boolean; provider: WhatsAppProviderType; detail?: string }> {
+  const transport = resolveWhatsAppTransport(tenantDb);
+  if (!toPhone || toPhone.startsWith('demo-')) {
+    return { ok: false, provider: transport.provider, detail: 'Demo or empty recipient skipped' };
+  }
+
+  const cleanPhone = toPhone.replace(/[^0-9]/g, '');
+
+  if (transport.provider === 'simulated') {
+    console.log(`[WhatsApp Simulated] (${tenantDb.tenantId}) -> ${toPhone}: ${text}`);
+    return { ok: true, provider: 'simulated', detail: 'Logged in simulated mode' };
+  }
+
+  if (transport.provider === 'meta_cloud') {
+    const metaRes = await dispatchMetaWhatsAppMessage(tenantDb, toPhone, text);
+    return { ok: metaRes.ok, provider: 'meta_cloud', detail: metaRes.detail };
+  }
+
+  const bridgeUrl = (transport.bridgeUrl || '').trim().replace(/\/$/, '');
+  if (!bridgeUrl) {
+    console.warn(`[WhatsApp ${transport.provider}] Bridge URL not configured for tenant ${tenantDb.tenantId}`);
+    return { ok: false, provider: transport.provider, detail: 'Bridge URL not configured' };
+  }
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (transport.bridgeToken) {
+    headers['Authorization'] = `Bearer ${transport.bridgeToken}`;
+    headers['X-Bridge-Token'] = transport.bridgeToken;
+  }
+
+  try {
+    if (transport.provider === 'whatsapp_mcp_bridge') {
+      const targetUrl = bridgeUrl.endsWith('/api/send') ? bridgeUrl : `${bridgeUrl}/api/send`;
+      const resp = await fetch(targetUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          recipient: cleanPhone,
+          message: text
+        })
+      });
+      return { ok: resp.ok, provider: 'whatsapp_mcp_bridge', detail: `HTTP ${resp.status}` };
+    }
+
+    // custom_bridge
+    const resp = await fetch(bridgeUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        tenantId: tenantDb.tenantId,
+        to: toPhone,
+        phone: cleanPhone,
+        senderPhone: transport.senderPhone || undefined,
+        message: text,
+        text
+      })
+    });
+    return { ok: resp.ok, provider: 'custom_bridge', detail: `HTTP ${resp.status}` };
+  } catch (err: any) {
+    console.error(`[WhatsApp ${transport.provider}] Dispatch error:`, err?.message || err);
+    return { ok: false, provider: transport.provider, detail: err?.message || 'Network error' };
   }
 }
 
@@ -995,6 +1098,80 @@ const escalateToHumanDeclaration = {
   }
 };
 
+function buildAgentSystemPrompt(
+  tenantDb: TenantDatabaseFile,
+  channel: ChannelType = 'whatsapp'
+): string {
+  const tenantSettings = tenantDb.settings;
+  const now = new Date();
+  const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const todayStr = `${now.toISOString().split('T')[0]} (${dayNames[now.getDay()]})`;
+  const tomorrowDate = new Date(now.getTime() + 86400000);
+  const tomorrowStr = `${tomorrowDate.toISOString().split('T')[0]} (${dayNames[tomorrowDate.getDay()]})`;
+
+  const faqFormatted = (tenantSettings.agent.faqList || [])
+    .map((f, idx) => `P${idx + 1}: ${f.question}\nR${idx + 1}: ${f.answer}`)
+    .join('\n\n');
+
+  const kbFormatted = (tenantSettings.agent.knowledgeBase || [])
+    .map((article, idx) => `ARTÍCULO ${idx + 1} - ${article.title}:\n${article.content}`)
+    .join('\n\n');
+
+  return `Eres ${tenantSettings.agent.agentName}, el Agente de Inteligencia Artificial Comercial y ARM de ${tenantSettings.agent.businessName}.
+Tono de comunicación: ${tenantSettings.agent.tone || 'consultivo'}.
+
+CONTEXTO Y BRIEF DE LA EMPRESA:
+${tenantSettings.agent.companyBrief}
+
+CATÁLOGO Y PRECIOS:
+${tenantSettings.agent.catalogPricing}
+
+PREGUNTAS FRECUENTES OFICIALES (FAQs):
+${faqFormatted || 'Sin FAQs adicionales.'}
+
+BASE DE CONOCIMIENTO (GROUNDING):
+${kbFormatted || 'Sin artículos adicionales.'}
+
+CUALIFICACIÓN CONVERSACIONAL (Haz preguntas naturales una a una):
+${(tenantSettings.agent.qualificationQuestions || []).map((q, i) => `   ${i + 1}. ${q}`).join('\n')}
+
+REGLAS PERSONALIZADAS:
+${tenantSettings.agent.customRules}
+
+FECHA ACTUAL: ${todayStr}. Mañana es ${tomorrowStr}. Canal: ${channel}.`;
+}
+
+function buildAgentKitConfig(tenantDb: TenantDatabaseFile): AgentKitSnapshot {
+  const agent = tenantDb.settings.agent;
+  const activeConvoLeadIds = new Set(tenantDb.messages.map((m) => m.leadId));
+  return {
+    version: '1.0',
+    generatedAt: new Date().toISOString(),
+    business: {
+      tenantId: tenantDb.tenantId,
+      name: agent.businessName,
+      brief: agent.companyBrief,
+      catalogPricing: agent.catalogPricing,
+      tone: agent.tone
+    },
+    prompts: {
+      agentName: agent.agentName,
+      systemPrompt: buildAgentSystemPrompt(tenantDb, 'whatsapp'),
+      qualificationQuestions: agent.qualificationQuestions || [],
+      customRules: agent.customRules || '',
+      geminiModel: agent.geminiModel || 'gemini-2.5-flash'
+    },
+    knowledge: {
+      faqList: agent.faqList || [],
+      articles: agent.knowledgeBase || []
+    },
+    memory: {
+      totalContacts: tenantDb.leads.length,
+      activeConversations: activeConvoLeadIds.size
+    }
+  };
+}
+
 async function executeArmAiAgent(
   tenantDb: TenantDatabaseFile,
   lead: Lead,
@@ -1007,34 +1184,29 @@ async function executeArmAiAgent(
 }> {
   const tenantSettings = tenantDb.settings;
   const startTime = Date.now();
-  const now = new Date();
-  const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-  const todayStr = `${now.toISOString().split('T')[0]} (${dayNames[now.getDay()]})`;
-  const tomorrowDate = new Date(now.getTime() + 86400000);
-  const tomorrowStr = `${tomorrowDate.toISOString().split('T')[0]} (${dayNames[tomorrowDate.getDay()]})`;
+  const tomorrowDate = new Date(Date.now() + 86400000);
+  const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
 
-  const faqFormatted = (tenantSettings.agent.faqList || [])
-    .map((f, idx) => `P${idx + 1}: ${f.question}\nR${idx + 1}: ${f.answer}`)
-    .join('\n\n');
+  const systemInstruction = buildAgentSystemPrompt(tenantDb, channel);
 
-  const systemInstruction = `Eres ${tenantSettings.agent.agentName}, el Agente de Inteligencia Artificial Comercial y ARM de ${tenantSettings.agent.businessName}.
+  // Build recent per-contact conversation memory (AgentKit style), avoiding duplicate trailing message
+  const leadHistory = tenantDb.messages.filter((m) => m.leadId === lead.id);
+  const previousMessages =
+    leadHistory.length > 0 &&
+    leadHistory[leadHistory.length - 1].role === 'user' &&
+    leadHistory[leadHistory.length - 1].text === incomingText
+      ? leadHistory.slice(0, -1)
+      : leadHistory;
 
-CONTEXTO Y BRIEF DE LA EMPRESA:
-${tenantSettings.agent.companyBrief}
+  const historyContents = previousMessages.slice(-12).map((m) => ({
+    role: m.role === 'user' ? ('user' as const) : ('model' as const),
+    parts: [{ text: m.text }]
+  }));
 
-CATÁLOGO Y PRECIOS:
-${tenantSettings.agent.catalogPricing}
-
-PREGUNTAS FRECUENTES OFICIALES (FAQs):
-${faqFormatted}
-
-CUALIFICACIÓN CONVERSACIONAL (Haz preguntas naturales una a una):
-${tenantSettings.agent.qualificationQuestions.map((q, i) => `   ${i + 1}. ${q}`).join('\n')}
-
-REGLAS PERSONALIZADAS:
-${tenantSettings.agent.customRules}
-
-FECHA ACTUAL: ${todayStr}. Mañana es ${tomorrowStr}. Canal: ${channel}.`;
+  const conversationContents = [
+    ...historyContents,
+    { role: 'user' as const, parts: [{ text: incomingText }] }
+  ];
 
   const ai = getGeminiClient();
 
@@ -1043,7 +1215,7 @@ FECHA ACTUAL: ${todayStr}. Mañana es ${tomorrowStr}. Canal: ${channel}.`;
       const modelName = tenantSettings.agent.geminiModel || 'gemini-2.5-flash';
       const response = await ai.models.generateContent({
         model: modelName,
-        contents: [{ role: 'user', parts: [{ text: incomingText }] }],
+        contents: conversationContents,
         config: {
           systemInstruction,
           tools: [
@@ -1073,7 +1245,7 @@ FECHA ACTUAL: ${todayStr}. Mañana es ${tomorrowStr}. Canal: ${channel}.`;
           const secondTurn = await ai.models.generateContent({
             model: modelName,
             contents: [
-              { role: 'user', parts: [{ text: incomingText }] },
+              ...conversationContents,
               { role: 'model', parts: [{ functionCall: call }] },
               {
                 role: 'user',
@@ -1123,7 +1295,7 @@ FECHA ACTUAL: ${todayStr}. Mañana es ${tomorrowStr}. Canal: ${channel}.`;
           const secondTurn = await ai.models.generateContent({
             model: modelName,
             contents: [
-              { role: 'user', parts: [{ text: incomingText }] },
+              ...conversationContents,
               { role: 'model', parts: [{ functionCall: call }] },
               {
                 role: 'user',
@@ -1722,7 +1894,10 @@ app.get('/api/state', (req: Request, res: Response) => {
     saveTenantDb(tenantId, tDb);
   }
   res.json({
-    settings: tDb.settings,
+    settings: {
+      ...tDb.settings,
+      whatsappTransport: resolveWhatsAppTransport(tDb)
+    },
     leads: tDb.leads,
     messages: tDb.messages
   });
@@ -1735,15 +1910,44 @@ app.post('/api/settings/agent', (req: Request, res: Response) => {
   if (agent) tDb.settings.agent = agent;
   if (apiKey) process.env.GEMINI_API_KEY = apiKey;
   saveTenantDb(tenantId, tDb);
-  res.json({ success: true, agent: tDb.settings.agent });
+  res.json({ success: true, agent: tDb.settings.agent, agentKit: buildAgentKitConfig(tDb) });
+});
+
+app.get('/api/agent/agentkit', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  res.json({ success: true, agentKit: buildAgentKitConfig(tDb) });
+});
+
+app.post('/api/settings/whatsapp', (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const current = resolveWhatsAppTransport(tDb);
+  tDb.settings.whatsappTransport = {
+    ...current,
+    ...req.body
+  };
+  saveTenantDb(tenantId, tDb);
+  res.json({ success: true, whatsappTransport: tDb.settings.whatsappTransport });
 });
 
 app.post('/api/settings/meta', (req: Request, res: Response) => {
   const tenantId = resolveTenantIdFromRequest(req);
   const tDb = loadTenantDb(tenantId);
-  tDb.settings.meta = { ...tDb.settings.meta, ...req.body };
+  const { whatsappTransport, ...metaFields } = req.body || {};
+  tDb.settings.meta = { ...tDb.settings.meta, ...metaFields };
+  if (whatsappTransport) {
+    tDb.settings.whatsappTransport = {
+      ...resolveWhatsAppTransport(tDb),
+      ...whatsappTransport
+    };
+  }
   saveTenantDb(tenantId, tDb);
-  res.json({ success: true, meta: tDb.settings.meta });
+  res.json({
+    success: true,
+    meta: tDb.settings.meta,
+    whatsappTransport: tDb.settings.whatsappTransport
+  });
 });
 
 app.post('/api/settings/widget', (req: Request, res: Response) => {
@@ -1880,7 +2084,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   saveTenantDb(tenantId, tDb);
 
   if (channel === 'whatsapp') {
-    dispatchMetaWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
+    dispatchWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
   }
 
   res.json({
@@ -1917,7 +2121,7 @@ app.post('/api/chat/reply', (req: Request, res: Response) => {
   saveTenantDb(tenantId, tDb);
 
   if (lead.channel === 'whatsapp') {
-    dispatchMetaWhatsAppMessage(tDb, lead.phone, text);
+    dispatchWhatsAppMessage(tDb, lead.phone, text);
   }
 
   res.json({ success: true, message: msg });
@@ -2302,7 +2506,7 @@ app.post('/api/followup/run-check', (req: Request, res: Response) => {
       };
 
       if (lead.channel === 'whatsapp') {
-        dispatchMetaWhatsAppMessage(tDb, lead.phone, interpolatedText);
+        dispatchWhatsAppMessage(tDb, lead.phone, interpolatedText);
       }
 
       reactivatedLeads.push({
@@ -2372,7 +2576,7 @@ app.post(['/api/leads/ingest', '/api/leads/ingest/:tenantId'], async (req: Reque
   }
 
   const welcomeText = `¡Hola ${lead.fullName}! Recibimos tu solicitud en ${tDb.settings.agent.businessName}. ¿En qué horario te gustaría agendar una llamada breve?`;
-  dispatchMetaWhatsAppMessage(tDb, lead.phone, welcomeText);
+  dispatchWhatsAppMessage(tDb, lead.phone, welcomeText);
 
   res.json({ success: true, lead });
 });
@@ -2582,13 +2786,131 @@ app.post(['/api/webhook/meta', '/api/webhook/meta/:tenantId'], async (req: Reque
           channel: 'whatsapp',
           toolCall: aiResult.toolCall
         });
-        dispatchMetaWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
+        dispatchWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
       }
       saveTenantDb(tenantId, tDb);
     }
   } catch (err: any) {
     console.error('[Meta Webhook] Error processing event:', err.message);
   }
+});
+
+// Generic Non-Meta WhatsApp Incoming Webhook (whatsapp-mcp / custom HTTP bridge)
+app.post(['/api/webhook/whatsapp', '/api/webhook/whatsapp/:tenantId'], async (req: Request, res: Response) => {
+  const tenantId = resolveTenantIdFromRequest(req);
+  const tDb = loadTenantDb(tenantId);
+  const transport = resolveWhatsAppTransport(tDb);
+
+  // Optional webhook secret verification when configured
+  if (transport.webhookSecret) {
+    const providedSecret =
+      String(req.headers['x-webhook-token'] || req.headers['x-bridge-token'] || req.query.token || '');
+    if (providedSecret !== transport.webhookSecret) {
+      res.status(401).json({ success: false, error: 'Invalid webhook secret' });
+      return;
+    }
+  }
+
+  const body = req.body || {};
+  if (body.fromMe === true || body.isFromMe === true) {
+    res.json({ success: true, ignored: true, reason: 'outbound_echo' });
+    return;
+  }
+
+  const rawFrom = String(
+    body.from || body.phone || body.sender || body.chat_jid || body.chatJid || ''
+  ).trim();
+  const cleanPhone = rawFrom.replace(/@(s\.whatsapp\.net|c\.us|lid)$/i, '').replace(/[^0-9]/g, '');
+  const text = String(body.text || body.body || body.message || body.content || '').trim();
+  const contactName = String(body.name || body.pushName || body.senderName || 'Usuario WhatsApp').trim();
+  const messageId = String(body.messageId || body.id || body.eventId || '').trim();
+
+  if (!cleanPhone || !text) {
+    res.status(400).json({
+      success: false,
+      error: 'from/phone and text/message are required'
+    });
+    return;
+  }
+
+  // Event/message deduplication
+  if (messageId) {
+    const seen = tDb.processedWebhookIds || [];
+    if (seen.includes(messageId)) {
+      res.json({ success: true, deduplicated: true, messageId });
+      return;
+    }
+    tDb.processedWebhookIds = [...seen.slice(-499), messageId];
+  }
+
+  let lead = tDb.leads.find((l) => l.phone.replace(/[^0-9]/g, '') === cleanPhone);
+  if (!lead) {
+    lead = {
+      id: `lead-${Date.now()}`,
+      tenantId,
+      fullName: contactName,
+      phone: `+${cleanPhone}`,
+      email: 'whatsapp@prospecto.com',
+      channel: 'whatsapp',
+      crmStage: 'nuevo',
+      qualification: {},
+      appointment: null,
+      aiPaused: false,
+      crmSynced: false,
+      lastMessageText: text,
+      lastMessageAt: new Date().toISOString(),
+      createdAt: new Date().toISOString()
+    };
+    tDb.leads.unshift(lead);
+    triggerTaskAutomations(tDb, 'lead_created', lead);
+  } else {
+    lead.lastMessageText = text;
+    lead.lastMessageAt = new Date().toISOString();
+    if (lead.followUpStatus) {
+      lead.followUpStatus.paused = true;
+      lead.followUpStatus.completed = true;
+    }
+  }
+
+  const userMsg: ChatMessage = {
+    id: messageId ? `wa-${messageId}` : `msg-${Date.now()}`,
+    leadId: lead.id,
+    role: 'user',
+    text,
+    timestamp: new Date().toISOString(),
+    channel: 'whatsapp'
+  };
+  tDb.messages.push(userMsg);
+
+  let aiReplyText: string | null = null;
+  let dispatchResult: { ok: boolean; provider: WhatsAppProviderType; detail?: string } | null = null;
+
+  if (!lead.aiPaused) {
+    const aiResult = await executeArmAiAgent(tDb, lead, text, 'whatsapp');
+    aiReplyText = aiResult.replyText;
+    const aiMsg: ChatMessage = {
+      id: `msg-${Date.now() + 1}`,
+      leadId: lead.id,
+      role: 'assistant',
+      text: aiResult.replyText,
+      timestamp: new Date().toISOString(),
+      channel: 'whatsapp',
+      toolCall: aiResult.toolCall
+    };
+    tDb.messages.push(aiMsg);
+    lead.lastMessageText = aiResult.replyText;
+    lead.lastMessageAt = aiMsg.timestamp;
+    dispatchResult = await dispatchWhatsAppMessage(tDb, lead.phone, aiResult.replyText);
+  }
+
+  saveTenantDb(tenantId, tDb);
+  res.json({
+    success: true,
+    leadId: lead.id,
+    paused: lead.aiPaused,
+    replyText: aiReplyText,
+    dispatch: dispatchResult
+  });
 });
 
 app.post('/api/integrations/test-webhook', async (req: Request, res: Response) => {

@@ -18,9 +18,15 @@ import {
   Eye,
   Mic,
   Plus,
-  Trash2
+  Trash2,
+  Database,
+  Code2,
+  Copy,
+  Check,
+  Download,
+  X
 } from 'lucide-react';
-import { AgentTraining, TenantSettings } from '../../types/arm';
+import { AgentTraining, TenantSettings, KnowledgeArticle } from '../../types/arm';
 
 const PLAYBOOKS = [
   {
@@ -153,6 +159,45 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
   const [sandboxInput, setSandboxInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
   const [lastLatency, setLastLatency] = useState<number | null>(null);
+  const [showAgentKitModal, setShowAgentKitModal] = useState(false);
+  const [agentKitCopied, setAgentKitCopied] = useState(false);
+
+  const knowledgeArticles: KnowledgeArticle[] = agentForm.knowledgeBase || [];
+
+  const buildLocalAgentKitJson = () => {
+    const kbText = knowledgeArticles
+      .map((a, idx) => `ARTÍCULO ${idx + 1} - ${a.title}:\n${a.content}`)
+      .join('\n\n');
+    const faqText = (agentForm.faqList || [])
+      .map((f, idx) => `P${idx + 1}: ${f.question}\nR${idx + 1}: ${f.answer}`)
+      .join('\n\n');
+
+    return JSON.stringify(
+      {
+        version: '1.0',
+        business: {
+          tenantId: settings.id,
+          name: agentForm.businessName,
+          brief: agentForm.companyBrief,
+          catalogPricing: agentForm.catalogPricing,
+          tone: agentForm.tone
+        },
+        prompts: {
+          agentName: agentForm.agentName,
+          geminiModel: agentForm.geminiModel || 'gemini-2.5-flash',
+          qualificationQuestions: agentForm.qualificationQuestions,
+          customRules: agentForm.customRules,
+          systemPromptPreview: `Eres ${agentForm.agentName} de ${agentForm.businessName}.\n\nBRIEF:\n${agentForm.companyBrief}\n\nCATÁLOGO:\n${agentForm.catalogPricing}\n\nFAQs:\n${faqText}\n\nBASE DE CONOCIMIENTO:\n${kbText}`
+        },
+        knowledge: {
+          faqList: agentForm.faqList,
+          articles: knowledgeArticles
+        }
+      },
+      null,
+      2
+    );
+  };
 
   const applyPlaybook = (pb: (typeof PLAYBOOKS)[0]) => {
     setActivePlaybookId(pb.id);
@@ -229,13 +274,21 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {saveSuccess && (
             <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
               <span>Entrenamiento guardado</span>
             </span>
           )}
+          <button
+            type="button"
+            onClick={() => setShowAgentKitModal(true)}
+            className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#161F30] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Code2 className="w-3.5 h-3.5 text-indigo-500" />
+            <span>Exportar / Ver AgentKit</span>
+          </button>
           <button
             onClick={handleSave}
             disabled={isSaving}
@@ -550,6 +603,96 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
             </div>
           </div>
 
+          {/* Section 5: Knowledge Base (AgentKit Grounding) */}
+          <div className="p-5 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#111722] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-center gap-2">
+                <Database className="w-4 h-4 text-indigo-500" />
+                <div>
+                  <h3 className="font-bold text-xs text-slate-900 dark:text-white">
+                    Base de Conocimiento (Grounding AgentKit)
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Artículos, políticas, garantías o fichas técnicas que el bot usa en WhatsApp y el simulador.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setAgentForm({
+                    ...agentForm,
+                    knowledgeBase: [
+                      ...knowledgeArticles,
+                      {
+                        id: `kb-${Date.now()}`,
+                        title: 'Nuevo Documento / Política',
+                        content: ''
+                      }
+                    ]
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-semibold text-xs border border-indigo-500/20 flex items-center gap-1 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Añadir Artículo</span>
+              </button>
+            </div>
+
+            {knowledgeArticles.length === 0 ? (
+              <p className="text-xs text-slate-400 italic py-2">
+                Aún no hay artículos adicionales. Haz clic en &ldquo;Añadir Artículo&rdquo; para cargar información detallada del negocio.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {knowledgeArticles.map((article, idx) => (
+                  <div
+                    key={article.id}
+                    className="p-3 rounded-lg bg-slate-50 dark:bg-[#161F30] border border-slate-200/80 dark:border-slate-800 space-y-2"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={article.title}
+                        onChange={(e) => {
+                          const updated = [...knowledgeArticles];
+                          updated[idx] = { ...updated[idx], title: e.target.value };
+                          setAgentForm({ ...agentForm, knowledgeBase: updated });
+                        }}
+                        placeholder="Título del artículo (ej. Políticas de Envío o Financiamiento)"
+                        className="flex-1 px-2.5 py-1.5 rounded-md border text-xs font-semibold bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAgentForm({
+                            ...agentForm,
+                            knowledgeBase: knowledgeArticles.filter((a) => a.id !== article.id)
+                          })
+                        }
+                        className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors"
+                        title="Eliminar artículo"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={article.content}
+                      onChange={(e) => {
+                        const updated = [...knowledgeArticles];
+                        updated[idx] = { ...updated[idx], content: e.target.value };
+                        setAgentForm({ ...agentForm, knowledgeBase: updated });
+                      }}
+                      placeholder="Contenido detallado que el agente consultará al responder..."
+                      className="w-full px-2.5 py-1.5 rounded-md border text-xs bg-white dark:bg-[#0D121C] border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white resize-y"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
         </div>
 
         {/* Right Column: Sticky Live Sandbox (5 cols) */}
@@ -650,6 +793,67 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({
         </div>
 
       </div>
+
+      {/* AgentKit JSON Preview / Export Modal */}
+      {showAgentKitModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111722] shadow-2xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Code2 className="w-4 h-4 text-indigo-500" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Estructura AgentKit ({agentForm.businessName})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAgentKitModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Representación unificada (<code className="font-mono">business</code>, <code className="font-mono">prompts</code>, <code className="font-mono">knowledge</code>) lista para tu bot de WhatsApp sin depender de Meta. También disponible en <code className="font-mono">GET /api/agent/agentkit</code>.
+              </p>
+              <pre className="p-3.5 rounded-xl bg-[#090D16] text-slate-200 text-[11px] font-mono overflow-auto max-h-96 border border-slate-800">
+                {buildLocalAgentKitJson()}
+              </pre>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(buildLocalAgentKitJson());
+                    setAgentKitCopied(true);
+                    setTimeout(() => setAgentKitCopied(false), 2000);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
+                >
+                  {agentKitCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{agentKitCopied ? 'Copiado' : 'Copiar JSON'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const blob = new Blob([buildLocalAgentKitJson()], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `agentkit-${settings.id}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Descargar .json</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
