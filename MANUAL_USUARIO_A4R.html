@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual de Usuario — A4R ARM</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 900px; margin: 0 auto; padding: 20px; background: #ffffff; }
+  h1 { font-size: 2rem; color: #0f172a; border-bottom: 3px solid #f59e0b; padding-bottom: 10px; margin-bottom: 30px; }
+  h2 { font-size: 1.5rem; color: #0f172a; margin-top: 40px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+  h3 { font-size: 1.25rem; color: #334155; margin-top: 30px; }
+  h4 { font-size: 1.1rem; color: #475569; margin-top: 25px; }
+  p { margin-bottom: 15px; }
+  ul, ol { margin-bottom: 20px; padding-left: 25px; }
+  li { margin-bottom: 8px; }
+  a { color: #2563eb; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-emerald { background: #d1fae5; color: #065f46; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+  .badge-purple { background: #ede9fe; color: #5b21b6; }
+  .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 20px 0; background: #f8fafc; }
+  .card h4 { margin-top: 0; color: #0f172a; }
+  .step { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin: 15px 0; }
+  .step-number { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: #f59e0b; color: #fff; text-align: center; line-height: 28px; font-weight: bold; margin-right: 10px; }
+  .warning { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 15px; margin: 20px 0; }
+  .info { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 15px; margin: 20px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #e2e8f0; padding: 12px; text-align: left; }
+  th { background: #f1f5f9; font-weight: bold; color: #475569; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.9em; }
+  pre { background: #f1f5f9; padding: 15px; border-radius: 8px; overflow-x: auto; }
+  .footer { margin-top: 60px; border-top: 2px solid #e2e8f0; padding-top: 20px; color: #64748b; font-size: 0.9rem; }
+  .hero { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff; padding: 30px; border-radius: 12px; margin-bottom: 30px; }
+  .hero h1 { color: #ffffff; border-bottom: none; }
+  .hero p { color: #fef3c7; font-size: 1.1rem; margin-bottom: 0; }
+  .columns { display: flex; gap: 20px; flex-wrap: wrap; }
+  .col { flex: 1; min-width: 280px; }
+  @media print {
+    body { background: #ffffff; }
+    .hero { background: #f59e0b !important; color: #000 !important; -webkit-print-color-adjust: exact; }
+    .card { background: #ffffff !important; -webkit-print-color-adjust: exact; }
+    .step { background: #ffffff !important; -webkit-print-color-adjust: exact; }
+    a { text-decoration: none; color: #000; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Manual de Usuario — A4R ARM</h1>
+  <p>Tu asistente comercial con IA, paso a paso</p>
+</div>
+
+<p><strong>A4R ARM</b> es tu asistente comercial con inteligencia artificial. Recibe a los clientes que te escriben por WhatsApp, web o redes sociales, les responde en segundos, los califica y agenda citas en tu calendario — todo automáticamente, las 24 horas del día.</p>
+
+<p>Esta guía está escrita para que cualquiera del equipo pueda usarla, sin necesidad de saber programar. Si en algún punto te trabas, escribe a soporte o pídele ayuda a tu administrador.</p>
+
+<h2>1. ¿Qué es A4R ARM?</h2>
+<p>Imagina que tienes un asistente que trabaja las 24 horas, los 7 días de la semana. Ese asistente es la IA de A4R ARM.</p>
+<p>Su trabajo es:</p>
+<ul>
+  <li><strong>Recibir</strong> a los clientes que te escriben por WhatsApp, web o redes sociales.</li>
+  <li><strong>Responder</strong> en segundos, como si fuera una persona de tu equipo.</li>
+  <li><strong>Calificar</strong> al cliente (qué busca, cuánto presupuesto tiene, cuándo quiere comprar).</li>
+  <li><strong>Agendar</strong> citas directamente en tu calendario.</li>
+  <li><strong>Avisarte</strong> a ti (o a tu equipo) cuando un cliente necesita hablar con un humano para cerrar la venta.</li>
+</ul>
+<p>Todo esto sucede en una sola pantalla, llamada <strong>Bandeja en Vivo</strong>.</p>
+
+<h2>2. Primeros pasos: entrar y crear tu cuenta</h2>
+
+<h3>Paso 1: Abre la plataforma</h3>
+<p>Escribe la dirección de tu plataforma en el navegador (por ejemplo: <code>https://tu-empresa.a4r.com</code>). Verás una pantalla de bienvenida con el logo y el nombre de tu empresa.</p>
+
+<h3>Paso 2: Inicia sesión</h3>
+<p>Si ya tienes una cuenta:</p>
+<ol>
+  <li>Escribe tu correo electrónico.</li>
+  <li>Escribe tu contraseña.</li>
+  <li>Haz clic en <strong>Entrar</strong>.</li>
+</ol>
+<p>Si es tu primera vez y no tienes cuenta:</p>
+<ol>
+  <li>Haz clic en <strong>Crear cuenta</strong> o <strong>Registrarse</strong>.</li>
+  <li>Rellena tu nombre, correo y elige una contraseña.</li>
+  <li>Confirma tu registro siguiendo el enlace que te llegue al correo.</li>
+</ol>
+
+<h3>Paso 3: Elige tu espacio de trabajo</h3>
+<p>Si tu empresa tiene varios equipos o sucursales, verás una lista. Selecciona la que te corresponde y haz clic en <strong>Entrar</strong>.</p>
+
+<h2>3. Recorrido rápido por la pantalla principal</h2>
+<p>Cuando entres, verás el <strong>tablero de hoy</strong>. Es tu centro de operaciones. Estas son las partes más importantes:</p>
+
+<table>
+  <thead>
+    <tr><th>Parte</th><th>¿Qué hace?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Menú izquierdo</td><td>Te permite moverte entre las distintas herramientas: Bandeja en Vivo, Pipeline, Asistente IA, Conexiones, Equipo, etc.</td></tr>
+    <tr><td>Tarjetas arriba</td><td>Te muestran números clave: cuántos clientes tienes, cuántos mensajes esperan respuesta, cuántas citas hay hoy.</td></tr>
+    <tr><td>Requiere tu atención</td><td>Aquí aparecen los clientes que necesitan que alguien los atienda ahora mismo.</td></tr>
+    <tr><td>Mini-kanban (embudo)</td><td>Muestra en qué etapa está cada cliente: Nuevo, Cualificando, Cita Agendada, En Asesor, Ganado.</td></tr>
+    <tr><td>Tareas IA Plus</td><td>Son recordatorios que la IA crea automáticamente (por ejemplo: "Llamar a María González").</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Paso a paso: atender a un cliente nuevo</h2>
+<p>Este es el flujo más común. Sigue estos pasos cada vez que llegue un cliente nuevo:</p>
+
+<div class="step">
+  <span class="step-number">1</span><strong>El cliente te escribe</strong>
+  <p>Alguien te escribe por WhatsApp o por el chat de tu web. La IA de A4R ya le respondió automáticamente en segundos.</p>
+</div>
+
+<div class="step">
+  <span class="step-number">2</span><strong>Revisa la Bandeja en Vivo</strong>
+  <p>En el menú izquierdo, haz clic en <strong>Bandeja en Vivo</strong>. Verás la lista de conversaciones. Las que tengan un punto rojo o digan "Nuevo" son las que acaban de llegar. Haz clic en el nombre del cliente para abrir su chat.</p>
+</div>
+
+<div class="step">
+  <span class="step-number">3</span><strong>Lee lo que dijo el cliente y la IA</strong>
+  <p>Verás el historial: los mensajes del cliente aparecen de un color y las respuestas de la IA de otro. Si la IA ya hizo preguntas (presupuesto, ciudad, tipo de servicio), las verás registradas.</p>
+</div>
+
+<div class="step">
+  <span class="step-number">4</span><strong>Decide qué hacer</strong>
+  <p>Tienes tres opciones:</p>
+  <ul>
+    <li><strong>Dejar que la IA siga atendiendo:</strong> Si el cliente solo está preguntando precios o horarios, no hagas nada. La IA seguirá la conversación.</li>
+    <li><strong>Tomar la conversación tú mismo:</strong> Si el cliente quiere hablar con una persona, haz clic en el botón <strong>Intervenir</strong> o <strong>Tomar conversación</strong>. La IA se pondrá en pausa y tú podrás escribir directamente.</li>
+    <li><strong>Agendar una cita:</strong> Si el cliente quiere reunirse, haz clic en <strong>Agendar cita</strong>. El sistema te mostrará horarios disponibles en tu calendario. Elige uno y confirma.</li>
+  </ul>
+</div>
+
+<div class="step">
+  <span class="step-number">5</span><strong>Asigna a un asesor (si trabajas en equipo)</strong>
+  <p>Si el cliente debe ser atendido por una persona específica: en la ficha del cliente (lado derecho del chat), busca la sección <strong>Asignado a</strong>, selecciona el nombre del asesor de la lista y guarda los cambios. Ese asesor verá al cliente en su lista de "Requiere atención".</p>
+</div>
+
+<h2>5. Paso a paso: usar las tareas automáticas (IA Plus)</h2>
+<p>La IA puede crear tareas solas. Por ejemplo, cuando llega un cliente nuevo, puede crear una tarea que diga "Llamar a Juan Pérez en 24 horas".</p>
+
+<h3>Ver tus tareas pendientes</h3>
+<p>En el tablero principal, busca la sección <strong>Tareas IA Plus</strong>. Verás una lista con el título de cada tarea, a quién está asignada y su prioridad (Alta, Media, Baja).</p>
+
+<h3>Marcar una tarea como terminada</h3>
+<p>Haz clic en el círculo verde (✓) al lado de la tarea. La tarea se marcará como completada y se moverá al historial.</p>
+
+<h3>Crear una tarea manual</h3>
+<ol>
+  <li>En la sección de tareas, escribe el título en el cuadro de texto (por ejemplo: "Enviar contrato a Ana López").</li>
+  <li>Selecciona a quién se la asignas.</li>
+  <li>Elige la prioridad.</li>
+  <li>Haz clic en <strong>Agregar</strong>.</li>
+</ol>
+
+<h3>Activar o pausar reglas automáticas</h3>
+<p>Si quieres que la IA deje de crear ciertos tipos de tareas: haz clic en <strong>⚙️ Reglas Automáticas IA Plus</strong>. Verás una lista de reglas activas. Haz clic en el interruptor para activar o pausar cada una.</p>
+
+<h2>6. Paso a paso: conectar tus canales (WhatsApp, Web, Redes)</h2>
+<p>Para que los clientes te escriban, primero debes conectar los canales.</p>
+
+<h3>Conectar WhatsApp</h3>
+<ol>
+  <li>En el menú izquierdo, ve a <strong>Conexiones &gt; WhatsApp</strong>.</li>
+  <li>Verás dos opciones:
+    <ul>
+      <li><strong>WhatsApp Web (QR):</strong> Escanea un código con tu celular. Ideal si ya usas WhatsApp en tu teléfono.</li>
+      <li><strong>WhatsApp Cloud API:</strong> Conexión oficial de Meta. Ideal si quieres usar un número dedicado solo para la plataforma.</li>
+    </ul>
+  </li>
+  <li>Sigue las instrucciones en pantalla. Cuando termine, verás un indicador verde que dice "Conectado".</li>
+</ol>
+
+<h3>Conectar el chat de tu web</h3>
+<ol>
+  <li>Ve a <strong>Conexiones &gt; Widget Web</strong>.</li>
+  <li>Copia el código que aparece en pantalla.</li>
+  <li>Pega ese código en tu página web, justo antes de la etiqueta <code>&lt;/body&gt;</code>.</li>
+  <li>Guarda los cambios en tu web y vuelve a la plataforma para verificar que aparece el botón de chat.</li>
+</ol>
+
+<h3>Conectar redes sociales (Instagram, Facebook Messenger)</h3>
+<ol>
+  <li>Ve a <strong>Conexiones &gt; Meta Ads / Redes</strong>.</li>
+  <li>Haz clic en <strong>Conectar con Facebook/Instagram</strong>.</li>
+  <li>Inicia sesión con tu cuenta de Meta y selecciona la página o cuenta de Instagram que quieras usar.</li>
+  <li>Autoriza los permisos que te pida.</li>
+</ol>
+
+<h2>7. Paso a paso: trabajar en equipo (asignar clientes y ver rendimiento)</h2>
+<p>Si tienes varios asesores en tu equipo, esta sección es para ti.</p>
+
+<h3>Crear un asesor nuevo</h3>
+<ol>
+  <li>Ve a <strong>Equipo &gt; Agregar asesor</strong>.</li>
+  <li>Escribe el nombre, correo y contraseña del asesor.</li>
+  <li>Elige su rol: <strong>Asesor</strong> (atiende clientes) o <strong>Gerente</strong> (ve todo el equipo).</li>
+  <li>Haz clic en <strong>Guardar</strong>.</li>
+</ol>
+
+<h3>Asignar un cliente a un asesor</h3>
+<ol>
+  <li>Abre la ficha del cliente en la Bandeja en Vivo.</li>
+  <li>En la sección <strong>Asignado a</strong>, selecciona el nombre del asesor.</li>
+  <li>Guarda.</li>
+</ol>
+
+<h3>Ver el rendimiento de tu equipo</h3>
+<ol>
+  <li>Ve a <strong>Tablero principal &gt; sección Vista Gerencial</strong>.</li>
+  <li>Verás una tabla con cada asesor, cuántos clientes tiene asignados, cuántas citas agendó y cuántas ventas cerró.</li>
+  <li>También verás barras de progreso que muestran el porcentaje de cierre de cada uno.</li>
+</ol>
+
+<h2>8. Glosario: palabras que verás en la plataforma</h2>
+
+<table>
+  <thead>
+    <tr><th>Palabra</th><th>Qué significa en lenguaje sencillo</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Lead</strong></td><td>Un cliente potencial que te escribió o dejó sus datos.</td></tr>
+    <tr><td><strong>Pipeline / Kanban</strong></td><td>El embudo visual donde mueves a los clientes según avanzan (Nuevo → Cualificando → Cita → Ganado).</td></tr>
+    <tr><td><strong>Etapa</strong></td><td>El momento en el que está cada cliente (por ejemplo, "Nuevo" o "Cita Agendada").</td></tr>
+    <tr><td><strong>IA Plus</strong></td><td>El sistema de tareas automáticas que crea la inteligencia artificial.</td></tr>
+    <tr><td><strong>Outbox</strong></td><td>Mensajes que la IA preparó pero que necesitan tu aprobación antes de enviarse.</td></tr>
+    <tr><td><strong>HSM</strong></td><td>Plantillas oficiales de WhatsApp que Meta aprueba para escribir a clientes que no te han escrito en las últimas 24 horas.</td></tr>
+    <tr><td><strong>Webhook</strong></td><td>Una forma automática de que otra aplicación (como tu web o tus anuncios) avise a A4R cuando llega un cliente nuevo.</td></tr>
+  </tbody>
+</table>
+
+<h2>9. Preguntas frecuentes</h2>
+
+<div class="info">
+  <strong>¿Necesito saber programar para usar esto?</strong><br>
+  No. Todo se hace con botones, menús y formularios.
+</div>
+
+<div class="info">
+  <strong>¿La IA responde sola o siempre tengo que intervenir?</strong><br>
+  La IA responde sola los mensajes comunes (precios, horarios, información básica). Tú intervienes solo cuando el cliente pide hablar con una persona o quiere cerrar la venta.
+</div>
+
+<div class="info">
+  <strong>¿Puedo probar antes de conectar mi WhatsApp real?</strong><br>
+  Sí. La plataforma tiene un simulador donde puedes escribir como si fueras un cliente y ver cómo responde la IA.
+</div>
+
+<div class="info">
+  <strong>¿Qué pasa si un cliente no responde?</strong><br>
+  La IA puede enviarle mensajes de seguimiento automáticos (por ejemplo, pasadas 24 horas). Tú puedes activar o pausar estos mensajes en cualquier momento.
+</div>
+
+<div class="info">
+  <strong>¿Dónde veo cuánto he vendido?</strong><br>
+  En el tablero principal, en las tarjetas arriba, y en la sección <strong>Vista Gerencial</strong>.
+</div>
+
+<h2>10. ¿Necesitas ayuda?</h2>
+<p>Si algo no está claro o se traba la plataforma:</p>
+<ol>
+  <li>Revisa esta guía otra vez.</li>
+  <li>Pregunta a tu administrador de la plataforma.</li>
+  <li>Si es un problema técnico, escribe a soporte con una captura de pantalla y explica qué estabas haciendo cuando ocurrió.</li>
+</ol>
+
+<div class="footer">
+  <p><strong>¡Éxitos vendiendo con A4R ARM!</strong></p>
+  <p>Manual actualizado para la versión actual de la plataforma. Algunos nombres de botones o colores pueden variar ligeramente según tu plan o la marca blanca de tu empresa.</p>
+</div>
+
+</body>
+</html>
